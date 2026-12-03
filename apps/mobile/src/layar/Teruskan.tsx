@@ -1,16 +1,18 @@
 import { StatusBar } from 'expo-status-bar'
-import { useMemo, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native'
+import { useMemo, useState, type ReactElement } from 'react'
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View, type RefreshControlProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Anggota, RingkasGrup } from '../server'
 import { Avatar } from '../avatar'
 import { ringkas } from '../konten'
 import { s } from '../gaya'
+import { TombolKembali } from '../ui'
 
 type Tujuan = { kunci: string; nama: string; grup: boolean; id: string; v?: number }
 
 /** Memilih satu atau beberapa percakapan/grup tujuan untuk meneruskan sebuah pesan. */
-export function Teruskan({ anggota, grup, isi, kunciAsal, kirim, kembali }: {
+export function Teruskan({ anggota, grup, isi, kunciAsal, kirim, kembali, tarik }: {
+  tarik?: ReactElement<RefreshControlProps>
   anggota: Anggota[]
   grup: RingkasGrup[]
   /** Isi pesan mentah yang diteruskan (untuk pratinjau). */
@@ -43,18 +45,19 @@ export function Teruskan({ anggota, grup, isi, kunciAsal, kirim, kembali }: {
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
           <Text style={s.judul}>Teruskan ke…</Text>
           <Text style={s.subjudul} numberOfLines={1}>{pilih.length ? `${pilih.length} dipilih` : ringkas(isi) || 'Pilih tujuan'}</Text>
         </View>
       </View>
       <TextInput
-        style={{ backgroundColor: '#F0F2F5', borderRadius: 24, paddingHorizontal: 18, paddingVertical: 11, marginHorizontal: 14, marginVertical: 10, fontSize: 15.5 }}
+        style={s.cari}
         value={cari} onChangeText={setCari} placeholder="Cari nama atau grup" placeholderTextColor="#8696A0"
       />
       <FlatList
         data={data}
+        refreshControl={tarik}
         keyExtractor={t => t.kunci}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={!q && data.length ? <Text style={s.seksi}>GRUP · cari nama untuk mengirim ke orang</Text> : undefined}

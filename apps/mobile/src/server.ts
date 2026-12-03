@@ -9,7 +9,9 @@ export const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'https://apakabar.hkbp.or
 
 export type Anggota = { id: string; nama: string; fotoV?: number; fotoUrl?: string | null; adminUtama?: boolean }
 /** `ref` = id pesan buatan pengirim (sama untuk semua penerima grup); dipakai untuk menghapus pesan. */
-export type Pesan = { id: string; dari: string; teks: string; waktu: number; saya: boolean; status?: 'terkirim' | 'dikirim' | 'gagal'; ref?: string; dihapus?: boolean
+export type Pesan = { id: string; dari: string; teks: string; waktu: number; saya: boolean
+  /** mengirim = sudah tampil di layar, masih dienkripsi/menunggu jaringan; dikirim = sudah dilepas ke server, menunggu konfirmasi. */
+  status?: 'mengirim' | 'dikirim' | 'terkirim' | 'gagal'; ref?: string; dihapus?: boolean
   /** Tanda terima per penerima (id anggota → waktu): sampai di perangkatnya / sudah dibaca. */
   terima?: Record<string, number>; baca?: Record<string, number>
   /** Pesan masuk yang sudah dilaporkan dibaca ke pengirim. */

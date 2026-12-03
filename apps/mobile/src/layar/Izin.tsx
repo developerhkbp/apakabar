@@ -75,7 +75,7 @@ export function BilahIzin({ nama, status, sibuk, minta, terima, tolak, blokir, b
 export function BarisPermintaan({ daftar, buka }: { daftar: PermintaanObrolan[]; buka: (p: PermintaanObrolan) => void }) {
   if (!daftar.length) return null
   return (
-    <View style={{ backgroundColor: '#EAF2FC', borderBottomWidth: 0.5, borderBottomColor: '#D1DCEA', paddingVertical: 6 }}>
+    <View style={{ backgroundColor: '#EAF2FC', borderRadius: 20, marginHorizontal: 12, marginTop: 14, paddingVertical: 8 }}>
       <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1976D2', paddingHorizontal: 16, paddingVertical: 4 }}>PERMINTAAN PESAN ({daftar.length})</Text>
       {daftar.map(p => (
         <Pressable key={p.id} onPress={() => buka(p)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>

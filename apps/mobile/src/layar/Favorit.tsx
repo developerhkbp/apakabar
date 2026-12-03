@@ -1,14 +1,17 @@
 import { StatusBar } from 'expo-status-bar'
-import { FlatList, Pressable, Text, View } from 'react-native'
+import type { ReactElement } from 'react'
+import { FlatList, Pressable, Text, View, type RefreshControlProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Pesan } from '../server'
 import { ringkas } from '../konten'
 import { s, waktuDaftar } from '../gaya'
+import { TombolKembali } from '../ui'
 
 export type ItemFavorit = { kunci: string; p: Pesan; tempat: string; pengirim: string }
 
 /** Daftar pesan berbintang dari semua percakapan; ketuk untuk membuka percakapannya. */
-export function Favorit({ daftar, buka, lepas, kembali }: {
+export function Favorit({ daftar, buka, lepas, kembali, tarik }: {
+  tarik?: ReactElement<RefreshControlProps>
   daftar: ItemFavorit[]
   buka: (kunci: string) => void
   lepas: (kunci: string, p: Pesan) => void
@@ -19,7 +22,7 @@ export function Favorit({ daftar, buka, lepas, kembali }: {
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
           <Text style={s.judul}>Pesan berbintang</Text>
           <Text style={s.subjudul}>{daftar.length} pesan · tersimpan di perangkat ini</Text>
@@ -27,6 +30,7 @@ export function Favorit({ daftar, buka, lepas, kembali }: {
       </View>
       <FlatList
         data={daftar}
+        refreshControl={tarik}
         keyExtractor={x => x.kunci + x.p.id}
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         ListEmptyComponent={<Text style={s.kosong}>Belum ada pesan berbintang. Geser pesan ke kiri lalu ketuk Favorit.</Text>}

@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { detailGrup, type Pesan } from '../server'
 import { awalNama, jam, s } from '../gaya'
 import { ringkas } from '../konten'
+import { useTarikSegarkan } from '../segarkan'
+import { TombolKembali } from '../ui'
 
 const waktuLengkap = (t: number) => {
   const d = new Date(t)
@@ -36,10 +38,15 @@ export function InfoPesan({ token, p, grupId, lawan, saya, kembali }: {
 }) {
   const [penerima, setPenerima] = useState<{ id: string; nama: string }[] | null>(lawan ? [lawan] : null)
   const [galat, setGalat] = useState('')
-  useEffect(() => {
+  const ambil = useCallback(async () => {
     if (!grupId) return
-    detailGrup(token, grupId).then(d => setPenerima(d.anggota.filter(a => a.id !== saya).map(a => ({ id: a.id, nama: a.nama })))).catch(() => setGalat('Daftar anggota tidak dapat dimuat'))
+    await detailGrup(token, grupId)
+      .then(d => { setPenerima(d.anggota.filter(a => a.id !== saya).map(a => ({ id: a.id, nama: a.nama }))); setGalat('') })
+      .catch(() => setGalat('Daftar anggota tidak dapat dimuat'))
   }, [grupId, token, saya])
+  useEffect(() => { ambil() }, [ambil])
+  // Tanda baca/sampai sendiri diperbarui langsung dari server; tarikan memuat ulang daftar penerima grup.
+  const tarik = useTarikSegarkan(ambil)
 
   const baca = p.baca ?? {}
   const terima = p.terima ?? {}
@@ -51,10 +58,10 @@ export function InfoPesan({ token, p, grupId, lawan, saya, kembali }: {
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <Text style={s.judul}>Info pesan</Text>
       </View>
-      <ScrollView>
+      <ScrollView refreshControl={tarik}>
         <View style={{ backgroundColor: '#E6EDF5', padding: 16 }}>
           <View style={[s.gelembung, s.keluar, { alignSelf: 'flex-end', maxWidth: '85%' }]}>
             <Text style={s.isi} numberOfLines={4}>{ringkas(p.teks) || 'Lampiran'}</Text>

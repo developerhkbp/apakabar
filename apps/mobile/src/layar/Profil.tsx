@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { Avatar, pilihFoto } from '../avatar'
-import { HIJAU, HIJAU_TUA } from '../gaya'
+import { HIJAU, HIJAU_TUA, LATAR } from '../gaya'
+import { TombolKembali } from '../ui'
 import type { PeranAnggota, ProfilAnggota } from '../server'
+import { useTarikSegarkan } from '../segarkan'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
@@ -38,7 +40,7 @@ function Baris({ ikon, judul, nilai, tekan }: { ikon: string; judul: string; nil
 
 function Kartu({ judul, children }: { judul?: string; children: React.ReactNode }) {
   return (
-    <View style={{ backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 6, marginTop: 12, borderWidth: 1, borderColor: '#E9EDEF' }}>
+    <View style={{ backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, marginTop: 12 }}>
       {judul ? <Text style={{ fontSize: 12, fontWeight: '700', color: HIJAU_TUA, letterSpacing: 0.6, marginTop: 10 }}>{judul}</Text> : null}
       {children}
     </View>
@@ -50,7 +52,9 @@ function Kartu({ judul, children }: { judul?: string; children: React.ReactNode 
  * (profil sendiri; atau grup oleh admin grup / admin aplikasi). Foto diperkecil di perangkat sebelum diunggah.
  * Untuk anggota, `muat` mengambil data lengkap (nomor HP, tanggal bergabung, grup bersama) dari server.
  */
-export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpanFoto, kembali, muat, kirimPesan, saya, online, tambahan, menu }: {
+export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpanFoto, kembali, muat, kirimPesan, saya, online, tambahan, menu, segarkan }: {
+  /** Ikut dimuat ulang saat layar ditarik ke bawah (mis. status saya, foto/daftar grup). */
+  segarkan?: () => unknown
   /** Isi menu ⋮ di pojok kanan atas; menerima profil terbaru (bila sudah termuat). Kosong = menu tidak ditampilkan. */
   menu?: (data: ProfilAnggota | null) => { label: string; warna?: string; onPress: () => void }[]
   /** Bagian tambahan di bawah aksi cepat (mis. kartu status). */
@@ -81,6 +85,11 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
     return () => { batal = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+  const muatUlang = useCallback(() => Promise.all([
+    muat?.().then(d => { setData(d); setGalat('') }).catch(e => setGalat((e as Error).message)),
+    segarkan?.(),
+  ]), [muat, segarkan])
+  const tarik = useTarikSegarkan(muatUlang)
 
   /** `ambil` mengembalikan undefined bila dibatalkan, null untuk menghapus, atau data foto. */
   const jalankan = async (ambil: () => Promise<string | null | undefined>) => {
@@ -109,30 +118,32 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
   const itemMenu = menu ? menu(data) : []
 
   const labelPeran = lencana ?? (data ? LABEL_PERAN[data.peran] : null)
-  const gelap = '#0A2540'
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#F0F2F5' }}>
+    <View style={{ flex: 1, backgroundColor: LATAR }}>
       <StatusBar style="light" />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView refreshControl={tarik} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
         {/* Sampul */}
-        <View style={{ backgroundColor: gelap, paddingTop: 48, paddingBottom: 70, paddingHorizontal: 16 }}>
-          <View style={{ position: 'absolute', right: -50, top: -30, width: 190, height: 190, borderRadius: 95, backgroundColor: HIJAU_TUA, opacity: 0.55 }} />
-          <View style={{ position: 'absolute', left: -40, bottom: -60, width: 150, height: 150, borderRadius: 75, backgroundColor: HIJAU, opacity: 0.12 }} />
-          <Pressable onPress={kembali} hitSlop={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text style={{ color: '#fff', fontSize: 22 }}>←</Text>
-            <Text style={{ color: '#fff', fontSize: 19, fontWeight: '600' }}>{jenis === 'grup' ? 'Info grup' : saya ? 'Profil saya' : 'Profil'}</Text>
-          </Pressable>
-          {itemMenu.length ? (
-            <Pressable onPress={() => setMenuBuka(true)} hitSlop={14} accessibilityLabel="Menu" style={{ position: 'absolute', right: 16, top: 46 }}>
-              <Text style={{ color: '#fff', fontSize: 24 }}>⋮</Text>
-            </Pressable>
-          ) : null}
+        <View style={{ backgroundColor: HIJAU_TUA, paddingTop: 48, paddingBottom: 74, paddingHorizontal: 14, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', right: -70, top: -90, width: 230, height: 230, borderRadius: 115, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+          <View style={{ position: 'absolute', left: -50, bottom: -80, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(66,165,245,0.22)' }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <TombolKembali onPress={kembali} />
+            <Text style={{ flex: 1, color: '#fff', fontSize: 19, fontWeight: '700' }}>{jenis === 'grup' ? 'Info grup' : saya ? 'Profil saya' : 'Profil'}</Text>
+            {itemMenu.length ? (
+              <Pressable
+                onPress={() => setMenuBuka(true)} hitSlop={10} accessibilityLabel="Menu"
+                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', gap: 3 }}
+              >
+                {[0, 1, 2].map(i => <View key={i} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#fff' }} />)}
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         {/* Foto menumpuk di batas sampul */}
         <View style={{ alignItems: 'center', marginTop: -62 }}>
-          <View style={{ padding: 5, backgroundColor: '#fff', borderRadius: 100, borderWidth: 1, borderColor: '#E9EDEF' }}>
+          <View style={{ padding: 5, backgroundColor: '#fff', borderRadius: 100, elevation: 2, shadowColor: '#0B2540', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
             <Avatar jenis={jenis} id={id} v={v} nama={nama} ukuran={132} />
             {sibuk ? (
               <View style={{ position: 'absolute', left: 5, top: 5, width: 132, height: 132, borderRadius: 66, backgroundColor: '#00000066', alignItems: 'center', justifyContent: 'center' }}>
@@ -223,7 +234,7 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
       </ScrollView>
       {menuBuka && itemMenu.length ? (
         <Pressable onPress={() => setMenuBuka(false)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-          <View style={{ position: 'absolute', right: 12, top: 76, backgroundColor: '#fff', borderRadius: 12, elevation: 8, minWidth: 190, paddingVertical: 6 }}>
+          <View style={{ position: 'absolute', right: 12, top: 92, backgroundColor: '#fff', borderRadius: 18, elevation: 8, minWidth: 200, paddingVertical: 6 }}>
             {itemMenu.map(m => (
               <Pressable key={m.label} onPress={() => { setMenuBuka(false); m.onPress() }} style={{ paddingHorizontal: 16, paddingVertical: 13 }}>
                 <Text style={{ fontSize: 15.5, color: m.warna ?? '#111B21', fontWeight: '600' }}>{m.label}</Text>

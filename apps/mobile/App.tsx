@@ -14,6 +14,7 @@ import { Admin } from './src/layar/Admin'
 import { BuatGrup, InfoGrup } from './src/layar/Grup'
 import { buka, bungkus, bungkusLampiran, cuplikanBalas, denganBalasan, gantiTeks, ringkas, untukDiteruskan } from './src/konten'
 import { saring, unggahSemua, type Terpilih } from './src/lampiran'
+import { TombolKembali } from './src/ui'
 import { Galeri } from './src/layar/Galeri'
 import { ambilPratinjau, cariTautan } from './src/pratinjau'
 import { Percakapan } from './src/layar/Percakapan'
@@ -30,6 +31,8 @@ import { MenuPesan, type ItemMenu } from './src/layar/MenuPesan'
 import { Onboarding } from './src/layar/Onboarding'
 import { Pengaturan } from './src/layar/Pengaturan'
 import { Logo, Wordmark } from './src/logo'
+import { useTarikSegarkan } from './src/segarkan'
+import { JamKecil, keadaanKirim, PutaranKecil } from './src/tanda'
 
 export default function App() {
   return (
@@ -123,6 +126,18 @@ type Layar =
   | { j: 'status'; id: string; balik: Layar }
   | { j: 'bagikan'; teks: string; berkas: Terpilih[] }
 
+const LATAR_BERANDA = '#F2F5F9'
+
+/** Ikon kaca pembesar untuk kolom cari (digambar dengan View, tanpa emoji). */
+function IkonCari({ warna = '#8696A0' }: { warna?: string }) {
+  return (
+    <View style={{ width: 18, height: 18 }}>
+      <View style={{ width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: warna }} />
+      <View style={{ position: 'absolute', left: 10, top: 12.4, width: 7, height: 2.2, borderRadius: 1, backgroundColor: warna, transform: [{ rotate: '45deg' }] }} />
+    </View>
+  )
+}
+
 /** Teks yang akan dienkripsi: bila memuat tautan, metadata situs diambil di perangkat ini dan ikut dikirim. */
 async function siapkanIsi(teks: string): Promise<string> {
   const url = cariTautan(teks)
@@ -154,6 +169,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   /** Pesan saya yang sedang diubah isinya di percakapan `kunci`. */
   const [sunting, setSunting] = useState<{ kunci: string; p: Pesan } | null>(null)
   const [cari, setCari] = useState('')
+  /** Kolom cari di beranda terlipat; baru muncul setelah ikon cari diketuk. */
+  const [cariBuka, setCariBuka] = useState(false)
+  const tutupCari = () => { setCari(''); setCariBuka(false) }
   const [tersambung, setTersambung] = useState(false)
   // Hook harus di atas semua return dini (mis. layar Admin), kalau tidak React crash
   const [geserBuka, setGeserBuka] = useState<string | null>(null)
@@ -170,7 +188,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     if (menu) { setMenu(false); return true }
     const l = layar
     switch (l.j) {
-      case 'daftar': return false // di beranda: biarkan Android menutup aplikasi
+      case 'daftar':
+        if (cariBuka) { tutupCari(); return true } // tombol kembali menutup kolom cari dulu
+        return false // di beranda: biarkan Android menutup aplikasi
       case 'profil': case 'teruskan': case 'infoPesan': case 'status': setLayar(l.balik); return true
       case 'infoGrup': setLayar({ j: 'grup', grup: l.grup }); return true
       case 'galeri': setLayar({ j: 'infoGrup', grup: l.grup }); return true
@@ -183,10 +203,11 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }, [])
   const adalahAdmin = peran !== 'USER'
   setTokenFoto(sesi.token)
-  useEffect(() => { versiFotoSaya(sesi.token, sesi.id).then(r => setFotoSaya(r.fotoV)).catch(() => {}) }, [sesi.token])
+  const muatFotoSaya = useCallback(() => versiFotoSaya(sesi.token, sesi.id).then(r => setFotoSaya(r.fotoV)).catch(() => {}), [sesi.token, sesi.id])
+  useEffect(() => { muatFotoSaya() }, [muatFotoSaya])
   // Status harian: dimuat saat masuk, saat aplikasi kembali aktif, dan tiap menit.
   useEffect(() => { try { Signal.siapkanSaluranPesan() } catch { /* build lama tanpa fungsi ini */ } }, [])
-  const muatStatus = useCallback(() => { daftarStatus(sesi.token).then(setStatusList).catch(() => {}) }, [sesi.token])
+  const muatStatus = useCallback(() => daftarStatus(sesi.token).then(setStatusList).catch(() => {}), [sesi.token])
   useEffect(() => {
     muatStatus()
     const t = setInterval(muatStatus, 60_000)
@@ -214,8 +235,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const hapusArsip = (id: string) => setArsip(lama => { const hasil = lama.filter(a => a.id !== id); simpanArsipStatus(hasil); return hasil })
   const tambahStatus = async (teks: string, suasana?: string) => { await simpanStatus(sesi.token, teks, suasana); muatStatus() }
   // Permintaan izin pesan & daftar blokir: dimuat saat masuk, saat aplikasi aktif, tiap menit, dan saat ada kabar dari server.
-  const muatKontak = useCallback(() => { ringkasanKontak(sesi.token).then(setKontak).catch(() => {}) }, [sesi.token])
-  const muatIzin = useCallback((id: string) => { statusKontak(sesi.token, id).then(st => setIzin(x => ({ ...x, [id]: st }))).catch(() => {}) }, [sesi.token])
+  const muatKontak = useCallback(() => ringkasanKontak(sesi.token).then(setKontak).catch(() => {}), [sesi.token])
+  const muatIzin = useCallback((id: string) => statusKontak(sesi.token, id).then(st => setIzin(x => ({ ...x, [id]: st }))).catch(() => {}), [sesi.token])
   useEffect(() => {
     muatKontak()
     const t = setInterval(muatKontak, 60_000)
@@ -254,26 +275,48 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     return { ...x, [kunci]: urut ? [...lama, p].sort((a, b) => a.waktu - b.waktu) : [...lama, p] }
   })
   const hapusLokal = (kunci: string, id: string) => setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).filter(p => p.id !== id) }))
+  /** Mengubah satu pesan (menurut id) di percakapan `kunci`; diam saja bila pesan itu sudah dihapus. */
+  const ubahPesan = (kunci: string, id: string, ubah: (p: Pesan) => Pesan) =>
+    setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(p => (p.id === id ? ubah(p) : p)) }))
 
-  /** Mengirim isi ke percakapan (kunci orang atau `g:<id>`). Gagal → pesan ditandai ⚠ dan bisa dikirim ulang. */
-  const kirimKe = async (kunci: string, isi: string, diam = false, waktuAsli?: number) => {
+  /**
+   * Mengirim isi ke percakapan (kunci orang atau `g:<id>`). Pesan LANGSUNG tampil bertanda "mengirim…" sebelum
+   * enkripsi dan jaringan berjalan, jadi tidak tampak hilang saat sinyal lambat. `siapkan` (opsional) menyusun isi
+   * akhir sesudah gelembung tampil (mis. pratinjau tautan). `idLama` = mengirim ulang pesan yang sudah ada di layar.
+   * Gangguan jaringan → dikirim ulang sendiri di latar belakang; penolakan lain (mis. diblokir) → ⚠ ketuk untuk kirim ulang.
+   */
+  const kirimKe = async (kunci: string, isi: string, diam = false, waktuAsli?: number, siapkan?: () => Promise<string>, idLama?: string) => {
+    const waktu = waktuAsli ?? Date.now()
+    const id = idLama ?? `k${waktu}-${Math.random().toString(36).slice(2, 8)}`
+    if (idLama) ubahPesan(kunci, id, p => ({ ...p, status: 'mengirim', gagalJaringan: undefined }))
+    else tambah(kunci, { id, dari: sesi.id, teks: isi, waktu, saya: true, status: 'mengirim' })
+    let akhir = isi
     try {
+      if (siapkan) akhir = await siapkan().catch(() => isi)
       const o = obrolan.current!
       let hasil: Pesan
       if (kunci.startsWith('g:')) {
         const d: DetailGrup = await detailGrup(sesi.token, kunci.slice(2)) // daftar anggota & kunci grup terbaru
-        hasil = await o.kirimGrup({ id: d.id, idDistribusi: d.idDistribusi, anggotaIds: d.anggota.map(a => a.id) }, isi)
+        hasil = await o.kirimGrup({ id: d.id, idDistribusi: d.idDistribusi, anggotaIds: d.anggota.map(a => a.id) }, akhir)
       } else {
-        hasil = await o.kirim(kunci, isi)
+        hasil = await o.kirim(kunci, akhir)
       }
-      tambah(kunci, waktuAsli ? { ...hasil, waktu: waktuAsli } : hasil)
+      // id gelembung tetap (tidak berkedip); ref = id kiriman, dipakai tanda terima, hapus, ubah, dan balasan
+      ubahPesan(kunci, id, p => ({ ...p, teks: hasil.teks, ref: hasil.ref, status: hasil.status, gagalJaringan: undefined }))
     } catch (e) {
-      // Gangguan jaringan/koneksi: pesan tampil seperti biasa (jam), tanpa peringatan, dan dikirim ulang
-      // sendiri di latar belakang sampai berhasil. Hanya penolakan lain (mis. diblokir) yang dimunculkan.
+      // Gangguan jaringan/koneksi: pesan tetap tampil bertanda "menunggu jaringan", tanpa peringatan, dan dikirim
+      // ulang sendiri di latar belakang sampai berhasil. Hanya penolakan lain (mis. diblokir) yang dimunculkan.
       const jaringan = !(e instanceof GalatApi) || e.status === 0 || !tersambungRef.current
       if (!jaringan && !diam) Alert.alert('Pesan belum terkirim', ((e as Error)?.message || String(e)) + ' Ketuk pesan bertanda ⚠ untuk mengirim ulang.')
-      tambah(kunci, { id: String(Date.now()), dari: sesi.id, teks: isi, waktu: waktuAsli ?? Date.now(), saya: true, status: 'gagal', gagalJaringan: jaringan })
+      ubahPesan(kunci, id, p => ({ ...p, teks: akhir, status: 'gagal', gagalJaringan: jaringan }))
     }
+  }
+  /** Teks dari kolom ketik: langsung tampil; pratinjau tautan (bila ada) disusun sesudah gelembung muncul. */
+  const kirimTeks = async (kunci: string, teks: string) => {
+    const b = balasan && balasan.kunci === kunci && balasan.p.ref ? { r: balasan.p.ref, d: balasan.p.dari, c: cuplikanBalas(balasan.p.teks) } : null
+    if (b) setBalasan(null)
+    const denganKutipan = (isi: string) => (b ? denganBalasan(isi, b) : isi)
+    await kirimKe(kunci, denganKutipan(teks), false, undefined, cariTautan(teks) ? async () => denganKutipan(await siapkanIsi(teks)) : undefined)
   }
   /** Bila ada pesan yang sedang dibalas di percakapan ini, sisipkan kutipannya lalu tutup bilah balasan. */
   const denganBalas = (kunci: string, isi: string) => {
@@ -286,8 +329,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     if (sedangUlang.current.has(p.id)) return // jangan kirim ganda bila percobaan sebelumnya masih berjalan
     sedangUlang.current.add(p.id)
     try {
-      hapusLokal(kunci, p.id)
-      await kirimKe(kunci, p.teks, diam, p.waktu)
+      await kirimKe(kunci, p.teks, diam, p.waktu, undefined, p.id) // gelembung yang sama berubah jadi "mengirim…"
     } finally {
       sedangUlang.current.delete(p.id)
     }
@@ -311,7 +353,14 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }, [grupTerbuka, sesi.token])
 
   // Riwayat dimuat dari brankas terenkripsi dan disimpan kembali setiap ada perubahan.
-  useEffect(() => { muatRiwayat().then(r => { setPesan(x => ({ ...r, ...x })); setDimuat(true) }) }, [])
+  // Pesan yang masih "mengirim…" saat aplikasi ditutup dianggap tertunda jaringan, lalu dikirim ulang otomatis.
+  useEffect(() => {
+    muatRiwayat().then(r => {
+      const pulih = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.map(p => (p.status === 'mengirim' ? { ...p, status: 'gagal' as const, gagalJaringan: true } : p))]))
+      setPesan(x => ({ ...pulih, ...x }))
+      setDimuat(true)
+    })
+  }, [])
   useEffect(() => {
     if (!dimuat) return
     const t = setTimeout(() => { simpanRiwayat(pesan).catch(() => {}) }, 400)
@@ -319,6 +368,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }, [pesan, dimuat])
 
   const muatGrup = useCallback(() => daftarGrup(sesi.token).then(setGrup).catch(() => {}), [sesi.token])
+  const muatAnggota = useCallback(() => daftarAnggota(sesi.token).then(setAnggota).catch(() => {}), [sesi.token])
 
   useEffect(() => {
     const o = new Obrolan(sesi)
@@ -366,14 +416,13 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         ? { ...p, terima: { ...p.terima, [oleh]: p.terima?.[oleh] ?? waktu }, ...(t === 'baca' ? { baca: { ...p.baca, [oleh]: waktu } } : {}) }
         : p) }))
     o.onStatus = (idKlien, status) =>
-      setPesan(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v.map(p => (p.id === idKlien ? { ...p, status } : p))])))
+      setPesan(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v.map(p => (p.id === idKlien || (p.saya && p.ref === idKlien) ? { ...p, status } : p))])))
     o.sambung()
-    const muat = () => daftarAnggota(sesi.token).then(setAnggota).catch(() => {})
-    muat()
+    muatAnggota()
     muatGrup()
-    const t = setInterval(muat, 15000)
+    const t = setInterval(muatAnggota, 15000)
     return () => { clearInterval(t); o.putus() }
-  }, [sesi, muatGrup, muatIzin, muatKontak])
+  }, [sesi, muatGrup, muatAnggota, muatIzin, muatKontak])
 
   // Admin: jumlah permohonan yang menunggu persetujuan
   useEffect(() => {
@@ -437,6 +486,27 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     return () => { clearTimeout(t); l.remove() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dimuat, adaTertunda])
+
+  // Tarik ke bawah untuk menyegarkan: layar yang sedang terbuka memuat ulang data yang ditampilkannya,
+  // sekaligus mengirim ulang pesan yang tertunda bila koneksi sudah ada.
+  const segarkanLayar = () => {
+    const l = layarRef.current
+    kirimTertunda()
+    const tugas: unknown[] = [muatAnggota()]
+    switch (l.j) {
+      case 'daftar': tugas.push(muatGrup(), muatStatus(), muatKontak(), muatFotoSaya()); break
+      case 'orang': tugas.push(muatStatus(), muatKontak(), muatIzin(l.anggota.id)); break
+      case 'grup': case 'galeri':
+        tugas.push(muatGrup(), muatStatus(), detailGrup(sesi.token, l.grup.id)
+          .then(d => setNamaGrup(x => ({ ...x, ...Object.fromEntries(d.anggota.map(a => [a.id, a.nama])) })))
+          .catch(() => {}))
+        break
+      case 'pengaturan': tugas.push(muatFotoSaya()); break
+      default: tugas.push(muatGrup())
+    }
+    return Promise.all(tugas)
+  }
+  const tarik = useTarikSegarkan(segarkanLayar)
 
   // Izin kirim pesan dengan lawan bicara di percakapan yang terbuka.
   const idOrang = layar.j === 'orang' ? layar.anggota.id : null
@@ -532,16 +602,17 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   /** Menu tekan-lama: Info pesan (pesan sendiri), hapus untuk saya, hapus untuk semua bila berwenang. */
   const bukaMenu = (kunci: string, p: Pesan, info: Layar, untukSemua?: () => void) => {
     const item: ItemMenu[] = []
-    if (!p.dihapus && p.status !== 'gagal') {
+    const belum = p.status === 'gagal' || p.status === 'mengirim' // belum sampai server: tanpa balas/ubah/info/reaksi
+    if (!p.dihapus && !belum) {
       if (p.ref) item.push({ label: 'Balas', aksi: () => setBalasan({ kunci, p }) })
       if (p.saya && p.ref) item.push({ label: 'Ubah pesan', aksi: () => { setBalasan(null); setSunting({ kunci, p }) } })
       item.push({ label: 'Teruskan', aksi: () => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p), balik: layarRef.current }) })
       item.push({ label: p.favorit ? 'Hapus dari favorit' : 'Favoritkan', aksi: () => gantiFavorit(kunci, p) })
     }
-    if (p.saya && p.status !== 'gagal') item.push({ label: 'Info pesan', aksi: () => setLayar(info) })
+    if (p.saya && !belum) item.push({ label: 'Info pesan', aksi: () => setLayar(info) })
     item.push({ label: 'Hapus untuk saya', aksi: () => hapusLokal(kunci, p.id) })
     if (untukSemua) item.push({ label: 'Hapus untuk semua', bahaya: true, aksi: untukSemua })
-    setMenuReaksi(!p.dihapus && p.status !== 'gagal' && p.ref ? { saatIni: p.reaksi?.[sesi.id], pilih: e => reaksiPesan(kunci, p, e) } : null)
+    setMenuReaksi(!p.dihapus && !belum && p.ref ? { saatIni: p.reaksi?.[sesi.id], pilih: e => reaksiPesan(kunci, p, e) } : null)
     setMenuPesan(item)
   }
 
@@ -551,6 +622,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       <View style={{ flex: 1 }}>
       <Percakapan
         jumlahPenerima={1}
+        tarik={tarik}
         fotoPengirim={() => <Avatar jenis="anggota" id={lawan.id} v={anggota.find(a => a.id === lawan.id)?.fotoV} nama={lawan.nama} ukuran={28} />}
         avatar={<Avatar jenis="anggota" id={lawan.id} v={anggota.find(a => a.id === lawan.id)?.fotoV} nama={lawan.nama} ukuran={36} />}
         bukaInfo={() => setLayar({ j: 'profil', jenis: 'anggota', anggota: lawan, balik: layar })}
@@ -578,7 +650,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           await kirimKe(lawan.id, denganBalas(lawan.id, isi))
         }}
         tekanLama={p => bukaMenu(lawan.id, p, { j: 'infoPesan', kunci: lawan.id, id: p.id, lawan, balik: layar }, p.saya && p.ref && p.status !== 'gagal' ? () => obrolan.current?.hapusPesanPribadi(lawan.id, p.ref!) : undefined)}
-        kirim={async teks => { await kirimKe(lawan.id, denganBalas(lawan.id, await siapkanIsi(teks))) }}
+        kirim={teks => kirimTeks(lawan.id, teks)}
         kirimUlang={p => kirimUlang(lawan.id, p)}
         geser={geserPesan(lawan.id, p => (p.saya && p.ref && p.status !== 'gagal' ? () => obrolan.current?.hapusPesanPribadi(lawan.id, p.ref!) : undefined))}
         subjudul={online[lawan.id] ? 'online' : undefined}
@@ -601,6 +673,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       <View style={{ flex: 1 }}>
       <Percakapan
         jumlahPenerima={Math.max(1, g.jumlah - 1)}
+        tarik={tarik}
         fotoPengirim={id => <Avatar jenis="anggota" id={id} v={anggota.find(a => a.id === id)?.fotoV} nama={namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'} ukuran={28} />}
         avatar={<Avatar jenis="grup" id={g.id} v={grup.find(x => x.id === g.id)?.fotoV} nama={g.nama} ukuran={36} />}
         judul={g.nama}
@@ -622,7 +695,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           const berwenang = (p.saya || adalahAdmin || g.peranSaya === 'ADMIN_GRUP') && !!p.ref
           bukaMenu(k, p, { j: 'infoPesan', kunci: k, id: p.id, grup: g, balik: layar }, berwenang ? () => obrolan.current?.hapusPesanGrup(g.id, p.dari, p.ref!) : undefined)
         }}
-        kirim={async teks => { await kirimKe(k, denganBalas(k, await siapkanIsi(teks))) }}
+        kirim={teks => kirimTeks(k, teks)}
         kirimUlang={p => kirimUlang(k, p)}
         geser={geserPesan(k, p => ((p.saya || adalahAdmin || g.peranSaya === 'ADMIN_GRUP') && !!p.ref ? () => obrolan.current?.hapusPesanGrup(g.id, p.dari, p.ref!) : undefined))}
         balasan={balasan?.kunci === k ? balasan.p : null}
@@ -643,6 +716,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       <Teruskan
         anggota={anggota}
         grup={grup}
+        tarik={tarik}
         isi={t.isi}
         kunciAsal={t.kunciAsal}
         kembali={() => setLayar(t.balik)}
@@ -662,6 +736,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       <Teruskan
         anggota={anggota}
         grup={grup}
+        tarik={tarik}
         isi={ringkasan}
         kunciAsal=""
         kembali={() => setLayar({ j: 'daftar' })}
@@ -710,6 +785,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const g = layar.grup
     return (
       <Galeri
+        tarik={tarik}
         judul={g.nama}
         daftar={pesan[kunciGrup(g.id)] ?? []}
         namaPengirim={id => namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'}
@@ -722,6 +798,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   if (layar.j === 'buatGrup') {
     return (
       <BuatGrup
+        tarik={tarik}
         sesi={sesiSaya}
         anggota={anggota}
         kembali={() => setLayar({ j: 'daftar' })}
@@ -737,6 +814,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const namaTempat = (kunci: string) => (kunci.startsWith('g:') ? grup.find(g => g.id === kunci.slice(2))?.nama ?? 'Grup' : namaAnggota.get(kunci) ?? 'Obrolan')
     return (
       <Favorit
+        tarik={tarik}
         daftar={favorit.map(({ kunci, p }) => ({ kunci, p, tempat: namaTempat(kunci), pengirim: p.saya ? 'Anda' : namaAnggota.get(p.dari) ?? namaGrup[p.dari] ?? 'Anggota' }))}
         buka={kunci => {
           if (kunci.startsWith('g:')) { const g = grup.find(x => x.id === kunci.slice(2)); if (g) setLayar({ j: 'grup', grup: g }) }
@@ -749,11 +827,11 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }
 
   if (layar.j === 'pengaturan') {
-    return <Pengaturan sesi={sesiSaya} fotoV={fotoSaya} bukaProfil={() => setLayar({ j: 'profil', jenis: 'saya', balik: layar })} kembali={() => setLayar({ j: 'daftar' })} keluar={onKeluar} />
+    return <Pengaturan tarik={tarik} sesi={sesiSaya} fotoV={fotoSaya} bukaProfil={() => setLayar({ j: 'profil', jenis: 'saya', balik: layar })} kembali={() => setLayar({ j: 'daftar' })} keluar={onKeluar} />
   }
 
   if (layar.j === 'kontak') {
-    return <Kontak anggota={anggota} kembali={() => setLayar({ j: 'daftar' })} pilih={a => setLayar({ j: 'orang', anggota: a })} />
+    return <Kontak tarik={tarik} anggota={anggota} kembali={() => setLayar({ j: 'daftar' })} pilih={a => setLayar({ j: 'orang', anggota: a })} />
   }
 
   if (layar.j === 'profil') {
@@ -764,6 +842,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           jenis="anggota" id={sesi.id} nama={sesi.nama} v={fotoSaya} bolehUbah lencana={adalahAdmin ? (peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN') : undefined}
           simpanFoto={async d => setFotoSaya((await ubahFotoSaya(sesi.token, d)).fotoV)}
           muat={() => profilAnggota(sesi.token, sesi.id)} saya
+          segarkan={() => Promise.all([muatStatus(), muatFotoSaya()])}
           tambahan={
             <KartuStatusSaya
               saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }}
@@ -786,6 +865,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         <Profil
           jenis="grup" id={g.id} nama={gTerbaru.nama} subjudul={`${gTerbaru.jumlah} anggota`} v={gTerbaru.fotoV}
           bolehUbah={adalahAdmin || gTerbaru.peranSaya === 'ADMIN_GRUP'}
+          segarkan={muatGrup}
           simpanFoto={async d => { await ubahFotoGrup(sesi.token, g.id, d); await muatGrup() }}
           kembali={() => setLayar(balik)}
         />
@@ -797,6 +877,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         jenis="anggota" id={a.id} nama={a.nama} v={anggota.find(x => x.id === a.id)?.fotoV} bolehUbah={false}
         simpanFoto={async () => {}}
         muat={() => profilAnggota(sesi.token, a.id)} online={online[a.id]}
+        segarkan={() => Promise.all([muatAnggota(), muatKontak()])}
         kirimPesan={() => setLayar({ j: 'orang', anggota: a })}
         menu={d => {
           // Admin utama tidak dapat diblokir
@@ -887,8 +968,10 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     }
     const cuplikan = n > 0 && !terakhir ? (n > 1 ? `${n} pesan baru` : 'Pesan baru')
       : terakhir ? (terakhir.dihapus ? 'Pesan ini dihapus' : `${pengirim}${ringkas(terakhir.teks)}`) : 'Ketuk untuk mulai mengobrol'
+    // Pesan terakhir saya yang masih diproses: tampilkan putaran/jam kecil di depan cuplikan
+    const tahap = terakhir ? keadaanKirim(terakhir) : null
     return (
-      <View style={{ borderRadius: 18, marginHorizontal: 12, marginVertical: 4, overflow: 'hidden', elevation: 1, backgroundColor: '#fff' }}>
+      <View style={{ borderRadius: 20, marginHorizontal: 12, marginVertical: 4, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: n > 0 ? '#CFE3F8' : '#EBEFF3' }}>
         <BarisGeser
           aksi={aksi}
           terbuka={geserBuka === kunci}
@@ -896,15 +979,16 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           onTutup={() => setGeserBuka(k => (k === kunci ? null : k))}
           onPress={() => { setBelumBaca(b => ({ ...b, [kunci]: 0 })); buka() }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 12 }}>
             {avatar}
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={[s.nama, { flex: 1 }]} numberOfLines={1}>{judul}</Text>
+                <Text style={[s.nama, { flex: 1, fontWeight: n > 0 ? '800' : '700' }]} numberOfLines={1}>{judul}</Text>
                 {diblokir ? <Text style={{ fontSize: 11, color: '#F57C00', fontWeight: '700' }}>DIBLOKIR</Text> : null}
                 {terakhir ? <Text style={{ fontSize: 12, color: n > 0 ? '#1976D2' : '#8696A0', fontWeight: n > 0 ? '700' : '400' }}>{waktuDaftar(terakhir.waktu)}</Text> : null}
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
+                {tahap === 'mengirim' ? <PutaranKecil /> : tahap === 'menunggu' ? <JamKecil /> : null}
                 <Text style={[s.cuplikan, { flex: 1, marginTop: 0 }, n > 0 && { color: '#111', fontWeight: '600' }]} numberOfLines={2}>
                   {n > 1 && terakhir ? `${n} pesan baru · ` : ''}{cuplikan}
                 </Text>
@@ -917,40 +1001,76 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     )
   }
 
+  const totalBelumBaca = berjalan.reduce((n, x) => n + (belumBaca[x.b.t === 'grup' ? kunciGrup(x.b.g.id) : x.b.t === 'orang' ? x.b.a.id : ''] ?? 0), 0)
+
   return (
-    <View style={s.root}>
+    <View style={[s.root, { backgroundColor: LATAR_BERANDA }]}>
       <StatusBar style="light" />
-      <View style={[s.header, { paddingBottom: 18, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }]}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Logo ukuran={34} />
-            <Wordmark tinggi={28} varian={adalahAdmin ? 'putih' : 'terang'} />
-            {adalahAdmin ? (
-              <View style={{ backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
-                <Text style={{ color: EMAS_TUA, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>{peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN'}</Text>
-              </View>
-            ) : null}
+      {/* Header ringkas satu baris; kolom cari baru muncul setelah ikon kaca pembesar diketuk */}
+      <View style={[s.header, { paddingBottom: 12, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }]}>
+        {cariBuka ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 40 }}>
+            <TombolKembali onPress={tutupCari} />
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, height: 40 }}>
+              <IkonCari />
+              <TextInput
+                autoFocus={!cari} // kembali dari obrolan hasil cari: hasil tetap tampil tanpa memunculkan keyboard
+                style={{ flex: 1, fontSize: 15.5, paddingVertical: 0, color: '#111' }}
+                value={cari} onChangeText={setCari} returnKeyType="search"
+                placeholder="Cari obrolan atau grup" placeholderTextColor="#8696A0"
+              />
+              {cari ? (
+                <Pressable onPress={() => setCari('')} hitSlop={10} accessibilityLabel="Hapus pencarian">
+                  <Text style={{ color: '#8696A0', fontSize: 15 }}>✕</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Pressable onPress={() => setLayar({ j: 'profil', jenis: 'saya', balik: { j: 'daftar' } })} hitSlop={10} accessibilityLabel="Profil saya">
-              <View style={{ padding: 2, borderRadius: 22, borderWidth: 2, borderColor: statusSaya ? '#fff' : 'transparent' }}>
-                <Avatar jenis="anggota" id={sesi.id} v={fotoSaya} nama={sesi.nama} ukuran={36} />
-              </View>
-            </Pressable>
-            <Pressable onPress={() => setMenu(true)} hitSlop={14}>
-              <Text style={{ color: '#fff', fontSize: 22 }}>⋮{adalahAdmin && menunggu > 0 ? ' •' : ''}</Text>
-            </Pressable>
+        ) : (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 40 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+              <Logo ukuran={30} />
+              <Wordmark tinggi={24} varian={adalahAdmin ? 'putih' : 'terang'} />
+              {adalahAdmin ? (
+                <View style={{ backgroundColor: '#fff', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
+                  <Text style={{ color: EMAS_TUA, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 }}>{peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN'}</Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable
+                onPress={() => setCariBuka(true)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Cari obrolan atau grup"
+                style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.16)' })}
+              >
+                <IkonCari warna="#fff" />
+              </Pressable>
+              <Pressable onPress={() => setLayar({ j: 'profil', jenis: 'saya', balik: { j: 'daftar' } })} hitSlop={6} accessibilityLabel={`Profil saya, ${tersambung ? 'online' : 'sedang menyambung'}`}>
+                <View style={{ padding: 2, borderRadius: 20, borderWidth: 2, borderColor: statusSaya ? '#fff' : 'transparent' }}>
+                  <Avatar jenis="anggota" id={sesi.id} v={fotoSaya} nama={sesi.nama} ukuran={32} />
+                </View>
+                {/* titik sambungan: hijau = online, kuning = sedang menyambung */}
+                <View style={{ position: 'absolute', right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: tersambung ? '#4ADE80' : '#FBBF24', borderWidth: 2, borderColor: '#fff' }} />
+              </Pressable>
+              <Pressable
+                onPress={() => setMenu(true)}
+                hitSlop={6}
+                accessibilityLabel={adalahAdmin && menunggu > 0 ? `Menu, ${menunggu} permohonan menunggu` : 'Menu'}
+                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', gap: 3 }}
+              >
+                {[0, 1, 2].map(i => <View key={i} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#fff' }} />)}
+                {adalahAdmin && menunggu > 0 ? <View style={{ position: 'absolute', top: 5, right: 5, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF5252', borderWidth: 1.5, borderColor: '#fff' }} /> : null}
+              </Pressable>
+            </View>
           </View>
-        </View>
-        <Text style={s.subjudul}>{sesi.nama} · {tersambung ? 'online' : 'menyambung…'}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 26, marginHorizontal: 14, marginTop: -2, marginBottom: 8, paddingHorizontal: 16, elevation: 3, transform: [{ translateY: -4 }] }}>
-        <Text style={{ fontSize: 16, opacity: 0.45 }}>🔍</Text>
-        <TextInput style={{ flex: 1, fontSize: 15.5, paddingVertical: 12, color: '#111' }} value={cari} onChangeText={setCari} placeholder="Cari obrolan atau grup" placeholderTextColor="#8696A0" />
+        )}
       </View>
       <FlatList
-        style={{ backgroundColor: '#F4F6F9' }}
-        contentContainerStyle={{ paddingTop: 4, paddingBottom: 100 + insets.bottom }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: q ? 10 : 0, paddingBottom: 110 + insets.bottom }}
+        refreshControl={tarik}
         data={data}
         keyExtractor={(b, i) => (b.t === 'seksi' ? `s${b.label}` : b.t === 'grup' ? `g${b.g.id}` : `a${b.a.id}`) + i}
         keyboardShouldPersistTaps="handled"
@@ -959,27 +1079,47 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           <>
             <BarisPermintaan daftar={kontak.masuk} buka={r => setLayar({ j: 'orang', anggota: { id: r.id, nama: r.nama, fotoV: r.fotoV } })} />
             <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: { j: 'daftar' } })} />
+            {data.length ? (
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 18, marginTop: 12, marginBottom: 6 }}>
+                <Text style={{ fontSize: 17, fontWeight: '800', color: '#111B21' }}>Obrolan</Text>
+                {totalBelumBaca ? <Text style={{ fontSize: 12.5, color: '#1976D2', fontWeight: '700' }}>{totalBelumBaca} belum dibaca</Text> : null}
+              </View>
+            ) : null}
           </>
         )}
-        ListEmptyComponent={<Text style={s.kosong}>{q ? 'Tidak ada yang cocok.' : 'Belum ada obrolan. Ketuk tombol hijau di kanan bawah untuk memulai.'}</Text>}
+        ListEmptyComponent={q ? <Text style={s.kosong}>Tidak ada yang cocok dengan “{cari.trim()}”.</Text> : (
+          <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: '#fff', borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#EBEFF3' }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#111B21' }}>Belum ada obrolan</Text>
+            <Text style={{ fontSize: 13.5, color: '#667781', textAlign: 'center', lineHeight: 19 }}>Ketuk tombol Obrolan baru di kanan bawah untuk mulai mengobrol.</Text>
+          </View>
+        )}
         initialNumToRender={14}
         windowSize={7}
         renderItem={({ item }) => {
-          if (item.t === 'seksi') return <Text style={s.seksi}>{item.label}</Text>
+          if (item.t === 'seksi') return <Text style={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6, fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 }}>{item.label}</Text>
           if (item.t === 'grup') return barisObrolan(item.g.nama, kunciGrup(item.g.id), true, () => setLayar({ j: 'grup', grup: item.g }), <Avatar jenis="grup" id={item.g.id} v={item.g.fotoV} nama={item.g.nama} />)
           return barisObrolan(item.a.nama, item.a.id, false, () => setLayar({ j: 'orang', anggota: item.a }), <Avatar jenis="anggota" id={item.a.id} v={item.a.fotoV} nama={item.a.nama} />, item.a.id)
         }}
       />
       <Pressable
         onPress={() => setLayar({ j: 'kontak' })}
+        accessibilityRole="button"
         accessibilityLabel="Obrolan baru"
-        style={{ position: 'absolute', right: 18, bottom: 22 + insets.bottom, width: 60, height: 60, borderRadius: 18, backgroundColor: '#42A5F5', alignItems: 'center', justifyContent: 'center', elevation: 5 }}
+        style={({ pressed }) => ({
+          position: 'absolute', right: 16, bottom: 20 + insets.bottom, height: 56, borderRadius: 20, paddingLeft: 16, paddingRight: 20,
+          flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#1976D2', elevation: 6,
+          shadowColor: '#0B4F8A', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, transform: [{ scale: pressed ? 0.96 : 1 }],
+        })}
       >
         {/* ikon gelembung obrolan dengan tanda + (digambar dengan View, tanpa emoji) */}
-        <View style={{ width: 28, height: 24, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#1976D2', fontSize: 20, fontWeight: '800', lineHeight: 22, marginTop: -1 }}>+</Text>
+        <View style={{ width: 24, height: 24 }}>
+          <View style={{ width: 24, height: 20, borderRadius: 7, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ position: 'absolute', width: 10, height: 2.4, borderRadius: 1, backgroundColor: '#1976D2' }} />
+            <View style={{ position: 'absolute', width: 2.4, height: 10, borderRadius: 1, backgroundColor: '#1976D2' }} />
+          </View>
+          <View style={{ position: 'absolute', left: 4, top: 18, width: 0, height: 0, borderTopWidth: 6, borderTopColor: '#fff', borderRightWidth: 6, borderRightColor: 'transparent' }} />
         </View>
-        <View style={{ position: 'absolute', left: 18, top: 41, width: 0, height: 0, borderTopWidth: 7, borderTopColor: '#fff', borderRightWidth: 7, borderRightColor: 'transparent' }} />
+        <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>Obrolan baru</Text>
       </Pressable>
       {menu ? (
         <Pressable style={s.tabirMenu} onPress={() => setMenu(false)}>

@@ -4,7 +4,9 @@ import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Mod
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from '../avatar'
 import { HIJAU, HIJAU_TUA, s, waktuDaftar } from '../gaya'
+import { useTarikSegarkan } from '../segarkan'
 import type { Anggota, ArsipStatus, KomentarStatus, StatusHarian } from '../server'
+import { TombolKembali } from '../ui'
 
 export const PERTANYAAN_STATUS = 'Apa Kabar Anda Hari Ini?'
 const SUASANA = ['😊', '🙏', '💪', '😴', '😔', '🤒']
@@ -196,45 +198,138 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
   )
 }
 
-/** Deretan status di beranda: kartu "Tambah status" paling depan, lalu status sendiri, lalu teman. Selalu tampil agar status mudah ditambah. */
+// Warna kartu kabar per orang: lembut, teks gelap tetap terbaca; tetap sama untuk orang yang sama.
+const WARNA_KARTU = [
+  { latar: '#E3F0FD', aksen: '#0B4F8A' },
+  { latar: '#FCE8EF', aksen: '#9C2550' },
+  { latar: '#E4F5EA', aksen: '#1D6A3A' },
+  { latar: '#FFF0DC', aksen: '#8F4F0A' },
+  { latar: '#ECE8FA', aksen: '#4A3A96' },
+  { latar: '#DFF4F5', aksen: '#0E676D' },
+]
+const warnaKartu = (id: string) => {
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0
+  return WARNA_KARTU[Math.abs(h) % WARNA_KARTU.length]
+}
+/** Nama pendek untuk kartu: gelar (Pdt., St., ...) ikut kata sesudahnya. */
+const namaPendek = (nama: string) => {
+  const k = nama.trim().split(/\s+/)
+  return k[0]?.endsWith('.') && k[1] ? `${k[0]} ${k[1]}` : k[0] ?? nama
+}
+const LEBAR_KARTU = 112
+const TINGGI_KARTU = 158
+
+/** Tanda + putih (digambar, tanpa huruf) di lingkaran kecil. */
+function TandaTambah({ latar, tepi }: { latar: string; tepi: string }) {
+  return (
+    <View style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: latar, borderWidth: 2.5, borderColor: tepi, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', width: 9, height: 2.2, borderRadius: 1, backgroundColor: '#fff' }} />
+      <View style={{ position: 'absolute', width: 2.2, height: 9, borderRadius: 1, backgroundColor: '#fff' }} />
+    </View>
+  )
+}
+
+/** Kartu pertama deretan kabar: ajakan menulis status, membuka lembar penyusun. */
+function KartuTulis({ saya, buka, sudahAda }: { saya?: Saya; buka: () => void; sudahAda: boolean }) {
+  return (
+    <Pressable
+      onPress={buka}
+      accessibilityRole="button"
+      accessibilityLabel="Tulis status. Apa kabar hari ini?"
+      style={({ pressed }) => ({
+        width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 22, backgroundColor: HIJAU_TUA, padding: 12,
+        overflow: 'hidden', justifyContent: 'space-between', transform: [{ scale: pressed ? 0.97 : 1 }],
+      })}
+    >
+      <View pointerEvents="none" style={{ position: 'absolute', width: 124, height: 124, borderRadius: 62, right: -50, top: -44, backgroundColor: 'rgba(255,255,255,0.10)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', width: 86, height: 86, borderRadius: 43, left: -34, bottom: -38, backgroundColor: 'rgba(66,165,245,0.32)' }} />
+      <View style={{ alignSelf: 'flex-start' }}>
+        <View style={{ padding: 2, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.92)' }}>
+          {saya ? <Avatar jenis="anggota" id={saya.id} v={saya.v} nama={saya.nama} ukuran={40} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#DFE5E7' }} />}
+        </View>
+        <TandaTambah latar={HIJAU} tepi={HIJAU_TUA} />
+      </View>
+      <View>
+        <Text style={{ color: '#fff', fontSize: 15.5, fontWeight: '800', lineHeight: 19 }}>Apa kabar hari ini?</Text>
+        <Text style={{ color: '#BFDDF7', fontSize: 11.5, marginTop: 4 }}>{sudahAda ? 'Tambah kabar lagi' : 'Ketuk untuk berbagi'}</Text>
+      </View>
+    </Pressable>
+  )
+}
+
+/** Satu kartu kabar per orang: status terbarunya, jumlah status, dan kapan dibagikan. */
+function KartuKabar({ l, fotoV, buka }: { l: StatusHarian[]; fotoV?: number; buka: (id: string) => void }) {
+  const x = l[0]
+  const w = warnaKartu(x.anggotaId)
+  return (
+    <Pressable
+      onPress={() => buka(x.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`Status ${x.saya ? 'saya' : x.nama}: ${x.teks}`}
+      style={({ pressed }) => ({
+        width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 22, backgroundColor: w.latar, padding: 11,
+        justifyContent: 'space-between', borderWidth: x.saya ? 2 : 0, borderColor: HIJAU, transform: [{ scale: pressed ? 0.97 : 1 }],
+      })}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <View style={{ padding: 2, borderRadius: 22, borderWidth: 2, borderColor: w.aksen }}>
+          <Avatar jenis="anggota" id={x.anggotaId} v={fotoV} nama={x.nama} ukuran={32} />
+        </View>
+        {l.length > 1 ? (
+          <View style={{ backgroundColor: w.aksen, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 }}>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{l.length}</Text>
+          </View>
+        ) : x.suasana ? <Text style={{ fontSize: 19 }}>{x.suasana}</Text> : null}
+      </View>
+      <Text style={{ fontSize: 13, lineHeight: 17, color: '#1B2733', fontWeight: '600' }} numberOfLines={3}>
+        {l.length > 1 && x.suasana ? `${x.suasana} ` : ''}{x.teks}
+      </Text>
+      <View>
+        <Text style={{ fontSize: 12, fontWeight: '800', color: w.aksen }} numberOfLines={1}>{x.saya ? 'Kabar saya' : namaPendek(x.nama)}</Text>
+        <Text style={{ fontSize: 10.5, color: '#5B6B78', marginTop: 1 }} numberOfLines={1}>
+          {waktuDaftar(new Date(x.dibuatPada).getTime())}{x.jumlahKomentar ? ` · ${x.jumlahKomentar} komentar` : ''}
+        </Text>
+      </View>
+    </Pressable>
+  )
+}
+
+/**
+ * Deretan "Kabar hari ini" di beranda. Kartu pertama langsung bertanya "Apa kabar hari ini?" dan membuka lembar
+ * penyusun status; sesudahnya satu kartu per orang (kabar saya lebih dulu, lalu yang terbaru).
+ */
 export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Saya; daftar: StatusHarian[]; anggota: Anggota[]; buka: (id: string) => void; tambah: (teks: string, suasana?: string) => Promise<void> }) {
+  const [menulis, setMenulis] = useState(false)
   // Satu kartu per orang (status terbarunya, plus jumlah status) supaya deretan tetap ringkas walau status sudah banyak.
   const orang = useMemo(() => {
     const m = new Map<string, StatusHarian[]>()
     for (const x of daftar) { const l = m.get(x.anggotaId); if (l) l.push(x); else m.set(x.anggotaId, [x]) }
-    return [...m.values()].map(l => l.sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada)))
+    return [...m.values()]
+      .map(l => l.sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada)))
+      .sort((a, b) => Number(b[0].saya) - Number(a[0].saya) || b[0].dibuatPada.localeCompare(a[0].dibuatPada))
   }, [daftar])
   const fotoV = useMemo(() => new Map(anggota.map(a => [a.id, a.fotoV])), [anggota])
+  const lain = orang.filter(l => !l[0].saya).length
   return (
-    <View style={{ paddingTop: 6, paddingBottom: 4 }}>
-      <View style={{ backgroundColor: '#fff', marginHorizontal: 12, marginTop: 4, marginBottom: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: '#E9EDEF' }}>
-        <KolomTulisStatus saya={saya} tambah={tambah} />
+    <View style={{ paddingTop: 16, paddingBottom: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 18, marginBottom: 10 }}>
+        <Text style={{ fontSize: 17, fontWeight: '800', color: '#111B21' }}>Kabar hari ini</Text>
+        {lain ? <Text style={{ fontSize: 12.5, color: '#8696A0', fontWeight: '600' }}>{lain} orang berbagi</Text> : null}
       </View>
-      {orang.length ? <Text style={[s.seksi, { marginBottom: 2 }]}>STATUS</Text> : null}
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
         style={{ flexGrow: 0 }}
         data={orang}
         keyExtractor={l => l[0].anggotaId}
-        initialNumToRender={6}
+        initialNumToRender={5}
         windowSize={5}
-        contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}
-        renderItem={({ item: l }) => {
-          const x = l[0]
-          return (
-            <Pressable onPress={() => buka(x.id)} style={{ width: 168, backgroundColor: '#fff', borderRadius: 16, padding: 12, elevation: 1, borderWidth: 1, borderColor: x.saya ? HIJAU : '#E9EDEF' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Avatar jenis="anggota" id={x.anggotaId} v={fotoV.get(x.anggotaId)} nama={x.nama} ukuran={34} />
-                <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '700', color: '#111B21' }} numberOfLines={1}>{x.saya ? 'Status saya' : x.nama}</Text>
-                {l.length > 1 ? <View style={{ backgroundColor: HIJAU_TUA, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 }}><Text style={{ color: '#fff', fontSize: 11.5, fontWeight: '700' }}>{l.length}</Text></View> : null}
-              </View>
-              <Text style={{ fontSize: 14, color: '#111B21', marginTop: 8, lineHeight: 19 }} numberOfLines={3}>{x.suasana ? `${x.suasana} ` : ''}{x.teks}</Text>
-              <Text style={{ fontSize: 11.5, color: '#8696A0', marginTop: 6 }}>{x.jumlahKomentar ? `${x.jumlahKomentar} komentar · ` : ''}{waktuDaftar(new Date(x.dibuatPada).getTime())}</Text>
-            </Pressable>
-          )
-        }}
+        contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}
+        ListHeaderComponent={<KartuTulis saya={saya} buka={() => setMenulis(true)} sudahAda={orang.some(l => l[0].saya)} />}
+        renderItem={({ item: l }) => <KartuKabar l={l} fotoV={fotoV.get(l[0].anggotaId)} buka={buka} />}
       />
+      <PenyusunStatus tampil={menulis} tutup={() => setMenulis(false)} simpan={tambah} />
     </View>
   )
 }
@@ -249,7 +344,7 @@ export function BarisStatusRingkas({ daftar, anggota, buka, tambah, saya }: { sa
   }, [daftar])
   const fotoV = useMemo(() => new Map(anggota.map(a => [a.id, a.fotoV])), [anggota])
   return (
-    <View style={{ backgroundColor: '#fff', borderBottomWidth: 1, borderColor: "#e4e6e7", paddingVertical: 8 }}>
+    <View style={{ paddingVertical: 10 }}>
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -299,7 +394,7 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
   /** Hanya untuk status milik sendiri. */
   hapusStatus?: () => Promise<void>
   kembali: () => void
-  berubah: () => void
+  berubah: () => unknown
 }) {
   const insets = useSafeAreaInsets()
   const [daftar, setDaftar] = useState<KomentarStatus[] | null>(null)
@@ -313,9 +408,11 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
     return () => { a.remove(); b.remove() }
   }, [])
 
-  const ambil = useCallback(() => {
-    muat().then(d => { setDaftar(d); setGalat('') }).catch(e => setGalat((e as Error).message || 'Gagal memuat komentar'))
-  }, [muat])
+  const ambil = useCallback(
+    () => muat().then(d => { setDaftar(d); setGalat('') }).catch(e => setGalat((e as Error).message || 'Gagal memuat komentar')),
+    [muat],
+  )
+  const tarik = useTarikSegarkan(() => Promise.all([ambil(), berubah()]))
   useEffect(() => {
     ambil()
     const t = setInterval(ambil, 20_000)
@@ -348,7 +445,7 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
     <KeyboardAvoidingView style={s.root} behavior="padding">
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
           <Text style={s.judul} numberOfLines={1}>{status.saya ? 'Status saya' : `Status ${status.nama}`}</Text>
           <Text style={s.subjudul}>{sisaWaktu(status.kedaluwarsa)}</Text>
@@ -375,6 +472,7 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
       </View>
       <FlatList
         data={daftar ?? []}
+        refreshControl={tarik}
         keyExtractor={k => k.id}
         contentContainerStyle={{ paddingBottom: 12 }}
         ListHeaderComponent={

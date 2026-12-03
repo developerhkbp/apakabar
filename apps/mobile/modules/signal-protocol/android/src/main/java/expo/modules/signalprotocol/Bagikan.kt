@@ -28,8 +28,12 @@ object Bagikan {
       val u = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
       if (u != null) hasil.add(u)
     }
+    // Bagikan teks/URL (mis. dari Chrome) sering menyertakan gambar pratinjau di ClipData hanya untuk
+    // tampilan lembar Bagikan Android. Gambar itu berasal dari URL, bukan berkas yang dibagikan, jadi
+    // diabaikan: pesan cukup berupa tautan (kartu pratinjaunya membuka tautan yang sama).
+    val teksSaja = i.type?.startsWith("text/") == true
     val c = i.clipData
-    if (hasil.isEmpty() && c != null) for (n in 0 until c.itemCount) c.getItemAt(n).uri?.let { hasil.add(it) }
+    if (hasil.isEmpty() && !teksSaja && c != null) for (n in 0 until c.itemCount) c.getItemAt(n).uri?.let { hasil.add(it) }
     return hasil.toList()
   }
 

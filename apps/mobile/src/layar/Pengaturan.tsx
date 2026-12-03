@@ -1,11 +1,12 @@
 import { StatusBar } from 'expo-status-bar'
-import { useState } from 'react'
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native'
+import { useState, type ReactElement } from 'react'
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View, type RefreshControlProps } from 'react-native'
 import app from '../../app.json'
 import { BASE, type Sesi } from '../server'
 import { Avatar } from '../avatar'
 import { s } from '../gaya'
 import { Logo, Wordmark } from '../logo'
+import { TombolKembali } from '../ui'
 
 const VERSI = app.expo.version
 const PAKET = 'id.or.hkbp.apakabar'
@@ -22,17 +23,17 @@ const bukaPlayStore = () =>
   Linking.openURL(`market://details?id=${PAKET}`).catch(() => Linking.openURL(`https://play.google.com/store/apps/details?id=${PAKET}`).catch(() => {}))
 
 const Baris = ({ judul, isi, onPress, merah }: { judul: string; isi?: string; onPress?: () => void; merah?: boolean }) => (
-  <Pressable onPress={onPress} disabled={!onPress} style={{ paddingVertical: 14, paddingHorizontal: 20, borderBottomWidth: 0.5, borderBottomColor: '#E9EDEF' }}>
-    <Text style={{ fontSize: 16, color: merah ? '#E53935' : '#111B21' }}>{judul}</Text>
+  <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => ({ paddingVertical: 14, paddingHorizontal: 18, backgroundColor: pressed ? '#F4F7FA' : '#fff' })}>
+    <Text style={{ fontSize: 16, color: merah ? '#E53935' : '#1B2733', fontWeight: merah ? '600' : '500' }}>{judul}</Text>
     {isi ? <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>{isi}</Text> : null}
   </Pressable>
 )
 
 const Seksi = ({ t }: { t: string }) => (
-  <Text style={{ fontSize: 13, fontWeight: '700', color: '#0B4F8A', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 6 }}>{t}</Text>
+  <Text style={s.seksi}>{t}</Text>
 )
 
-export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar }: { sesi: Sesi; fotoV?: number; bukaProfil: () => void; kembali: () => void; keluar: () => void }) {
+export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik }: { sesi: Sesi; fotoV?: number; bukaProfil: () => void; kembali: () => void; keluar: () => void; tarik?: ReactElement<RefreshControlProps> }) {
   const [tentang, setTentang] = useState(false)
   const [mengecek, setMengecek] = useState(false)
   const cekPembaruan = async () => {
@@ -62,7 +63,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar }: { sesi:
       <View style={s.root}>
         <StatusBar style="light" />
         <View style={[s.header, s.barisHeader]}>
-          <Pressable onPress={() => setTentang(false)} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+          <TombolKembali onPress={() => setTentang(false)} />
           <Text style={s.judul}>Tentang aplikasi</Text>
         </View>
         <ScrollView contentContainerStyle={{ alignItems: 'center', padding: 28, gap: 14 }}>
@@ -88,11 +89,11 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar }: { sesi:
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <Text style={s.judul}>Pengaturan</Text>
       </View>
-      <ScrollView>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20 }}>
+      <ScrollView refreshControl={tarik}>
+        <View style={[s.kartu, { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, marginTop: 14 }]}>
           <Pressable onPress={bukaProfil} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 }}>
             <Avatar jenis="anggota" id={sesi.id} v={fotoV} nama={sesi.nama} ukuran={64} />
             <View style={{ flex: 1 }}>
@@ -103,28 +104,35 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar }: { sesi:
           </Pressable>
         </View>
         <Seksi t="KEAMANAN" />
-        <Baris judul="Enkripsi ujung ke ujung" isi="Semua pesan dilindungi Protokol Signal. Hanya Anda dan lawan bicara yang dapat membacanya." />
-        <Baris judul="Tangkapan layar dilarang" isi="Layar aplikasi tidak dapat difoto atau direkam. Pratinjau di daftar aplikasi terbaru juga disembunyikan." />
-        <Baris judul="Satu perangkat per akun" isi="Akun hanya aktif di satu perangkat. Masuk di perangkat baru akan mengeluarkan perangkat lama." />
+        <View style={s.kartu}>
+          <Baris judul="Enkripsi ujung ke ujung" isi="Semua pesan dilindungi Protokol Signal. Hanya Anda dan lawan bicara yang dapat membacanya." />
+          <Baris judul="Tangkapan layar dilarang" isi="Layar aplikasi tidak dapat difoto atau direkam. Pratinjau di daftar aplikasi terbaru juga disembunyikan." />
+          <Baris judul="Satu perangkat per akun" isi="Akun hanya aktif di satu perangkat. Masuk di perangkat baru akan mengeluarkan perangkat lama." />
+        </View>
         <Seksi t="PESAN" />
-        <Baris judul="Menghapus pesan" isi="Tekan lama sebuah pesan untuk menghapusnya untuk Anda sendiri atau untuk semua orang." />
+        <View style={s.kartu}>
+          <Baris judul="Menghapus pesan" isi="Tekan lama sebuah pesan untuk menghapusnya untuk Anda sendiri atau untuk semua orang." />
+        </View>
         <Seksi t="LAINNYA" />
-        <Baris judul="Tentang aplikasi" isi={`Versi ${VERSI}`} onPress={() => setTentang(true)} />
-        <Pressable onPress={cekPembaruan} style={{ paddingVertical: 14, paddingHorizontal: 20, borderBottomWidth: 0.5, borderBottomColor: '#E9EDEF', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 16, color: '#111B21' }}>Periksa pembaruan</Text>
-            <Text style={{ fontSize: 13, color: '#667781', marginTop: 3 }}>Cek versi terbaru dan buka halaman Play Store</Text>
-          </View>
-          {mengecek ? <ActivityIndicator color="#1976D2" /> : <Text style={{ color: '#1976D2', fontSize: 20 }}>›</Text>}
-        </Pressable>
-        <Baris
-          judul="Keluar"
-          merah
-          onPress={() => Alert.alert('Keluar?', 'Kunci dan riwayat pesan di perangkat ini akan dihapus.', [
-            { text: 'Batal', style: 'cancel' },
-            { text: 'Keluar', style: 'destructive', onPress: keluar },
-          ])}
-        />
+        <View style={s.kartu}>
+          <Baris judul="Tentang aplikasi" isi={`Versi ${VERSI}`} onPress={() => setTentang(true)} />
+          <Pressable onPress={cekPembaruan} style={{ paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, color: '#111B21' }}>Periksa pembaruan</Text>
+              <Text style={{ fontSize: 13, color: '#667781', marginTop: 3 }}>Cek versi terbaru dan buka halaman Play Store</Text>
+            </View>
+            {mengecek ? <ActivityIndicator color="#1976D2" /> : <Text style={{ color: '#1976D2', fontSize: 20 }}>›</Text>}
+          </Pressable>
+          <Baris
+            judul="Keluar"
+            merah
+            onPress={() => Alert.alert('Keluar?', 'Kunci dan riwayat pesan di perangkat ini akan dihapus.', [
+              { text: 'Batal', style: 'cancel' },
+              { text: 'Keluar', style: 'destructive', onPress: keluar },
+            ])}
+          />
+        </View>
+        <View style={{ height: 32 }} />
       </ScrollView>
     </View>
   )

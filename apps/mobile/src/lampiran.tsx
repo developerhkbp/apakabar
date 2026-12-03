@@ -8,6 +8,7 @@ import { ActivityIndicator, Dimensions, FlatList, Image, ToastAndroid, PanRespon
 import Signal from '../modules/signal-protocol/src'
 import { adalahAudio, adalahFoto, adalahVideo, type Lampiran } from './konten'
 import { PemutarSuara } from './suara'
+import { TombolKembali } from './ui'
 
 export const MAKS_BERKAS_PER_PESAN = 10
 const MAKS_BYTE_BIASA = 25 * 1024 * 1024
@@ -275,7 +276,7 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', zIndex: 50 }]}>
       <StatusBar style="light" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 44, paddingHorizontal: 16, paddingBottom: 10 }}>
-        <Pressable onPress={tutup} hitSlop={14}><Text style={{ color: '#fff', fontSize: 24 }}>←</Text></Pressable>
+        <TombolKembali onPress={tutup} />
         <Text style={{ color: '#fff', fontSize: 15, flex: 1 }} numberOfLines={1}>{l.n}</Text>
         {uri ? (
           <Pressable onPress={simpan} hitSlop={14} disabled={menyimpan} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF26', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7 }}>

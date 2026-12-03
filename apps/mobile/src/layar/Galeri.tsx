@@ -1,13 +1,15 @@
 import { StatusBar } from 'expo-status-bar'
-import { useMemo, useState } from 'react'
-import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native'
+import { useMemo, useState, type ReactElement } from 'react'
+import { FlatList, Pressable, Text, useWindowDimensions, View, type RefreshControlProps } from 'react-native'
 import type { Pesan } from '../server'
 import { s } from '../gaya'
 import { adalahFoto, adalahVideo, buka, type Lampiran } from '../konten'
 import { PetakMedia, Penampil, ukuranTeks } from '../lampiran'
+import { TombolKembali } from '../ui'
 
 /** Galeri semua media dan dokumen yang dibagikan dalam sebuah grup (dari riwayat di perangkat ini). */
-export function Galeri({ judul, daftar, namaPengirim, ambil, kembali }: {
+export function Galeri({ judul, daftar, namaPengirim, ambil, kembali, tarik }: {
+  tarik?: ReactElement<RefreshControlProps>
   judul: string
   daftar: Pesan[]
   namaPengirim: (id: string) => string
@@ -36,16 +38,16 @@ export function Galeri({ judul, daftar, namaPengirim, ambil, kembali }: {
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
           <Text style={s.judul}>Media dan dokumen</Text>
           <Text style={s.subjudul} numberOfLines={1}>{judul}</Text>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: '#E9EDEF' }}>
+      <View style={[s.tab, { marginBottom: 8 }]}>
         {(['media', 'dokumen'] as const).map(t => (
-          <Pressable key={t} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: tab === t ? '#1976D2' : 'transparent' }} onPress={() => setTab(t)}>
-            <Text style={{ fontWeight: '600', color: tab === t ? '#0B4F8A' : '#667781' }}>
+          <Pressable key={t} style={[s.tabItem, tab === t && s.tabAktif]} onPress={() => setTab(t)}>
+            <Text style={[s.tabTeks, tab === t && s.tabTeksAktif]}>
               {t === 'media' ? `Media (${media.length})` : `Dokumen (${dokumen.length})`}
             </Text>
           </Pressable>
@@ -55,6 +57,7 @@ export function Galeri({ judul, daftar, namaPengirim, ambil, kembali }: {
         <FlatList
           key="media"
           data={media}
+          refreshControl={tarik}
           numColumns={kolom}
           keyExtractor={(x, i) => x.l.id + i}
           contentContainerStyle={{ padding: 2, gap: 4 }}
@@ -66,6 +69,7 @@ export function Galeri({ judul, daftar, namaPengirim, ambil, kembali }: {
         <FlatList
           key="dokumen"
           data={dokumen}
+          refreshControl={tarik}
           keyExtractor={(x, i) => x.l.id + i}
           ListEmptyComponent={<Text style={s.kosong}>Belum ada dokumen yang dibagikan.</Text>}
           renderItem={({ item }) => (

@@ -7,6 +7,10 @@ export const LATAR_OBROLAN = '#E6EDF5'
 export const EMAS_TUA = '#A67C00'
 export const MERAH = '#E53935'
 export const ABU = '#667781'
+// Nada lembut (2026-12-03): latar abu kebiruan, kartu putih bersudut bulat, garis tipis, teks tidak hitam pekat.
+export const LATAR = '#F2F5F9'
+export const GARIS = '#E6EBF0'
+export const TEKS = '#1B2733'
 
 export const jam = (t: number) => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
@@ -40,15 +44,15 @@ export const waktuDaftar = (t: number) => {
 export const awalNama = (nama: string) => nama.replace(/^(Pdt\.|St\.|Gr\.|Pdt|St|Gr|Dr\.|Ds\.)\s*/i, '').charAt(0).toUpperCase() || '?'
 
 export const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
-  header: { backgroundColor: HIJAU_TUA, paddingTop: 48, paddingBottom: 14, paddingHorizontal: 16 },
+  root: { flex: 1, backgroundColor: LATAR },
+  header: { backgroundColor: HIJAU_TUA, paddingTop: 48, paddingBottom: 16, paddingHorizontal: 14, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden' },
   barisHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  judul: { color: '#fff', fontSize: 20, fontWeight: '600' },
-  subjudul: { color: '#CFE3F7', fontSize: 12, marginTop: 2 },
+  judul: { color: '#fff', fontSize: 19, fontWeight: '700' },
+  subjudul: { color: '#CFE3F7', fontSize: 12.5, marginTop: 2 },
   masukIsi: { flex: 1, padding: 28, paddingTop: 96, gap: 14 },
   masukJudul: { fontSize: 20, fontWeight: '600', color: HIJAU_TUA, textAlign: 'center' },
   masukUrai: { fontSize: 14, color: ABU, textAlign: 'center', lineHeight: 20 },
-  input: { borderBottomWidth: 2, borderColor: HIJAU, fontSize: 20, paddingVertical: 8, color: '#111' },
+  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: GARIS, borderRadius: 16, fontSize: 19, paddingVertical: 12, paddingHorizontal: 16, color: TEKS },
   info: { color: ABU, textAlign: 'center', fontSize: 13 },
   galat: { color: MERAH, textAlign: 'center', fontSize: 14 },
   tombol: { marginTop: 8, backgroundColor: HIJAU, borderRadius: 24, paddingVertical: 12, alignItems: 'center' },
@@ -56,34 +60,43 @@ export const s = StyleSheet.create({
   tombolTepi: { marginTop: 8, borderRadius: 24, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: HIJAU },
   tombolTepiTeks: { color: HIJAU_TUA, fontSize: 16, fontWeight: '600' },
   kosong: { textAlign: 'center', color: ABU, padding: 32 },
-  barisObrolan: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#e4e6e7' },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#DFE5E7', alignItems: 'center', justifyContent: 'center' },
+  /** Baris daftar sebagai kartu putih lembut di atas latar abu. */
+  barisObrolan: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: '#fff', borderRadius: 18, marginHorizontal: 12, marginVertical: 3 },
+  /** Isi baris tanpa kartu (dipakai di dalam `kartuGeser`). */
+  isiBaris: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  /** Pembungkus kartu untuk baris yang bisa digeser (BarisGeser). */
+  kartuGeser: { borderRadius: 18, marginHorizontal: 12, marginVertical: 3, overflow: 'hidden', backgroundColor: '#fff' },
+  /** Kartu umum: kelompok isian/pengaturan. */
+  kartu: { backgroundColor: '#fff', borderRadius: 20, marginHorizontal: 12, marginVertical: 6, overflow: 'hidden' },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#E3EAF2', alignItems: 'center', justifyContent: 'center' },
   avatarGrup: { backgroundColor: '#BBDEFB' },
   avatarTeks: { fontSize: 18, fontWeight: '600', color: HIJAU_TUA },
-  nama: { fontSize: 16, fontWeight: '600', color: '#111' },
+  nama: { fontSize: 16, fontWeight: '600', color: TEKS },
   cuplikan: { fontSize: 14, color: ABU, marginTop: 2 },
   jamKecil: { fontSize: 12, color: ABU },
   lencana: { backgroundColor: HIJAU, minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   lencanaTeks: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  sistem: { alignSelf: 'center', backgroundColor: '#FFF3C4', borderRadius: 8, padding: 8, margin: 8, maxWidth: '90%' },
+  sistem: { alignSelf: 'center', backgroundColor: '#FFF8E1', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, margin: 8, maxWidth: '90%' },
   sistemTeks: { fontSize: 12, color: '#54656f', textAlign: 'center' },
-  gelembung: { maxWidth: '80%', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 6 },
-  keluar: { alignSelf: 'flex-end', backgroundColor: GELEMBUNG_KELUAR },
-  masuk: { alignSelf: 'flex-start', backgroundColor: '#fff' },
+  gelembung: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 11, paddingVertical: 7 },
+  // sudut kecil di sisi pengirim seperti ekor gelembung
+  keluar: { alignSelf: 'flex-end', backgroundColor: GELEMBUNG_KELUAR, borderBottomRightRadius: 6 },
+  masuk: { alignSelf: 'flex-start', backgroundColor: '#fff', borderBottomLeftRadius: 6 },
   pengirim: { fontSize: 12, fontWeight: '700', color: HIJAU_TUA, marginBottom: 1 },
-  isi: { fontSize: 15, color: '#111' },
+  isi: { fontSize: 15.5, lineHeight: 21, color: TEKS },
   meta: { fontSize: 11, color: ABU, alignSelf: 'flex-end', marginTop: 2 },
   bar: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 8, backgroundColor: LATAR_OBROLAN },
   kolom: { flex: 1, backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 14, paddingVertical: 8, fontSize: 16, maxHeight: 120 },
   kirim: { width: 44, height: 44, borderRadius: 22, backgroundColor: HIJAU_TUA, alignItems: 'center', justifyContent: 'center' },
   // pencarian, tab, aksi
-  cari: { backgroundColor: '#F0F2F5', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginHorizontal: 12, marginVertical: 8, fontSize: 15 },
-  tab: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#e4e6e7' },
-  tabItem: { flex: 1, paddingVertical: 11, alignItems: 'center', borderBottomWidth: 3, borderColor: 'transparent' },
-  tabAktif: { borderColor: HIJAU_TUA },
-  tabTeks: { fontSize: 13, color: ABU, fontWeight: '600' },
+  cari: { backgroundColor: '#fff', borderWidth: 1, borderColor: GARIS, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, marginHorizontal: 12, marginTop: 12, marginBottom: 6, fontSize: 15.5, color: TEKS },
+  // tab sebagai kontrol bersegmen: wadah abu, tab aktif berupa pil putih
+  tab: { flexDirection: 'row', backgroundColor: '#E6ECF3', borderRadius: 14, padding: 4, marginHorizontal: 12, marginTop: 12, gap: 4 },
+  tabItem: { flex: 1, paddingVertical: 8, paddingHorizontal: 2, alignItems: 'center', borderRadius: 10 },
+  tabAktif: { backgroundColor: '#fff', elevation: 1 },
+  tabTeks: { fontSize: 12.5, color: ABU, fontWeight: '600', textAlign: 'center' },
   tabTeksAktif: { color: HIJAU_TUA },
-  seksi: { backgroundColor: '#F0F2F5', paddingHorizontal: 16, paddingVertical: 6, fontSize: 12, color: ABU, fontWeight: '700' },
+  seksi: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6, fontSize: 12, color: '#8696A0', fontWeight: '800', letterSpacing: 0.6 },
   aksiBaris: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   aksi: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: HIJAU },
   aksiTeks: { fontSize: 13, fontWeight: '600', color: HIJAU_TUA },
@@ -93,16 +106,16 @@ export const s = StyleSheet.create({
   aksiPenuhTeks: { color: '#fff' },
   lencanaPeran: { alignSelf: 'flex-start', backgroundColor: '#E3F0FD', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginTop: 3 },
   lencanaPeranTeks: { fontSize: 11, color: HIJAU_TUA, fontWeight: '700' },
-  formKolom: { borderBottomWidth: 1, borderColor: '#cfd4d6', fontSize: 16, paddingVertical: 6, color: '#111', marginBottom: 10 },
+  formKolom: { backgroundColor: '#F6F8FB', borderWidth: 1, borderColor: GARIS, borderRadius: 14, fontSize: 16, paddingVertical: 10, paddingHorizontal: 14, color: TEKS, marginBottom: 10 },
   centang: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#b0b8bc', alignItems: 'center', justifyContent: 'center' },
   centangAktif: { backgroundColor: HIJAU, borderColor: HIJAU },
   tabirMenu: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.25)' },
-  menu: { position: 'absolute', top: 70, right: 12, backgroundColor: '#fff', borderRadius: 8, paddingVertical: 4, minWidth: 200, elevation: 8 },
-  menuItem: { paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  menuTeks: { fontSize: 15, color: '#111' },
+  menu: { position: 'absolute', top: 84, right: 12, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 6, minWidth: 210, elevation: 8, shadowColor: '#0B2540', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
+  menuItem: { paddingHorizontal: 18, paddingVertical: 13, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  menuTeks: { fontSize: 15, color: TEKS },
   tengah: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 },
   besar: { fontSize: 56 },
-  kartuTautan: { backgroundColor: 'rgba(0,0,0,0.06)', borderRadius: 6, overflow: 'hidden', marginBottom: 4, minWidth: 220 },
+  kartuTautan: { backgroundColor: 'rgba(0,0,0,0.05)', borderRadius: 12, overflow: 'hidden', marginBottom: 4, minWidth: 220 },
   kartuGambar: { width: '100%', height: 130, backgroundColor: '#ddd' },
   kartuIsi: { paddingHorizontal: 8, paddingVertical: 6, gap: 1 },
   kartuJudul: { fontSize: 14, fontWeight: '600', color: '#111' },

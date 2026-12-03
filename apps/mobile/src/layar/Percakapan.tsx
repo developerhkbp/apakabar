@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ActivityIndicator, Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View, type RefreshControlProps } from 'react-native'
 import type { Pesan } from '../server'
 import { awalNama, jam, labelHari, sehari, s } from '../gaya'
 import { buka, ringkas, type Lampiran } from '../konten'
@@ -9,6 +9,8 @@ import { GeserPesan } from '../geser'
 import { BilahRekam } from '../suara'
 import { TeksBertautan } from '../tautan'
 import { IsiLampiran,Penampil, pilihDokumen, pilihFotoVideo, ukuranTeks, type Terpilih } from '../lampiran'
+import { keadaanKirim, TandaKirim } from '../tanda'
+import { TombolKembali } from '../ui'
 
 const EMOJI = (
   '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 😐 😑 😶 😏 😒 🙄 😬 😔 😪 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 ' +
@@ -28,7 +30,9 @@ function Centang({ p, total }: { p: Pesan; total: number }) {
 }
 
 /** Percakapan 1:1 maupun grup. Untuk grup, `namaPengirim` menampilkan nama di atas gelembung masuk. */
-export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avatar, judul, subjudul, grup, jumlahPenerima, daftar, kirim, kirimLampiran, ambil, kembali, bukaInfo, namaPengirim, tekanLama, kirimUlang, geser, bilahIzin, bilahAtas, saya, sunting, batalSunting, simpanSunting }: {
+export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avatar, judul, subjudul, grup, jumlahPenerima, daftar, kirim, kirimLampiran, ambil, kembali, bukaInfo, namaPengirim, tekanLama, kirimUlang, geser, bilahIzin, bilahAtas, saya, sunting, batalSunting, simpanSunting, tarik }: {
+  /** Tarik ke bawah untuk menyegarkan (status, izin, kirim ulang pesan tertunda). */
+  tarik?: ReactElement<RefreshControlProps>
   /** Pesan saya yang sedang diubah isinya (kolom ketik terisi teks lamanya). */
   sunting?: Pesan | null
   batalSunting?: () => void
@@ -151,7 +155,7 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
     <KeyboardAvoidingView style={s.root} behavior="padding">
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <Pressable style={[s.barisHeader, { flex: 1 }]} onPress={bukaInfo} disabled={!bukaInfo}>
           {avatar ?? (
             <View style={[s.avatar, grup && s.avatarGrup, { width: 36, height: 36 }]}>
@@ -174,6 +178,7 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
         <FlatList
           ref={daftarRef}
           data={baris}
+          refreshControl={tarik}
           keyExtractor={b => (b.t === 'hari' ? b.id : b.p.id)}
           contentContainerStyle={{ padding: 8, gap: 4 }}
           onContentSizeChange={() => { if (!sorot) daftarRef.current?.scrollToEnd({ animated: true }) }}
@@ -189,9 +194,10 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
             const item = b.p
             const k = buka(item.teks)
             const p = k.pratinjau
+            const tahap = keadaanKirim(item)
             const gelembung = (
               <Pressable
-                style={[s.gelembung, item.saya ? s.keluar : s.masuk, sorot === item.id ? { backgroundColor: '#FFF3B0' } : null]}
+                style={[s.gelembung, item.saya ? s.keluar : s.masuk, tahap ? { opacity: 0.82 } : null, sorot === item.id ? { backgroundColor: '#FFF3B0' } : null]}
                 onLongPress={tekanLama && !item.dihapus ? () => tekanLama(item) : undefined}
                 onPress={item.saya && item.status === 'gagal' && !item.gagalJaringan && kirimUlang ? () => Alert.alert('Pesan belum terkirim', 'Kirim ulang pesan ini?', [
                   { text: 'Batal', style: 'cancel' },
@@ -237,11 +243,19 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
                     ))}
                   </View>
                 ) : null}
-                <Text style={s.meta}>
-                  {item.favorit ? '★ ' : ''}{item.diubah ? 'diubah · ' : ''}{jam(item.waktu)}
-                  {item.saya ? (item.status === 'gagal' ? (item.gagalJaringan ? '  🕓' : '  ⚠ ketuk untuk kirim ulang') : item.status === 'terkirim' || item.terima || item.baca ? '  ' : '  🕓') : ''}
-                  {item.saya && item.status !== 'gagal' && (item.status === 'terkirim' || item.terima || item.baca) ? <Centang p={item} total={jumlahPenerima} /> : null}
-                </Text>
+                {tahap ? (
+                  // Belum sampai server: jam + putaran "mengirim…" (atau jam "menunggu jaringan") supaya jelas sedang diproses
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', marginTop: 2 }}>
+                    <Text style={[s.meta, { marginTop: 0 }]}>{item.favorit ? '★ ' : ''}{item.diubah ? 'diubah · ' : ''}{jam(item.waktu)}</Text>
+                    <TandaKirim keadaan={tahap} />
+                  </View>
+                ) : (
+                  <Text style={s.meta}>
+                    {item.favorit ? '★ ' : ''}{item.diubah ? 'diubah · ' : ''}{jam(item.waktu)}
+                    {item.saya ? (item.status === 'gagal' ? '  ⚠ ketuk untuk kirim ulang' : '  ') : ''}
+                    {item.saya && item.status !== 'gagal' ? <Centang p={item} total={jumlahPenerima} /> : null}
+                  </Text>
+                )}
               </Pressable>
             )
             // Foto kecil si pengirim di sisi kiri gelembung masuk
@@ -251,7 +265,7 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
                 {gelembung}
               </View>
             )
-            if (!geser || item.dihapus || item.status === 'gagal') return isiBaris
+            if (!geser || item.dihapus || item.status === 'gagal' || item.status === 'mengirim') return isiBaris
             return (
               <GeserPesan
                 balas={geser.balas && item.ref ? () => geser.balas!(item) : undefined}

@@ -5,8 +5,10 @@ import {
   adminAturWajibIzin, adminBlokir, adminBukaBlokir, adminDaftar, adminDetail, adminKeluarkan, adminPengaturan, adminRingkasan, adminSetujui, adminSetujuiBanyak,
   adminTambah, adminUbah, adminUbahPeran, type AnggotaAdmin, type DetailAnggotaAdmin, type Sesi, type StatusAnggota,
 } from '../server'
-import { awalNama, HIJAU, HIJAU_TUA, MERAH, s } from '../gaya'
+import { awalNama, HIJAU, HIJAU_TUA, LATAR, MERAH, s } from '../gaya'
 import { BarisGeser, type AksiGeser } from './BarisGeser'
+import { useTarikSegarkan } from '../segarkan'
+import { TombolKembali } from '../ui'
 
 const TAB: { status: StatusAnggota; label: string }[] = [
   { status: 'MENUNGGU', label: 'Menunggu' },
@@ -101,29 +103,37 @@ export function Admin({ sesi, kembali }: { sesi: Sesi; kembali: () => void }) {
   }
 
   const baris = (a: AnggotaAdmin) => (
-    <BarisGeser
-      aksi={aksiAnggota(a)}
-      terbuka={terbukaId === a.id}
-      onBuka={() => setTerbukaId(a.id)}
-      onTutup={() => setTerbukaId(x => (x === a.id ? null : x))}
-      onPress={() => setRinci(a)}
-    >
-      <View style={s.barisObrolan}>
-        <View style={s.avatar}><Text style={s.avatarTeks}>{awalNama(a.nama)}</Text></View>
-        <View style={{ flex: 1 }}>
-          <Text style={s.nama}>{a.nama}</Text>
-          <Text style={s.cuplikan}>{tampilNomor(a.nomorHp)}</Text>
-          {a.peran !== 'USER' ? (
-            <View style={s.lencanaPeran}><Text style={s.lencanaPeranTeks}>{a.peran === 'ADMIN_UTAMA' ? 'Admin utama' : 'Admin'}</Text></View>
-          ) : null}
-          {a.status === 'DIUNDANG' ? (
-            <Text style={{ fontSize: 12, color: '#8696A0', marginTop: 4 }}>Belum pernah masuk ke aplikasi.</Text>
-          ) : null}
+    <View style={s.kartuGeser}>
+      <BarisGeser
+        aksi={aksiAnggota(a)}
+        terbuka={terbukaId === a.id}
+        onBuka={() => setTerbukaId(a.id)}
+        onTutup={() => setTerbukaId(x => (x === a.id ? null : x))}
+        onPress={() => setRinci(a)}
+      >
+        <View style={s.isiBaris}>
+          <View style={s.avatar}><Text style={s.avatarTeks}>{awalNama(a.nama)}</Text></View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.nama}>{a.nama}</Text>
+            <Text style={s.cuplikan}>{tampilNomor(a.nomorHp)}</Text>
+            {a.peran !== 'USER' ? (
+              <View style={s.lencanaPeran}><Text style={s.lencanaPeranTeks}>{a.peran === 'ADMIN_UTAMA' ? 'Admin utama' : 'Admin'}</Text></View>
+            ) : null}
+            {a.status === 'DIUNDANG' ? (
+              <Text style={{ fontSize: 12, color: '#8696A0', marginTop: 4 }}>Belum pernah masuk ke aplikasi.</Text>
+            ) : null}
+          </View>
+          {aksiAnggota(a).length ? <Text style={{ color: '#B0BAC2', fontSize: 18 }}>‹</Text> : null}
         </View>
-        {aksiAnggota(a).length ? <Text style={{ color: '#B0BAC2', fontSize: 18 }}>‹</Text> : null}
-      </View>
-    </BarisGeser>
+      </BarisGeser>
+    </View>
   )
+
+  // Tarik ke bawah: muat ulang daftar tab ini, jumlah per tab, dan pengaturan izin
+  const tarik = useTarikSegarkan(() => Promise.all([
+    muat(1),
+    adminPengaturan(sesi.token).then(p => setWajibIzin(p.wajibIzin)).catch(() => undefined),
+  ]))
 
   if (rinci) {
     return (
@@ -139,7 +149,7 @@ export function Admin({ sesi, kembali }: { sesi: Sesi; kembali: () => void }) {
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <Text style={[s.judul, { flex: 1 }]}>Kelola anggota</Text>
         {utama ? (
           <Pressable onPress={() => { setDiubah(null); setFormTambah(x => !x) }} hitSlop={12}>
@@ -150,7 +160,7 @@ export function Admin({ sesi, kembali }: { sesi: Sesi; kembali: () => void }) {
       {diubah ? <FormUbah key={diubah.id} token={sesi.token} a={diubah} batal={() => setDiubah(null)} selesai={() => { setDiubah(null); muat(1) }} /> : null}
       {formTambah ? <FormTambah token={sesi.token} selesai={() => { setFormTambah(false); setTab('AKTIF'); muat(1) }} /> : null}
       {utama && wajibIzin !== null ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#F7F8F8', borderBottomWidth: 1, borderColor: '#e4e6e7' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', borderRadius: 18, marginHorizontal: 12, marginTop: 12 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 14, fontWeight: '600', color: '#111B21' }}>Wajib minta izin dulu</Text>
             <Text style={{ fontSize: 12, color: '#667781', marginTop: 2 }}>
@@ -179,6 +189,7 @@ export function Admin({ sesi, kembali }: { sesi: Sesi; kembali: () => void }) {
       {galat ? <Text style={s.galat}>{galat}</Text> : null}
       <FlatList
         data={data}
+        refreshControl={tarik}
         extraData={terbukaId}
         onScrollBeginDrag={() => setTerbukaId(null)}
         keyExtractor={a => a.id}
@@ -198,7 +209,7 @@ function FormTambah({ token, selesai }: { token: string; selesai: () => void }) 
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState('')
   return (
-    <View style={{ padding: 16, backgroundColor: '#F7F8F8' }}>
+    <View style={[s.kartu, { padding: 16, marginTop: 12 }]}>
       <TextInput style={s.formKolom} value={nama} onChangeText={setNama} placeholder="Nama lengkap" />
       <TextInput style={s.formKolom} value={nomor} onChangeText={setNomor} placeholder="Nomor HP (08xx…)" keyboardType="phone-pad" />
       {galat ? <Text style={s.galat}>{galat}</Text> : null}
@@ -224,7 +235,7 @@ function FormUbah({ token, a, batal, selesai }: { token: string; a: AnggotaAdmin
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState('')
   return (
-    <View style={{ padding: 16, backgroundColor: '#F7F8F8' }}>
+    <View style={[s.kartu, { padding: 16, marginTop: 12 }]}>
       <Text style={{ fontWeight: '700', color: '#111B21', marginBottom: 8 }}>Ubah data anggota</Text>
       <TextInput style={s.formKolom} value={nama} onChangeText={setNama} placeholder="Nama lengkap" />
       <TextInput style={s.formKolom} value={nomor} onChangeText={setNomor} placeholder="Nomor HP (08xx…)" keyboardType="phone-pad" />
@@ -263,11 +274,12 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
   const [d, setD] = useState<DetailAnggotaAdmin | null>(null)
   const [galat, setGalat] = useState('')
   const [fotoRusak, setFotoRusak] = useState(false)
-  useEffect(() => {
-    let batal = false
-    adminDetail(token, a.id).then(r => { if (!batal) setD(r) }).catch(e => { if (!batal) setGalat((e as Error).message) })
-    return () => { batal = true }
-  }, [token, a.id])
+  const ambil = useCallback(
+    () => adminDetail(token, a.id).then(r => { setD(r); setGalat('') }).catch(e => setGalat((e as Error).message)),
+    [token, a.id],
+  )
+  useEffect(() => { ambil() }, [ambil])
+  const tarik = useTarikSegarkan(ambil)
   const sp = d?.superapp
   const kotak = { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginTop: 12, borderWidth: 1, borderColor: '#E9EDEF' } as const
   const label = { fontSize: 12, color: '#667781' } as const
@@ -275,13 +287,13 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <Text style={[s.judul, { flex: 1 }]}>Detail anggota</Text>
         {bisaUbah ? (
           <Pressable onPress={ubah} hitSlop={12}><Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>Ubah</Text></Pressable>
         ) : null}
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} style={{ backgroundColor: '#F0F2F5' }}>
+      <ScrollView refreshControl={tarik} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} style={{ backgroundColor: LATAR }}>
         <View style={{ alignItems: 'center', gap: 6 }}>
           {sp?.fotoUrl && !fotoRusak ? (
             <Image source={{ uri: sp.fotoUrl }} onError={() => setFotoRusak(true)} style={{ width: 128, height: 128, borderRadius: 64, backgroundColor: '#DDD' }} />

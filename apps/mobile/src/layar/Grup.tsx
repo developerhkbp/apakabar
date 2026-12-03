@@ -1,15 +1,17 @@
 import { StatusBar } from 'expo-status-bar'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react'
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View, type RefreshControlProps } from 'react-native'
 import {
   buatGrup, detailGrup, hapusGrup, keluarkanDariGrup, tambahAnggotaGrup, ubahNamaGrup, ubahPeranGrup,
   type Anggota, type DetailGrup, type Sesi,
 } from '../server'
 import { Avatar } from '../avatar'
 import { awalNama, s } from '../gaya'
+import { useTarikSegarkan } from '../segarkan'
+import { TombolKembali } from '../ui'
 
 /** Daftar anggota dengan kotak centang dan pencarian. */
-function PilihAnggota({ daftar, terpilih, ubah }: { daftar: Anggota[]; terpilih: Set<string>; ubah: (id: string) => void }) {
+function PilihAnggota({ daftar, terpilih, ubah, tarik }: { daftar: Anggota[]; terpilih: Set<string>; ubah: (id: string) => void; tarik?: ReactElement<RefreshControlProps> }) {
   const [cari, setCari] = useState('')
   const tampil = useMemo(() => {
     const q = cari.trim().toLowerCase()
@@ -20,6 +22,7 @@ function PilihAnggota({ daftar, terpilih, ubah }: { daftar: Anggota[]; terpilih:
       <TextInput style={s.cari} value={cari} onChangeText={setCari} placeholder="Cari nama" />
       <FlatList
         data={tampil}
+        refreshControl={tarik}
         keyExtractor={a => a.id}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<Text style={s.kosong}>Tidak ada anggota yang cocok.</Text>}
@@ -45,7 +48,7 @@ const gunakanPilihan = () => {
   return { terpilih, ubah, kosongkan }
 }
 
-export function BuatGrup({ sesi, anggota, kembali, selesai }: { sesi: Sesi; anggota: Anggota[]; kembali: () => void; selesai: (g: DetailGrup) => void }) {
+export function BuatGrup({ sesi, anggota, kembali, selesai, tarik }: { sesi: Sesi; anggota: Anggota[]; kembali: () => void; selesai: (g: DetailGrup) => void; tarik?: ReactElement<RefreshControlProps> }) {
   const [nama, setNama] = useState('')
   const { terpilih, ubah } = gunakanPilihan()
   const [sibuk, setSibuk] = useState(false)
@@ -54,14 +57,14 @@ export function BuatGrup({ sesi, anggota, kembali, selesai }: { sesi: Sesi; angg
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
           <Text style={s.judul}>Grup baru</Text>
           <Text style={s.subjudul}>{terpilih.size} anggota dipilih</Text>
         </View>
       </View>
       <TextInput style={[s.formKolom, { marginHorizontal: 16, marginTop: 12 }]} value={nama} onChangeText={setNama} placeholder="Nama grup" maxLength={80} />
-      <PilihAnggota daftar={anggota} terpilih={terpilih} ubah={ubah} />
+      <PilihAnggota daftar={anggota} terpilih={terpilih} ubah={ubah} tarik={tarik} />
       <View style={{ padding: 12 }}>
         <Pressable
           style={[s.tombol, { marginTop: 0 }, !bisa && { opacity: 0.4 }]}
@@ -95,6 +98,7 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
     try { setG(await detailGrup(sesi.token, grupId)); setGalat('') } catch (e) { setGalat((e as Error).message) }
   }, [sesi.token, grupId])
   useEffect(() => { muat() }, [muat])
+  const tarik = useTarikSegarkan(muat)
 
   const adminAplikasi = sesi.peran === 'ADMIN' || sesi.peran === 'ADMIN_UTAMA'
   const pengelola = adminAplikasi || g?.peranSaya === 'ADMIN_GRUP'
@@ -108,7 +112,7 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
     return (
       <View style={s.root}>
         <View style={[s.header, s.barisHeader]}>
-          <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+          <TombolKembali onPress={kembali} />
           <Text style={s.judul}>Info grup</Text>
         </View>
         {galat ? <Text style={s.galat}>{galat}</Text> : <ActivityIndicator style={{ margin: 32 }} />}
@@ -122,13 +126,13 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
       <View style={s.root}>
         <StatusBar style="light" />
         <View style={[s.header, s.barisHeader]}>
-          <Pressable onPress={() => setMenambah(false)} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+          <TombolKembali onPress={() => setMenambah(false)} />
           <View style={{ flex: 1 }}>
             <Text style={s.judul}>Tambah anggota</Text>
             <Text style={s.subjudul}>{terpilih.size} dipilih</Text>
           </View>
         </View>
-        <PilihAnggota daftar={anggota.filter(a => !sudah.has(a.id))} terpilih={terpilih} ubah={ubah} />
+        <PilihAnggota daftar={anggota.filter(a => !sudah.has(a.id))} terpilih={terpilih} ubah={ubah} tarik={tarik} />
         <View style={{ padding: 12 }}>
           <Pressable
             style={[s.tombol, { marginTop: 0 }, !terpilih.size && { opacity: 0.4 }]}
@@ -163,7 +167,7 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
     <View style={s.root}>
       <StatusBar style="light" />
       <View style={[s.header, s.barisHeader]}>
-        <Pressable onPress={kembali} hitSlop={12}><Text style={{ color: '#fff', fontSize: 22 }}>←</Text></Pressable>
+        <TombolKembali onPress={kembali} />
         <Pressable style={[s.barisHeader, { flex: 1 }]} onPress={bukaProfilGrup}>
           <Avatar jenis="grup" id={g.id} v={g.fotoV} nama={g.nama} ukuran={36} />
           <View style={{ flex: 1 }}>
@@ -174,10 +178,11 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
       </View>
       <FlatList
         data={g.anggota}
+        refreshControl={tarik}
         keyExtractor={a => a.id}
         ListHeaderComponent={(
           <View>
-            <Pressable style={[s.barisObrolan, { justifyContent: 'space-between', borderBottomWidth: 0.5, borderBottomColor: '#E9EDEF' }]} onPress={bukaGaleri}>
+            <Pressable style={[s.barisObrolan, { justifyContent: 'space-between', marginTop: 12 }]} onPress={bukaGaleri}>
               <View style={{ flex: 1 }}>
                 <Text style={s.nama}>Media dan dokumen</Text>
                 <Text style={s.cuplikan}>{jumlahMedia ? `${jumlahMedia} berkas dibagikan` : 'Belum ada berkas dibagikan'}</Text>
