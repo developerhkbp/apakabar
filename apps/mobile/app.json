@@ -13,7 +13,8 @@
         "NSPhotoLibraryUsageDescription": "ApaKabaR membuka galeri agar Anda dapat memilih foto atau video untuk dikirim dan untuk foto profil.",
         "NSPhotoLibraryAddUsageDescription": "ApaKabaR menyimpan foto atau video yang Anda terima ke app Foto saat Anda memilih Simpan.",
         "NSCameraUsageDescription": "ApaKabaR memakai kamera bila Anda memotret langsung untuk dikirim.",
-        "NSMicrophoneUsageDescription": "ApaKabaR memakai mikrofon untuk merekam pesan suara yang Anda kirim."
+        "NSMicrophoneUsageDescription": "ApaKabaR memakai mikrofon untuk merekam pesan suara yang Anda kirim.",
+        "ITSAppUsesNonExemptEncryption": true
       },
       "entitlements": {
         "aps-environment": "production"
@@ -56,7 +57,14 @@
       "./plugins/with-suara-notifikasi",
       "./plugins/with-fitur-opsional",
       "./plugins/with-libsignal-ios",
-      ["expo-audio", { "microphonePermission": "ApaKabaR memakai mikrofon untuk merekam pesan suara yang Anda kirim.", "enableBackgroundPlayback": false, "enableBackgroundRecording": false }],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "ApaKabaR memakai mikrofon untuk merekam pesan suara yang Anda kirim.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
       "expo-video",
       "expo-sharing"
     ],
