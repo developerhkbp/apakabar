@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { Avatar, pilihFoto } from '../avatar'
 import { HIJAU, HIJAU_TUA, LATAR } from '../gaya'
-import { TombolKembali } from '../ui'
+import { Bagian, Chevron, IkonKamera, Pemisah, TombolKembali } from '../ui'
 import type { PeranAnggota, ProfilAnggota } from '../server'
 import { useTarikSegarkan } from '../segarkan'
 
@@ -23,27 +23,21 @@ function tanggal(iso: string) {
 
 const LABEL_PERAN: Record<PeranAnggota, string | null> = { USER: null, ADMIN: 'ADMIN', ADMIN_UTAMA: 'ADMIN UTAMA' }
 
-function Baris({ ikon, judul, nilai, tekan }: { ikon: string; judul: string; nilai: string; tekan?: () => void }) {
+/** Satu baris informasi: label kecil di atas nilai; bila bisa diketuk, ada aksi teks + panah di kanan. */
+function Baris({ judul, nilai, aksi, tekan }: { judul: string; nilai: string; aksi?: string; tekan?: () => void }) {
   return (
-    <Pressable disabled={!tekan} onPress={tekan} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
-      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E6F0FB', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontSize: 17 }}>{ikon}</Text>
-      </View>
+    <Pressable
+      disabled={!tekan}
+      onPress={tekan}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 16, backgroundColor: pressed ? '#F4F7FA' : '#fff' })}
+    >
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 12, color: '#667781' }}>{judul}</Text>
-        <Text style={{ fontSize: 16, color: '#111B21', marginTop: 1 }}>{nilai}</Text>
+        <Text style={{ fontSize: 13, color: '#6B7A86' }}>{judul}</Text>
+        <Text style={{ fontSize: 16.5, color: '#111B21', marginTop: 2 }}>{nilai}</Text>
       </View>
-      {tekan ? <Text style={{ color: '#8696A0', fontSize: 20 }}>›</Text> : null}
+      {aksi ? <Text style={{ fontSize: 14, fontWeight: '600', color: '#1976D2' }}>{aksi}</Text> : null}
+      {tekan ? <Chevron /> : null}
     </Pressable>
-  )
-}
-
-function Kartu({ judul, children }: { judul?: string; children: React.ReactNode }) {
-  return (
-    <View style={{ backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, marginTop: 12 }}>
-      {judul ? <Text style={{ fontSize: 12, fontWeight: '700', color: HIJAU_TUA, letterSpacing: 0.6, marginTop: 10 }}>{judul}</Text> : null}
-      {children}
-    </View>
   )
 }
 
@@ -126,12 +120,10 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
       <StatusBar style="light" />
       <ScrollView refreshControl={tarik} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
         {/* Sampul */}
-        <View style={{ backgroundColor: HIJAU_TUA, paddingTop: 48, paddingBottom: 74, paddingHorizontal: 14, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', right: -70, top: -90, width: 230, height: 230, borderRadius: 115, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-          <View style={{ position: 'absolute', left: -50, bottom: -80, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(66,165,245,0.22)' }} />
+        <View style={{ backgroundColor: HIJAU_TUA, paddingTop: 48, paddingBottom: 78, paddingHorizontal: 14, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <TombolKembali onPress={kembali} />
-            <Text style={{ flex: 1, color: '#fff', fontSize: 19, fontWeight: '700' }}>{jenis === 'grup' ? 'Info grup' : saya ? 'Profil saya' : 'Profil'}</Text>
+            <Text style={{ flex: 1, color: '#fff', fontSize: 18, fontWeight: '700' }}>{jenis === 'grup' ? 'Info grup' : saya ? 'Profil saya' : 'Profil'}</Text>
             {itemMenu.length ? (
               <Pressable
                 onPress={() => setMenuBuka(true)} hitSlop={10} accessibilityLabel="Menu"
@@ -144,11 +136,11 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
         </View>
 
         {/* Foto menumpuk di batas sampul */}
-        <View style={{ alignItems: 'center', marginTop: -62 }}>
-          <View style={{ padding: 5, backgroundColor: '#fff', borderRadius: 100, elevation: 2, shadowColor: '#0B2540', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
-            <Avatar jenis={jenis} id={id} v={v} nama={nama} ukuran={132} />
+        <View style={{ alignItems: 'center', marginTop: -64 }}>
+          <View style={{ padding: 4, backgroundColor: '#fff', borderRadius: 100, elevation: 3, shadowColor: '#0B2540', shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } }}>
+            <Avatar jenis={jenis} id={id} v={v} nama={nama} ukuran={124} />
             {sibuk ? (
-              <View style={{ position: 'absolute', left: 5, top: 5, width: 132, height: 132, borderRadius: 66, backgroundColor: '#00000066', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute', left: 4, top: 4, width: 124, height: 124, borderRadius: 62, backgroundColor: '#00000066', alignItems: 'center', justifyContent: 'center' }}>
                 <ActivityIndicator color="#fff" />
               </View>
             ) : null}
@@ -158,13 +150,13 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
                 onPress={ubahFoto}
                 accessibilityLabel="Ubah foto"
                 hitSlop={8}
-                style={{ position: 'absolute', right: 2, bottom: 6, width: 42, height: 42, borderRadius: 21, backgroundColor: HIJAU_TUA, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 3 }}
+                style={{ position: 'absolute', right: 0, bottom: 4, width: 38, height: 38, borderRadius: 19, backgroundColor: HIJAU_TUA, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 3 }}
               >
-                <Text style={{ fontSize: 18 }}>📷</Text>
+                <IkonKamera ukuran={16} />
               </Pressable>
             ) : null}
           </View>
-          <Text style={{ fontSize: 24, fontWeight: '700', color: '#111B21', textAlign: 'center', marginTop: 12, paddingHorizontal: 24 }}>{nama}</Text>
+          <Text style={{ fontSize: 24, fontWeight: '700', color: '#111B21', textAlign: 'center', marginTop: 14, paddingHorizontal: 24, letterSpacing: -0.2 }}>{nama}</Text>
           {subjudul ? <Text style={{ color: '#667781', marginTop: 2 }}>{subjudul}</Text> : null}
           {online ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
@@ -173,8 +165,8 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
             </View>
           ) : null}
           {labelPeran ? (
-            <View style={{ backgroundColor: '#A67C00', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, marginTop: 8 }}>
-              <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>{labelPeran}</Text>
+            <View style={{ backgroundColor: '#FFF3D6', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4, marginTop: 8 }}>
+              <Text style={{ color: '#8A6400', fontSize: 12, fontWeight: '700', letterSpacing: 0.4 }}>{labelPeran}</Text>
             </View>
           ) : null}
         </View>
@@ -184,16 +176,16 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
           {jenis === 'anggota' && !saya && data ? (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
               {kirimPesan ? (
-                <Pressable onPress={kirimPesan} style={{ flex: 1, backgroundColor: HIJAU_TUA, borderRadius: 14, paddingVertical: 13, alignItems: 'center' }}>
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>💬  Kirim pesan</Text>
+                <Pressable onPress={kirimPesan} style={({ pressed }) => ({ flex: 1, backgroundColor: HIJAU_TUA, opacity: pressed ? 0.85 : 1, borderRadius: 24, paddingVertical: 14, alignItems: 'center' })}>
+                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15.5 }}>Kirim pesan</Text>
                 </Pressable>
               ) : null}
               {data.nomorHp ? (
                 <Pressable
                   onPress={() => Linking.openURL(`tel:+${data.nomorHp}`).catch(() => Alert.alert('Tidak dapat menelepon'))}
-                  style={{ flex: 1, backgroundColor: '#fff', borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1, borderColor: HIJAU_TUA }}
+                  style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? '#D6E6F7' : '#E4EEF9', borderRadius: 24, paddingVertical: 14, alignItems: 'center' })}
                 >
-                  <Text style={{ color: HIJAU_TUA, fontWeight: '700' }}>📞  Telepon</Text>
+                  <Text style={{ color: HIJAU_TUA, fontWeight: '700', fontSize: 15.5 }}>Telepon</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -205,26 +197,31 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
           {muat ? (
             data ? (
               <>
-                <Kartu judul="INFORMASI">
+                <Bagian judul="Informasi">
                   {data.nomorHp ? (
-                    <Baris ikon="📱" judul="Nomor HP" nilai={formatNomor(data.nomorHp)} tekan={saya ? undefined : () => Linking.openURL(`tel:+${data.nomorHp}`).catch(() => {})} />
+                    <>
+                      <Baris judul="Nomor HP" nilai={formatNomor(data.nomorHp)} aksi={saya ? undefined : 'Telepon'} tekan={saya ? undefined : () => Linking.openURL(`tel:+${data.nomorHp}`).catch(() => {})} />
+                      <Pemisah />
+                    </>
                   ) : null}
-                  <Baris ikon="🗓" judul="Bergabung di ApaKabaR" nilai={tanggal(data.dibuatPada)} />
-                  <Baris ikon="👥" judul="Grup diikuti" nilai={saya ? `${data.grupBersama.length} grup` : `${data.grupBersama.length} grup bersama Anda`} />
-                </Kartu>
-                {data.grupBersama.length ? (
-                  <Kartu judul={saya ? 'GRUP SAYA' : 'GRUP BERSAMA'}>
-                    {data.grupBersama.map(g => (
-                      <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }}>
-                        <Avatar jenis="grup" id={g.id} v={g.fotoV} nama={g.nama} ukuran={42} />
+                  <Baris judul="Bergabung di ApaKabaR" nilai={tanggal(data.dibuatPada)} />
+                </Bagian>
+                <Bagian judul={`${saya ? 'Grup saya' : 'Grup bersama'} · ${data.grupBersama.length}`}>
+                  {data.grupBersama.length ? data.grupBersama.map((g, i) => (
+                    <View key={g.id}>
+                      {i ? <Pemisah kiri={72} /> : null}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16 }}>
+                        <Avatar jenis="grup" id={g.id} v={g.fotoV} nama={g.nama} ukuran={44} />
                         <View style={{ flex: 1 }}>
                           <Text style={{ fontSize: 16, color: '#111B21' }} numberOfLines={1}>{g.nama}</Text>
-                          <Text style={{ fontSize: 12, color: '#667781' }}>{g.jumlah} anggota{g.peranDiGrup === 'ADMIN_GRUP' ? ' · admin grup' : ''}</Text>
+                          <Text style={{ fontSize: 13, color: '#6B7A86', marginTop: 1 }}>{g.jumlah} anggota{g.peranDiGrup === 'ADMIN_GRUP' ? ' · admin grup' : ''}</Text>
                         </View>
                       </View>
-                    ))}
-                  </Kartu>
-                ) : null}
+                    </View>
+                  )) : (
+                    <Text style={{ fontSize: 14.5, color: '#6B7A86', paddingVertical: 14, paddingHorizontal: 16 }}>{saya ? 'Belum mengikuti grup.' : 'Tidak ada grup bersama.'}</Text>
+                  )}
+                </Bagian>
               </>
             ) : galat ? (
               <Text style={{ color: '#E53935', textAlign: 'center', marginTop: 24 }}>{galat}</Text>

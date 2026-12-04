@@ -50,7 +50,7 @@ function KolomTulisStatus({ saya, tambah }: { saya?: Saya; tambah: (teks: string
           multiline
           placeholder={PERTANYAAN_STATUS}
           placeholderTextColor="#667781"
-          style={{ flex: 1, minHeight: 42, maxHeight: 140, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderRadius: 21, backgroundColor: '#F0F2F5', borderWidth: 1, borderColor: fokus ? HIJAU : '#E4E6E7', fontSize: 15.5, color: '#111B21', textAlignVertical: 'center' }}
+          style={{ flex: 1, minHeight: 42, maxHeight: 140, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderRadius: 21, backgroundColor: '#F4F7FA', borderWidth: 1.5, borderColor: fokus ? HIJAU : 'transparent', fontSize: 15.5, color: '#111B21', textAlignVertical: 'center' }}
         />
       </View>
       {terbuka ? (
@@ -153,37 +153,41 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
   ])
 
   return (
-    <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 16, marginTop: 12, borderWidth: 1, borderColor: '#E9EDEF', gap: 10 }}>
+    <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 16, marginTop: 22, gap: 12 }}>
       <KolomTulisStatus saya={saya} tambah={tambah} />
-      {daftar.length ? <Text style={{ fontSize: 12, fontWeight: '700', color: HIJAU_TUA, letterSpacing: 0.6, marginTop: 4 }}>STATUS SAYA ({daftar.length})</Text> : null}
+      {daftar.length ? <Text style={{ fontSize: 13, fontWeight: '600', color: '#6B7A86', marginTop: 4 }}>Status saya · {daftar.length}</Text> : null}
       {daftar.map(st => (
-        <View key={st.id} style={{ backgroundColor: '#F7F9FB', borderRadius: 12, padding: 12, gap: 8 }}>
+        <View key={st.id} style={{ backgroundColor: '#F4F7FA', borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
           <Text style={{ fontSize: 16, color: '#111B21', lineHeight: 22 }}>{st.suasana ? `${st.suasana}  ` : ''}{st.teks}</Text>
           <Text style={{ fontSize: 12, color: '#8696A0' }}>{waktuDaftar(new Date(st.dibuatPada).getTime())} · {sisaWaktu(st.kedaluwarsa)} · {st.jumlahKomentar} komentar</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => buka(st.id)} style={{ flex: 1, borderRadius: 20, paddingVertical: 9, alignItems: 'center', backgroundColor: HIJAU_TUA }}><Text style={{ color: '#fff', fontWeight: '700' }}>Lihat komentar</Text></Pressable>
-            <Pressable disabled={sibuk} onPress={() => hapusStatus(st.id)} style={{ borderRadius: 20, paddingVertical: 9, paddingHorizontal: 16, alignItems: 'center', borderWidth: 1, borderColor: '#E53935' }}><Text style={{ color: '#E53935', fontWeight: '600' }}>Hapus</Text></Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+            <Pressable onPress={() => buka(st.id)} hitSlop={8} style={{ paddingVertical: 6, paddingHorizontal: 2 }}><Text style={{ color: '#1976D2', fontWeight: '600', fontSize: 14.5 }}>Lihat komentar</Text></Pressable>
+            <View style={{ flex: 1 }} />
+            <Pressable disabled={sibuk} onPress={() => hapusStatus(st.id)} hitSlop={8} style={{ paddingVertical: 6, paddingHorizontal: 2 }}><Text style={{ color: '#E53935', fontWeight: '600', fontSize: 14.5 }}>Hapus</Text></Pressable>
           </View>
         </View>
       ))}
       {riwayat.length ? (
         <View style={{ gap: 8, marginTop: 6 }}>
-          <Text style={{ fontSize: 12, fontWeight: '700', color: '#667781', letterSpacing: 0.6 }}>RIWAYAT DI HP INI ({riwayat.length})</Text>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: '#6B7A86' }}>Riwayat di HP ini · {riwayat.length}</Text>
           <Text style={{ fontSize: 12, color: '#8696A0' }}>Status yang sudah berakhir 24 jam hanya Anda yang bisa melihat, dan tersimpan di HP ini saja.</Text>
           {tampilRiwayat.map(a => (
-            <View key={a.id} style={{ backgroundColor: '#F7F9FB', borderRadius: 12, padding: 12, gap: 6 }}>
+            <View key={a.id} style={{ backgroundColor: '#F4F7FA', borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
               <Text style={{ fontSize: 15, color: '#111B21', lineHeight: 21 }}>{a.suasana ? `${a.suasana}  ` : ''}{a.teks}</Text>
               <Text style={{ fontSize: 12, color: '#8696A0' }}>{waktuDaftar(new Date(a.dibuatPada).getTime())}</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
                 <Pressable
                   disabled={sibuk}
                   onPress={async () => { setSibuk(true); try { await tambah(a.teks, a.suasana ?? undefined) } catch (e) { Alert.alert('Gagal membagikan', (e as Error).message || 'Periksa koneksi lalu coba lagi.') } finally { setSibuk(false) } }}
-                  style={{ flex: 1, borderRadius: 20, paddingVertical: 8, alignItems: 'center', borderWidth: 1, borderColor: HIJAU }}
-                ><Text style={{ color: HIJAU_TUA, fontWeight: '600' }}>Bagikan lagi</Text></Pressable>
+                  hitSlop={8}
+                  style={{ paddingVertical: 6, paddingHorizontal: 2 }}
+                ><Text style={{ color: '#1976D2', fontWeight: '600', fontSize: 14.5 }}>Bagikan lagi</Text></Pressable>
+                <View style={{ flex: 1 }} />
                 <Pressable
                   onPress={() => Alert.alert('Hapus dari riwayat?', 'Hanya dihapus dari HP ini.', [{ text: 'Batal', style: 'cancel' }, { text: 'Hapus', style: 'destructive', onPress: () => hapusRiwayat(a.id) }])}
-                  style={{ borderRadius: 20, paddingVertical: 8, paddingHorizontal: 16, alignItems: 'center', borderWidth: 1, borderColor: '#E53935' }}
-                ><Text style={{ color: '#E53935', fontWeight: '600' }}>Hapus</Text></Pressable>
+                  hitSlop={8}
+                  style={{ paddingVertical: 6, paddingHorizontal: 2 }}
+                ><Text style={{ color: '#E53935', fontWeight: '600', fontSize: 14.5 }}>Hapus</Text></Pressable>
               </View>
             </View>
           ))}

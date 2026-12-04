@@ -17,7 +17,7 @@ export function TombolHapusAkun({ token, peran, selesai }: { token: string; pera
 
   if (peran === 'ADMIN_UTAMA') {
     return (
-      <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, marginTop: 12 }}>
+      <View style={{ backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16, marginTop: 22 }}>
         <Text style={{ fontSize: 16, fontWeight: '600', color: '#8696A0' }}>Hapus akun</Text>
         <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>Akun admin utama tidak dapat dihapus dari aplikasi. Hubungi developer@hkbp.or.id.</Text>
       </View>
@@ -43,10 +43,10 @@ export function TombolHapusAkun({ token, peran, selesai }: { token: string; pera
     <>
       <Pressable
         onPress={() => setBuka(true)}
-        style={({ pressed }) => ({ backgroundColor: pressed ? '#FDECEC' : '#fff', borderRadius: 20, padding: 16, marginTop: 12, borderWidth: 1, borderColor: '#F6C9C8' })}
+        style={({ pressed }) => ({ backgroundColor: pressed ? '#FDF1F1' : '#fff', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16, marginTop: 22 })}
       >
-        <Text style={{ fontSize: 16, fontWeight: '700', color: MERAH }}>Hapus akun</Text>
-        <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>Hapus akun dan semua data Anda dari server secara permanen</Text>
+        <Text style={{ fontSize: 16, fontWeight: '600', color: MERAH }}>Hapus akun</Text>
+        <Text style={{ fontSize: 13, color: '#6B7A86', marginTop: 3, lineHeight: 18 }}>Hapus akun dan semua data Anda dari server secara permanen</Text>
       </Pressable>
 
       <Modal visible={buka} transparent animationType="fade" onRequestClose={tutup}>
