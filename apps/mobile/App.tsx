@@ -743,10 +743,11 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }
 
   /** Obrolan pribadi yang pernah ada, terbaru dulu (tujuan cepat saat meneruskan). */
-  const terakhirDiajak = useMemo(() => Object.entries(pesan)
+  // Sengaja bukan hook: bagian ini berada sesudah `return` layar percakapan, jadi useMemo di sini akan mengubah urutan hook.
+  const terakhirDiajak = () => Object.entries(pesan)
     .filter(([k, ps]) => !k.startsWith('g:') && ps.length)
     .sort((x, y) => (y[1][y[1].length - 1]?.waktu ?? 0) - (x[1][x[1].length - 1]?.waktu ?? 0))
-    .map(([k]) => k), [pesan])
+    .map(([k]) => k)
   /** Nama percakapan tujuan (grup atau anggota) untuk pesan galat. */
   const namaTujuan = (kunci: string) =>
     kunci.startsWith('g:') ? grup.find(g => g.id === kunci.slice(2))?.nama ?? 'Grup' : anggota.find(a => a.id === kunci)?.nama ?? 'Anggota'
@@ -766,7 +767,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         isi={t.isi}
         kunciAsal={t.kunciAsal}
         kembali={() => setLayar(t.balik)}
-        terakhir={terakhirDiajak}
+        terakhir={terakhirDiajak()}
         kirim={async tujuan => {
           const isi = untukDiteruskan(t.isi, t.asal)
           const gagal: string[] = []
