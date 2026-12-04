@@ -107,7 +107,10 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik }: 
         <View style={s.kartu}>
           <Baris judul="Enkripsi ujung ke ujung" isi="Semua pesan dilindungi Protokol Signal. Hanya Anda dan lawan bicara yang dapat membacanya." />
           {Platform.OS === 'ios' ? (
-            <Baris judul="Pratinjau disembunyikan" isi="Isi aplikasi ditutup saat Anda berpindah aplikasi, sehingga pesan tidak terlihat di pengalih aplikasi." />
+            <>
+              <Baris judul="Tangkapan layar diberitahukan" isi="Bila layar percakapan dipotret, lawan bicara atau anggota grup langsung diberi tahu. Selama layar direkam atau ditayangkan, isi aplikasi disembunyikan." />
+              <Baris judul="Pratinjau disembunyikan" isi="Isi aplikasi ditutup saat Anda berpindah aplikasi, sehingga pesan tidak terlihat di pengalih aplikasi." />
+            </>
           ) : (
             <Baris judul="Tangkapan layar dilarang" isi="Layar aplikasi tidak dapat difoto atau direkam. Pratinjau di daftar aplikasi terbaru juga disembunyikan." />
           )}

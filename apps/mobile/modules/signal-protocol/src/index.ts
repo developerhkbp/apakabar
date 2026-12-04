@@ -57,6 +57,11 @@ type Native = {
   salinDenganNama?(sumber: string, nama: string): Promise<string>
   /** Isi yang dibagikan dari aplikasi lain lewat menu Bagikan (dibaca sekali); uri kosong = berkas gagal disalin/terlalu besar. */
   bagikanMasuk(): Promise<{ teks: string; berkas: { uri: string; nama: string; mime: string; ukuran: number }[] } | null>
+  /** Khusus iOS: layar sedang direkam / ditayangkan (AirPlay, mirroring). */
+  sedangDirekam?(): Promise<boolean>
+  /** Khusus iOS: `tangkapanLayar` (sesudah pengguna memotret layar) dan `perekamanLayar` (rekam/tayang layar mulai/berhenti). */
+  addListener(nama: 'tangkapanLayar', f: () => void): { remove(): void }
+  addListener(nama: 'perekamanLayar', f: (e: { direkam: boolean }) => void): { remove(): void }
 }
 
 export default requireNativeModule<Native>('SignalProtocol')

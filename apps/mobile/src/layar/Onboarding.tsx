@@ -1,13 +1,17 @@
 import { StatusBar } from 'expo-status-bar'
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import { Logo, Wordmark } from '../logo'
 
 const HALAMAN = [
   { lencana: '', judul: 'Selamat datang di ApaKabaR', isi: 'Kirim pesan kepada sesama anggota dengan cepat, ringan, dan dengan tampilan yang sudah Anda kenal.' },
   { lencana: '🔒', judul: 'Terenkripsi ujung ke ujung', isi: 'Setiap pesan diamankan dengan Protokol Signal. Hanya Anda dan lawan bicara yang dapat membacanya. Server pun tidak bisa.' },
   { lencana: '👥', judul: 'Grup hingga 2.000 anggota', isi: 'Admin membuat grup, menyetujui anggota baru, dan dapat menghapus pesan yang tidak pantas di grup.' },
-  { lencana: '😊', judul: 'Lebih dari sekadar teks', isi: 'Kirim emoji, tautan dengan pratinjau, foto, dan video. Hapus pesan untuk semua orang atau hanya untuk diri sendiri. Tangkapan layar dilarang demi kerahasiaan.' },
+  { lencana: '😊', judul: 'Lebih dari sekadar teks', isi: 'Kirim emoji, tautan dengan pratinjau, foto, dan video. Hapus pesan untuk semua orang atau hanya untuk diri sendiri.' + (Platform.OS === 'ios' ? '' : ' Tangkapan layar dilarang demi kerahasiaan.') },
+  // iPhone tidak bisa melarang tangkapan layar → pengguna diberi tahu sejak awal bahwa tindakannya akan diberitahukan.
+  ...(Platform.OS === 'ios'
+    ? [{ lencana: '📸', judul: 'Tangkapan layar diberitahukan', isi: 'Bila Anda memotret layar percakapan, lawan bicara atau anggota grup akan langsung diberi tahu. Selama layar direkam atau ditayangkan, isi percakapan disembunyikan.' }]
+    : []),
 ]
 
 export function Onboarding({ selesai }: { selesai: () => void }) {

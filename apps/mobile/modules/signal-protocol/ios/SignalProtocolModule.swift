@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import Foundation
+import UIKit
 import LibSignalClient
 
 /// Pembungkus libsignal untuk ApaKabaR di iOS (padanan SignalProtocolModule.kt; API JS identik).
@@ -15,6 +16,8 @@ public class SignalProtocolModule: Module {
 
   private let gembok = NSLock()
   private var toko: TokoSignal?
+  /// Pengamat tangkapan layar & perekaman layar (iOS tidak bisa melarangnya; aplikasi hanya diberi tahu).
+  private var pengamatLayar: [NSObjectProtocol] = []
 
   private static let folderData: URL = {
     let dasar = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -39,6 +42,33 @@ public class SignalProtocolModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("SignalProtocol")
+
+    // iOS tidak mengizinkan larangan tangkapan layar (tak ada padanan FLAG_SECURE).
+    // tangkapanLayar: dikirim SESUDAH pengguna memotret layar → JS memberi tahu lawan bicara.
+    // perekamanLayar: rekam layar / AirPlay / mirroring mulai atau berhenti → JS menyembunyikan isi.
+    Events("tangkapanLayar", "perekamanLayar")
+
+    OnStartObserving {
+      guard self.pengamatLayar.isEmpty else { return }
+      let pusat = NotificationCenter.default
+      self.pengamatLayar = [
+        pusat.addObserver(forName: UIApplication.userDidTakeScreenshotNotification, object: nil, queue: .main) { [weak self] _ in
+          self?.sendEvent("tangkapanLayar", [:])
+        },
+        pusat.addObserver(forName: UIScreen.capturedDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+          self?.sendEvent("perekamanLayar", ["direkam": UIScreen.main.isCaptured])
+        },
+      ]
+    }
+
+    OnStopObserving {
+      self.pengamatLayar.forEach { NotificationCenter.default.removeObserver($0) }
+      self.pengamatLayar = []
+    }
+
+    AsyncFunction("sedangDirekam") { () -> Bool in
+      UIScreen.main.isCaptured
+    }.runOnQueue(.main)
 
     Function("versi") { () -> String in "libsignal-swift 0.86.7" }
 

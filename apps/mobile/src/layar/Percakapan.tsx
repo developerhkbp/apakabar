@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar'
+import { adalahTangkapan, DIAWASI_TANGKAPAN } from '../tangkapan'
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ActivityIndicator, Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View, type RefreshControlProps } from 'react-native'
@@ -173,6 +174,8 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
         <View style={s.sistem}>
           <Text style={s.sistemTeks}>
             🔒 Pesan dienkripsi ujung-ke-ujung. Tidak ada pihak di luar {grup ? 'grup' : 'percakapan'} ini, termasuk server, yang dapat membacanya.
+            {DIAWASI_TANGKAPAN ? `
+📸 Tangkapan layar percakapan ini akan diberitahukan kepada ${grup ? 'anggota grup' : 'lawan bicara'}.` : ''}
           </Text>
         </View>
         <FlatList
@@ -192,6 +195,14 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
               )
             }
             const item = b.p
+            if (adalahTangkapan(item.teks) && !item.dihapus) {
+              const siapa = item.saya ? 'Anda' : (namaPengirim?.(item.dari) ?? judul)
+              return (
+                <View style={{ alignSelf: 'center', backgroundColor: '#FFF3D6', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, marginVertical: 4, maxWidth: '90%' }}>
+                  <Text style={{ fontSize: 12.5, color: '#7A5A00', textAlign: 'center' }}>📸 {siapa} mengambil tangkapan layar percakapan ini</Text>
+                </View>
+              )
+            }
             const k = buka(item.teks)
             const p = k.pratinjau
             const tahap = keadaanKirim(item)

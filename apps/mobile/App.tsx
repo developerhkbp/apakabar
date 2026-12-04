@@ -34,6 +34,7 @@ import { Pengaturan } from './src/layar/Pengaturan'
 import { Logo, Wordmark } from './src/logo'
 import { useTarikSegarkan } from './src/segarkan'
 import { JamKecil, keadaanKirim, PutaranKecil } from './src/tanda'
+import { ISI_TANGKAPAN, PelindungRekam, useTangkapanLayar } from './src/tangkapan'
 
 export default function App() {
   return (
@@ -51,11 +52,17 @@ function AppInti() {
     Promise.all([muatSesi(), sudahOnboarding()]).then(([x, sudah]) => { setSesi(x); setPerkenalan(!x && !sudah); setMemuat(false) })
   }, [])
   const keluarDariPerangkat = useCallback(async () => { await keluar(); setSesi(null) }, [])
-  if (memuat) return <View style={s.root} />
-  if (!sesi && perkenalan) return <Onboarding selesai={() => { tandaiOnboarding(); setPerkenalan(false) }} />
-  if (!sesi) return <Masuk onMasuk={setSesi} />
-  if (sesi.status === 'MENUNGGU') return <Menunggu sesi={sesi} onAktif={setSesi} onKeluar={keluarDariPerangkat} />
-  return <Utama sesi={sesi} onKeluar={keluarDariPerangkat} />
+  const isi = memuat ? <View style={s.root} />
+    : !sesi && perkenalan ? <Onboarding selesai={() => { tandaiOnboarding(); setPerkenalan(false) }} />
+    : !sesi ? <Masuk onMasuk={setSesi} />
+    : sesi.status === 'MENUNGGU' ? <Menunggu sesi={sesi} onAktif={setSesi} onKeluar={keluarDariPerangkat} />
+    : <Utama sesi={sesi} onKeluar={keluarDariPerangkat} />
+  return (
+    <View style={{ flex: 1 }}>
+      {isi}
+      <PelindungRekam />
+    </View>
+  )
 }
 
 function Masuk({ onMasuk }: { onMasuk: (x: Sesi) => void }) {
@@ -319,6 +326,12 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const denganKutipan = (isi: string) => (b ? denganBalasan(isi, b) : isi)
     await kirimKe(kunci, denganKutipan(teks), false, undefined, cariTautan(teks) ? async () => denganKutipan(await siapkanIsi(teks)) : undefined)
   }
+  /** iPhone: layar percakapan dipotret → lawan bicara / anggota grup diberi tahu lewat pesan terenkripsi. */
+  useTangkapanLayar(() => {
+    const l = layarRef.current
+    if (l.j === 'orang') kirimKe(l.anggota.id, ISI_TANGKAPAN).catch(() => {})
+    else if (l.j === 'grup') kirimKe(kunciGrup(l.grup.id), ISI_TANGKAPAN).catch(() => {})
+  })
   /** Bila ada pesan yang sedang dibalas di percakapan ini, sisipkan kutipannya lalu tutup bilah balasan. */
   const denganBalas = (kunci: string, isi: string) => {
     if (!balasan || balasan.kunci !== kunci || !balasan.p.ref) return isi
