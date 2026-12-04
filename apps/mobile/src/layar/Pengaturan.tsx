@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar'
 import { useState, type ReactElement } from 'react'
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View, type RefreshControlProps } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Text, View, type RefreshControlProps } from 'react-native'
 import app from '../../app.json'
 import { BASE, type Sesi } from '../server'
 import { Avatar } from '../avatar'
@@ -106,7 +106,11 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik }: 
         <Seksi t="KEAMANAN" />
         <View style={s.kartu}>
           <Baris judul="Enkripsi ujung ke ujung" isi="Semua pesan dilindungi Protokol Signal. Hanya Anda dan lawan bicara yang dapat membacanya." />
-          <Baris judul="Tangkapan layar dilarang" isi="Layar aplikasi tidak dapat difoto atau direkam. Pratinjau di daftar aplikasi terbaru juga disembunyikan." />
+          {Platform.OS === 'ios' ? (
+            <Baris judul="Pratinjau disembunyikan" isi="Isi aplikasi ditutup saat Anda berpindah aplikasi, sehingga pesan tidak terlihat di pengalih aplikasi." />
+          ) : (
+            <Baris judul="Tangkapan layar dilarang" isi="Layar aplikasi tidak dapat difoto atau direkam. Pratinjau di daftar aplikasi terbaru juga disembunyikan." />
+          )}
           <Baris judul="Satu perangkat per akun" isi="Akun hanya aktif di satu perangkat. Masuk di perangkat baru akan mengeluarkan perangkat lama." />
         </View>
         <Seksi t="PESAN" />
@@ -116,13 +120,16 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik }: 
         <Seksi t="LAINNYA" />
         <View style={s.kartu}>
           <Baris judul="Tentang aplikasi" isi={`Versi ${VERSI}`} onPress={() => setTentang(true)} />
-          <Pressable onPress={cekPembaruan} style={{ paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, color: '#111B21' }}>Periksa pembaruan</Text>
-              <Text style={{ fontSize: 13, color: '#667781', marginTop: 3 }}>Cek versi terbaru dan buka halaman Play Store</Text>
-            </View>
-            {mengecek ? <ActivityIndicator color="#1976D2" /> : <Text style={{ color: '#1976D2', fontSize: 20 }}>›</Text>}
-          </Pressable>
+          {/* iOS diperbarui lewat App Store/TestFlight; /versi gateway hanya untuk APK Android */}
+          {Platform.OS === 'android' ? (
+            <Pressable onPress={cekPembaruan} style={{ paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, color: '#111B21' }}>Periksa pembaruan</Text>
+                <Text style={{ fontSize: 13, color: '#667781', marginTop: 3 }}>Cek versi terbaru dan buka halaman Play Store</Text>
+              </View>
+              {mengecek ? <ActivityIndicator color="#1976D2" /> : <Text style={{ color: '#1976D2', fontSize: 20 }}>›</Text>}
+            </Pressable>
+          ) : null}
           <Baris
             judul="Keluar"
             merah

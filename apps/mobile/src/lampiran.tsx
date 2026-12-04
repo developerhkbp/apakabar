@@ -4,11 +4,27 @@ import * as ImagePicker from 'expo-image-picker'
 import * as Sharing from 'expo-sharing'
 import { VideoView, useVideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Dimensions, FlatList, Image, ToastAndroid, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, Dimensions, FlatList, Image, PanResponder, Platform, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native'
 import Signal from '../modules/signal-protocol/src'
 import { adalahAudio, adalahFoto, adalahVideo, type Lampiran } from './konten'
 import { PemutarSuara } from './suara'
 import { TombolKembali } from './ui'
+
+/** Pesan singkat: toast di Android, peringatan sederhana di iOS (iOS tidak punya toast). */
+const kabar = (pesan: string, lama = false) => {
+  if (Platform.OS === 'android') ToastAndroid.show(pesan, lama ? ToastAndroid.LONG : ToastAndroid.SHORT)
+  else Alert.alert(pesan)
+}
+
+/** Lembar Bagikan sistem. Di iOS berkas disalin dulu dengan nama aslinya agar "Simpan ke File" tidak memakai id blob. */
+async function bagikanBerkas(uri: string, l: Lampiran) {
+  if (!(await Sharing.isAvailableAsync())) return
+  let u = uri
+  if (Platform.OS === 'ios' && Signal.salinDenganNama) {
+    try { u = 'file://' + encodeURI(await Signal.salinDenganNama(uri, l.n)) } catch { /* pakai berkas asli */ }
+  }
+  await Sharing.shareAsync(u, { mimeType: l.m, dialogTitle: l.n })
+}
 
 export const MAKS_BERKAS_PER_PESAN = 10
 const MAKS_BYTE_BIASA = 25 * 1024 * 1024
@@ -261,13 +277,19 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
     if (!uri || menyimpan) return
     setMenyimpan(true)
     try {
-      const heif = /^image\/hei[cf]/i.test(l.m)
-      const nama = heif ? l.n.replace(/\.hei[cf]$/i, '') + '.jpg' : l.n
-      const mime = heif ? 'image/jpeg' : l.m
-      const ok = await Signal.simpanKeGaleri(uri, nama, mime)
-      ToastAndroid.show(ok ? (dokumen ? 'Tersimpan di folder Unduhan (Apa Kabar)' : 'Tersimpan di galeri (album Apa Kabar)') : 'Gagal menyimpan', ToastAndroid.SHORT)
+      if (Platform.OS === 'ios' && dokumen) {
+        // iOS tidak punya folder Unduhan bersama: simpan lewat lembar Bagikan → "Simpan ke File"
+        await bagikanBerkas(uri, l)
+      } else {
+        const heif = /^image\/hei[cf]/i.test(l.m)
+        const nama = heif ? l.n.replace(/\.hei[cf]$/i, '') + '.jpg' : l.n
+        const mime = heif ? 'image/jpeg' : l.m
+        const ok = await Signal.simpanKeGaleri(uri, nama, mime)
+        if (Platform.OS === 'ios') kabar(ok ? 'Tersimpan di app Foto' : 'Gagal menyimpan. Izinkan ApaKabaR menambah ke Foto di Pengaturan iPhone.', !ok)
+        else kabar(ok ? (dokumen ? 'Tersimpan di folder Unduhan (Apa Kabar)' : 'Tersimpan di galeri (album Apa Kabar)') : 'Gagal menyimpan')
+      }
     } catch {
-      ToastAndroid.show('Gagal menyimpan. Perbarui aplikasi lalu coba lagi.', ToastAndroid.LONG)
+      kabar('Gagal menyimpan. Perbarui aplikasi lalu coba lagi.', true)
     }
     setMenyimpan(false)
   }
@@ -304,7 +326,7 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
               <Text style={{ fontSize: 56 }}>📄</Text>
               <Text style={{ color: '#fff', textAlign: 'center', fontSize: 15 }}>{l.n}</Text>
               <Text style={{ color: '#aaa', fontSize: 12.5 }}>{ukuranTeks(l.u)}</Text>
-              <Pressable onPress={() => { Sharing.isAvailableAsync().then(async ok => { if (ok) await Sharing.shareAsync(uri, { mimeType: l.m, dialogTitle: l.n }) }).catch(() => {}) }} style={{ backgroundColor: '#1976D2', borderRadius: 22, paddingHorizontal: 24, paddingVertical: 11 }}>
+              <Pressable onPress={() => { bagikanBerkas(uri, l).catch(() => {}) }} style={{ backgroundColor: '#1976D2', borderRadius: 22, paddingHorizontal: 24, paddingVertical: 11 }}>
                 <Text style={{ color: '#fff', fontWeight: '600' }}>Buka dengan aplikasi lain</Text>
               </Pressable>
             </View>

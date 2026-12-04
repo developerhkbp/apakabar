@@ -289,14 +289,18 @@ export class Obrolan {
     }
   }
 
-  /** Meminta izin notifikasi lalu mendaftarkan token FCM ke gateway. Gagal diam-diam: chat tetap jalan tanpa push. */
+  /**
+   * Meminta izin notifikasi lalu mendaftarkan token push ke gateway: FCM di Android, "apns:<hex>" di iOS
+   * (izin iOS diminta di dalam tokenPush). Gagal diam-diam: chat tetap jalan tanpa push.
+   */
   private async daftarkanPush() {
     try {
-      if (Platform.OS !== 'android') return
-      if (Number(Platform.Version) >= 33) {
-        const izin = await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS')
-        if (izin !== PermissionsAndroid.RESULTS.GRANTED) return
-      }
+      if (Platform.OS === 'android') {
+        if (Number(Platform.Version) >= 33) {
+          const izin = await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS')
+          if (izin !== PermissionsAndroid.RESULTS.GRANTED) return
+        }
+      } else if (Platform.OS !== 'ios') return
       const token = await Signal.tokenPush()
       await api('PUT', '/perangkat/push', { token }, this.sesi.token)
     } catch (e) {

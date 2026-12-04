@@ -29,7 +29,7 @@ type Native = {
   terimaKunciGrup(dari: string, kunci: string): Promise<void>
   enkripsiGrup(idGrup: string, teks: string): Promise<string>
   dekripsiGrup(dari: string, isi: string): Promise<string>
-  /** Token FCM perangkat ini. */
+  /** Token push perangkat ini: token FCM (Android) atau "apns:<hex>" (iOS). */
   tokenPush(): Promise<string>
   tujuanNotifikasi(): string | null
   /** Membuat saluran notifikasi pesan bersuara dering HKBP (Android 8+). */
@@ -53,6 +53,8 @@ type Native = {
   /** Render satu halaman PDF menjadi JPEG di cache. */
   pdfHalaman(sumber: string, indeks: number, lebar: number): Promise<{ uri: string; w: number; h: number } | null>
   ukuranBerkas(sumber: string): number
+  /** Khusus iOS: salinan berkas bernama asli (jalur tanpa file://) untuk lembar Bagikan. */
+  salinDenganNama?(sumber: string, nama: string): Promise<string>
   /** Isi yang dibagikan dari aplikasi lain lewat menu Bagikan (dibaca sekali); uri kosong = berkas gagal disalin/terlalu besar. */
   bagikanMasuk(): Promise<{ teks: string; berkas: { uri: string; nama: string; mime: string; ukuran: number }[] } | null>
 }

@@ -1,5 +1,9 @@
 {
-  "platforms": ["android"],
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["SignalProtocolModule"],
+    "appDelegateSubscribers": ["SignalAppDelegate"]
+  },
   "android": {
     "modules": ["expo.modules.signalprotocol.SignalProtocolModule"]
   }
