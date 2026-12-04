@@ -176,7 +176,8 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
           </View>
         </Pressable>
       </View>
-      {bilahAtas}
+      {/* Deretan kabar disembunyikan saat papan ketik terbuka agar ruang pesan cukup. */}
+      {papan ? null : bilahAtas}
       <View style={{ flex: 1, backgroundColor: '#E6EDF5' }}>
         <View style={s.sistem}>
           <Text style={s.sistemTeks}>

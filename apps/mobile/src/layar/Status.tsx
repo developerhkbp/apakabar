@@ -10,7 +10,7 @@ import { TombolKembali } from '../ui'
 import { FONT_BATAK, keBatak } from '../aksara'
 import { gayaAksara, PratinjauAksara, TeksAksara, TombolAksara } from '../aksara-ui'
 
-export const PERTANYAAN_STATUS = 'Apa Kabar Anda Hari Ini?'
+export const PERTANYAAN_STATUS = 'Apa KabaR Anda Hari Ini?'
 const SUASANA = ['😊', '🙏', '💪', '😴', '😔', '🤒']
 const MAKS_STATUS = 280
 
@@ -252,7 +252,7 @@ function KartuTulis({ saya, buka, sudahAda }: { saya?: Saya; buka: () => void; s
     <Pressable
       onPress={buka}
       accessibilityRole="button"
-      accessibilityLabel="Tulis status. Apa kabar hari ini?"
+      accessibilityLabel="Tulis status. Apa KabaR hari ini?"
       style={({ pressed }) => ({
         width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 22, backgroundColor: HIJAU_TUA, padding: 12,
         overflow: 'hidden', justifyContent: 'space-between', transform: [{ scale: pressed ? 0.97 : 1 }],
@@ -267,7 +267,7 @@ function KartuTulis({ saya, buka, sudahAda }: { saya?: Saya; buka: () => void; s
         <TandaTambah latar={HIJAU} tepi={HIJAU_TUA} />
       </View>
       <View>
-        <Text style={{ color: '#fff', fontSize: 15.5, fontWeight: '800', lineHeight: 19 }}>Apa kabar hari ini?</Text>
+        <Text style={{ color: '#fff', fontSize: 15.5, fontWeight: '800', lineHeight: 19 }}>Apa KabaR hari ini?</Text>
         <Text style={{ color: '#BFDDF7', fontSize: 11.5, marginTop: 4 }}>{sudahAda ? 'Tambah kabar lagi' : 'Ketuk untuk berbagi'}</Text>
       </View>
     </Pressable>
@@ -328,7 +328,7 @@ export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Sa
   const fotoV = useMemo(() => new Map(anggota.map(a => [a.id, a.fotoV])), [anggota])
   const lain = orang.filter(l => !l[0].saya).length
   return (
-    <View style={{ paddingTop: 16, paddingBottom: 8 }}>
+    <View style={{ paddingTop: 16, paddingBottom: 8, backgroundColor: '#fff' }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 18, marginBottom: 10 }}>
         <Text style={{ fontSize: 17, fontWeight: '800', color: '#111B21' }}>Kabar hari ini</Text>
         {lain ? <Text style={{ fontSize: 12.5, color: '#8696A0', fontWeight: '600' }}>{lain} orang berbagi</Text> : null}
@@ -344,52 +344,6 @@ export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Sa
         contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}
         ListHeaderComponent={<KartuTulis saya={saya} buka={() => setMenulis(true)} sudahAda={orang.some(l => l[0].saya)} />}
         renderItem={({ item: l }) => <KartuKabar l={l} fotoV={fotoV.get(l[0].anggotaId)} buka={buka} />}
-      />
-      <PenyusunStatus tampil={menulis} tutup={() => setMenulis(false)} simpan={tambah} />
-    </View>
-  )
-}
-
-/** Versi ringkas BarisStatus untuk di atas layar percakapan: lingkaran foto kecil, satu per orang. */
-export function BarisStatusRingkas({ daftar, anggota, buka, tambah, saya }: { saya?: Saya; daftar: StatusHarian[]; anggota: Anggota[]; buka: (id: string) => void; tambah: (teks: string, suasana?: string) => Promise<void> }) {
-  const [menulis, setMenulis] = useState(false)
-  const orang = useMemo(() => {
-    const m = new Map<string, StatusHarian[]>()
-    for (const x of daftar) { const l = m.get(x.anggotaId); if (l) l.push(x); else m.set(x.anggotaId, [x]) }
-    return [...m.values()].map(l => l.sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada)))
-  }, [daftar])
-  const fotoV = useMemo(() => new Map(anggota.map(a => [a.id, a.fotoV])), [anggota])
-  return (
-    <View style={{ paddingVertical: 10 }}>
-      <FlatList
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0 }}
-        data={orang}
-        keyExtractor={l => l[0].anggotaId}
-        contentContainerStyle={{ paddingHorizontal: 12, gap: 14 }}
-        ListHeaderComponent={
-          <Pressable onPress={() => setMenulis(true)} accessibilityLabel="Tulis status" style={{ alignItems: 'center', width: 58, marginRight: 14 }}>
-            <View>
-              {saya ? <Avatar jenis="anggota" id={saya.id} v={saya.v} nama={saya.nama} ukuran={44} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#DFE5E7' }} />}
-              <View style={{ position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: HIJAU_TUA, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#fff', fontSize: 12, lineHeight: 14, fontWeight: '700' }}>+</Text>
-              </View>
-            </View>
-            <Text style={{ fontSize: 11, color: HIJAU_TUA, marginTop: 3 }} numberOfLines={1}>Kabar saya</Text>
-          </Pressable>
-        }
-        renderItem={({ item: l }) => {
-          const x = l[0]
-          return (
-            <Pressable onPress={() => buka(x.id)} style={{ alignItems: 'center', width: 58 }}>
-              <View style={{ padding: 2, borderRadius: 26, borderWidth: 2, borderColor: x.saya ? HIJAU : HIJAU_TUA }}>
-                <Avatar jenis="anggota" id={x.anggotaId} v={fotoV.get(x.anggotaId)} nama={x.nama} ukuran={40} />
-              </View>
-              <Text style={{ fontSize: 11, color: '#54656f', marginTop: 3 }} numberOfLines={1}>{x.saya ? 'Saya' : x.nama.split(' ')[0]}</Text>
-            </Pressable>
-          )
-        }}
       />
       <PenyusunStatus tampil={menulis} tutup={() => setMenulis(false)} simpan={tambah} />
     </View>
