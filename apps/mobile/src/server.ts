@@ -113,8 +113,8 @@ type Token = { aksesToken: string; refreshToken: string }
 
 // --- Integritas perangkat (Play Integrity / App Attest), diverifikasi gateway ---
 
-/** Nomor proyek Google Cloud yang ditautkan ke Play Integrity di Play Console. */
-const NOMOR_PROYEK_GCP = 600890551394
+/** Nomor proyek Google Cloud `apakabar-hkbp` yang ditautkan ke Play Integrity di Play Console. */
+const NOMOR_PROYEK_GCP = 781671618496
 /** Bukti dikirim ulang saat perpanjangan sesi bila pemeriksaan terakhir lebih lama dari ini (server: 24 jam). */
 const SEGAR_INTEGRITAS_MS = 20 * 3600_000
 let integritasTerakhir = 0

@@ -26,6 +26,8 @@ const PAKET = 'id.or.hkbp.apakabar'
 const TIM_APPLE = process.env.APNS_TEAM_ID ?? 'NCXWWJ8638'
 const HARUS_PLAY = process.env.INTEGRITAS_HARUS_PLAY === '1'
 const UMUR_TANTANGAN_MS = 10 * 60_000
+/** Proyek Google Cloud yang ditautkan di Play Console; panggilan decode ditagihkan & diperiksa terhadap proyek ini. */
+const PROYEK_PLAY = process.env.INTEGRITAS_PROYEK_GCP ?? 'apakabar-hkbp'
 
 export const PESAN_GAGAL_INTEGRITAS =
   'Perangkat atau aplikasi ini tidak lolos pemeriksaan keamanan Google/Apple. Pastikan ApaKabaR dipasang dari Play Store atau App Store dan sistem HP tidak diubah (root/jailbreak).'
@@ -94,6 +96,8 @@ export class IntegritasService {
     const r = await klien.request<{ tokenPayloadExternal?: PayloadPlay }>({
       url: `https://playintegrity.googleapis.com/v1/${PAKET}:decodeIntegrityToken`,
       method: 'POST',
+      // Identitas gateway berasal dari proyek hkbp-superapp-prod; kuota & tautan Play memakai apakabar-hkbp.
+      headers: { 'x-goog-user-project': PROYEK_PLAY },
       data: { integrity_token: token },
     })
     const p = r.data.tokenPayloadExternal ?? {}
