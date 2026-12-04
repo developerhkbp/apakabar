@@ -37,6 +37,13 @@ spec:
             - { name: GCS_BUCKET_NAME, value: hkbp-superapp-assets }
             - { name: GCP_PROJECT_ID, value: hkbp-superapp-prod }
             - { name: FIREBASE_KEY_PATH, value: /secrets/firebase/firebase-key.json }
+            # Push iOS langsung ke APNs. Secret apakabar-apns (opsional): apns-key.p8, key-id, team-id.
+            # Bila secret belum dibuat, push iOS nonaktif dan gateway tetap jalan.
+            - { name: APNS_KEY_PATH, value: /secrets/apns/apns-key.p8 }
+            - name: APNS_KEY_ID
+              valueFrom: { secretKeyRef: { name: apakabar-apns, key: key-id, optional: true } }
+            - name: APNS_TEAM_ID
+              valueFrom: { secretKeyRef: { name: apakabar-apns, key: team-id, optional: true } }
             - { name: NODE_OPTIONS, value: "--max-old-space-size=384" }
             # Redis HA milik superapp (Bitnami + Sentinel); gateway memakai database nomor 1
             - { name: REDIS_SENTINELS, value: "hkbp-redis:26379" }
@@ -47,6 +54,7 @@ spec:
             - secretRef: { name: apakabar-secret }
           volumeMounts:
             - { name: firebase, mountPath: /secrets/firebase, readOnly: true }
+            - { name: apns, mountPath: /secrets/apns, readOnly: true }
           readinessProbe:
             tcpSocket: { port: 3101 }
             initialDelaySeconds: 10
@@ -67,6 +75,8 @@ spec:
       volumes:
         - name: firebase
           secret: { secretName: apakabar-firebase, optional: true }
+        - name: apns
+          secret: { secretName: apakabar-apns, optional: true }
 ---
 apiVersion: v1
 kind: Service
