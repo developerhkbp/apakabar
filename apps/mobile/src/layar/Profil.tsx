@@ -52,7 +52,9 @@ function Kartu({ judul, children }: { judul?: string; children: React.ReactNode 
  * (profil sendiri; atau grup oleh admin grup / admin aplikasi). Foto diperkecil di perangkat sebelum diunggah.
  * Untuk anggota, `muat` mengambil data lengkap (nomor HP, tanggal bergabung, grup bersama) dari server.
  */
-export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpanFoto, kembali, muat, kirimPesan, saya, online, tambahan, menu, segarkan }: {
+export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpanFoto, kembali, muat, kirimPesan, saya, online, tambahan, menu, segarkan, bawah }: {
+  /** Bagian paling bawah (mis. tombol hapus akun di profil sendiri). */
+  bawah?: React.ReactNode
   /** Ikut dimuat ulang saat layar ditarik ke bawah (mis. status saya, foto/daftar grup). */
   segarkan?: () => unknown
   /** Isi menu ⋮ di pojok kanan atas; menerima profil terbaru (bila sudah termuat). Kosong = menu tidak ditampilkan. */
@@ -230,6 +232,7 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
               <ActivityIndicator style={{ marginTop: 28 }} color={HIJAU_TUA} />
             )
           ) : null}
+          {bawah}
         </View>
       </ScrollView>
       {menuBuka && itemMenu.length ? (

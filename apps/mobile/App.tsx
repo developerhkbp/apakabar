@@ -25,6 +25,7 @@ import { BarisStatus, BarisStatusRingkas, DetailStatus, KartuStatusSaya } from '
 import { Teruskan } from './src/layar/Teruskan'
 import { Avatar, setTokenFoto } from './src/avatar'
 import { Profil } from './src/layar/Profil'
+import { TombolHapusAkun } from './src/layar/HapusAkun'
 import { Kontak } from './src/layar/Kontak'
 import { InfoPesan } from './src/layar/InfoPesan'
 import { MenuPesan, type ItemMenu } from './src/layar/MenuPesan'
@@ -854,6 +855,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
               buka={id => setLayar({ j: 'status', id, balik: layar })}
             />
           }
+          bawah={<TombolHapusAkun token={sesi.token} peran={peran} selesai={onKeluar} />}
           kembali={() => setLayar(balik)}
         />
       )

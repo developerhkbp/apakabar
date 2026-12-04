@@ -12,12 +12,13 @@ import { FotoModule } from './foto/foto.module'
 import { SinkronModule } from './sinkron/sinkron.module'
 import { KontakModule } from './kontak/kontak.module'
 import { StatusModule } from './status/status.module'
+import { AkunModule } from './akun/akun.module'
 import { SehatController } from './sehat.controller'
 import { VersiController } from './versi.controller'
 import { PeristiwaModule } from './common/peristiwa.service'
 
 @Module({
-  imports: [RedisModule, PeristiwaModule,PrismaModule, AuthModule, PrekeyModule, PesanModule, PushModule, GrupModule, AdminModule, BerkasModule, FotoModule, SinkronModule, StatusModule, KontakModule],
+  imports: [RedisModule, PeristiwaModule,PrismaModule, AuthModule, PrekeyModule, PesanModule, PushModule, GrupModule, AdminModule, BerkasModule, FotoModule, SinkronModule, StatusModule, KontakModule, AkunModule],
   controllers: [SehatController, VersiController],
 })
 export class AppModule {}

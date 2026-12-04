@@ -8,6 +8,7 @@ import { normalisasiNomor } from '../common/nomor'
 import { GrupOtomatisService } from '../grup/grup-otomatis.service'
 import { SinkronService } from '../sinkron/sinkron.service'
 import { KontakService } from '../kontak/kontak.service'
+import { AkunService } from '../akun/akun.service'
 
 type StatusAnggota = 'DIUNDANG' | 'MENUNGGU' | 'AKTIF' | 'DITANGGUHKAN'
 const STATUS: StatusAnggota[] = ['DIUNDANG', 'MENUNGGU', 'AKTIF', 'DITANGGUHKAN']
@@ -55,6 +56,7 @@ export class AdminController {
     private readonly otomatis: GrupOtomatisService,
     private readonly sinkron: SinkronService,
     private readonly kontak: KontakService,
+    private readonly akun: AkunService,
   ) {}
 
   /** Anggota yang baru aktif langsung dimasukkan ke grup otomatis yang berhak diikutinya. */
@@ -228,14 +230,13 @@ export class AdminController {
     return { ok: true }
   }
 
-  /** Mengeluarkan = menghapus permanen akun beserta perangkat, antrean pesan, dan keanggotaan grupnya. */
+  /** Mengeluarkan = menghapus permanen akun beserta seluruh datanya (lihat AkunService.hapus). */
   @Delete('anggota/:id')
   async keluarkan(@PenggunaIni() p: Pengguna, @Param('id') id: string) {
     this.hanyaUtama(p)
     const a = await this.cari(id)
     this.pastikanBolehDiperlakukan(p, a)
-    await this.putusAkses(id, null)
-    await this.prisma.anggota.delete({ where: { id } })
+    await this.akun.hapus(id)
     return { ok: true }
   }
 
@@ -263,8 +264,8 @@ export class AdminController {
   }
 
   /** Sesi diputus (versi token naik), koneksi live ditutup, dan anggota dikeluarkan dari semua grup. */
-  private async putusAkses(id: string, statusBaru: 'DITANGGUHKAN' | null) {
-    if (statusBaru) await this.prisma.anggota.update({ where: { id }, data: { status: statusBaru } })
+  private async putusAkses(id: string, statusBaru: 'DITANGGUHKAN') {
+    await this.prisma.anggota.update({ where: { id }, data: { status: statusBaru } })
     await this.prisma.perangkat.updateMany({ where: { anggotaId: id }, data: { versiToken: { increment: 1 }, pushToken: null } })
     await this.prisma.pesanAntrean.deleteMany({ where: { penerimaId: id } })
     await this.grup.keluarkanDariSemuaGrup(id)

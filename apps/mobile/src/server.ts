@@ -173,6 +173,9 @@ export const tandaiOnboarding = () => Signal.simpan('onboarding', '1').catch(() 
 
 export const keluar = () => Signal.hapusSemua()
 
+/** Hapus akun permanen di server (akun, foto, kunci publik, kabar, grup, antrean pesan). Setelah itu panggil `keluar` untuk membersihkan perangkat. */
+export const hapusAkunSaya = (t: string) => api('DELETE', '/akun/saya', undefined, t)
+
 /** Foto profil/grup (JPEG kecil dalam base64). null = hapus. Mengembalikan versi foto yang baru. */
 export const ubahFotoSaya = (t: string, data: string | null) => api<{ fotoV: number }>('PUT', '/foto/saya', { data }, t)
 export const ubahFotoGrup = (t: string, grupId: string, data: string | null) => api<{ fotoV: number }>('PUT', `/grup/${grupId}/foto`, { data }, t)
