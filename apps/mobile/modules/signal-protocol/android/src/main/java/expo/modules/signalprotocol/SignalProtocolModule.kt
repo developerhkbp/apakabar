@@ -69,6 +69,12 @@ class SignalProtocolModule : Module() {
 
     Function("versi") { "libsignal-android 0.86.5" }
 
+    /** Root, mode pengembang, debug USB — aplikasi menolak berjalan bila salah satunya aktif. */
+    Function("periksaPerangkat") {
+      val ctx = appContext.reactContext ?: return@Function mapOf("root" to false, "modePengembang" to false, "debugUsb" to false)
+      Keamanan.periksa(ctx)
+    }
+
     Function("ada") { brankas.baca("toko-signal") != null }
 
     /** Membuat identitas baru dan menggantikan yang lama (dipakai saat masuk). */

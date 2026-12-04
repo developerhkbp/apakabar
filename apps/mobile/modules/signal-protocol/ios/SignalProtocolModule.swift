@@ -72,6 +72,9 @@ public class SignalProtocolModule: Module {
 
     Function("versi") { () -> String in "libsignal-swift 0.86.7" }
 
+    /// Jailbreak — aplikasi menolak berjalan bila terdeteksi (mode pengembang tak bisa dibaca di iOS).
+    Function("periksaPerangkat") { () -> [String: Bool] in Keamanan.periksa() }
+
     Function("ada") { () -> Bool in (try? self.brankas.baca("toko-signal")) != nil }
 
     /// Membuat identitas baru dan menggantikan yang lama (dipakai saat masuk).

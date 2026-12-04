@@ -17,6 +17,8 @@ export type Ciphertext = { jenis: number; isi: string }
 
 type Native = {
   versi(): string
+  /** Keamanan perangkat: root/jailbreak, mode pengembang & debug USB (dua terakhir khusus Android). */
+  periksaPerangkat(): { root: boolean; modePengembang: boolean; debugUsb: boolean }
   ada(): boolean
   daftar(jumlahOtp: number): Promise<PaketPrekey>
   buatPrekeyBaru(jumlah: number): Promise<{ id: number; pub: string }[]>

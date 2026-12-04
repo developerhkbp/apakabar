@@ -30,6 +30,7 @@ import { Kontak } from './src/layar/Kontak'
 import { InfoPesan } from './src/layar/InfoPesan'
 import { MenuPesan, type ItemMenu } from './src/layar/MenuPesan'
 import { Onboarding } from './src/layar/Onboarding'
+import { adaMasalah, PerangkatTidakAman, useKeamananPerangkat } from './src/layar/PerangkatTidakAman'
 import { Pengaturan } from './src/layar/Pengaturan'
 import { Logo, Wordmark } from './src/logo'
 import { useTarikSegarkan } from './src/segarkan'
@@ -58,6 +59,9 @@ function AppInti() {
     Promise.all([muatSesi(), sudahOnboarding()]).then(([x, sudah]) => { setSesi(x); setPerkenalan(!x && !sudah); setMemuat(false) })
   }, [])
   const keluarDariPerangkat = useCallback(async () => { await keluar(); setSesi(null) }, [])
+  const keamanan = useKeamananPerangkat()
+  // Perangkat root/jailbreak atau mode pengembang menyala: aplikasi tidak dibuka sama sekali (data tidak dihapus).
+  if (adaMasalah(keamanan.temuan)) return <PerangkatTidakAman temuan={keamanan.temuan} ulang={keamanan.ulang} />
   const isi = memuat ? <View style={s.root} />
     : !sesi && perkenalan ? <Onboarding selesai={() => { tandaiOnboarding(); setPerkenalan(false) }} />
     : !sesi ? <Masuk onMasuk={setSesi} />
