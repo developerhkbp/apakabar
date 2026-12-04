@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "main": "index.tsx",
   "dependencies": {
+    "@expo-google-fonts/noto-sans-batak": "^0.4.2",
     "expo": "~58.0.25",
     "expo-audio": "~58.0.12",
     "expo-document-picker": "~58.0.5",
+    "expo-font": "~58.0.12",
     "expo-image-picker": "~58.0.10",
     "expo-sharing": "~58.0.23",
     "expo-status-bar": "~58.0.5",

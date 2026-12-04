@@ -35,8 +35,14 @@ import { Logo, Wordmark } from './src/logo'
 import { useTarikSegarkan } from './src/segarkan'
 import { JamKecil, keadaanKirim, PutaranKecil } from './src/tanda'
 import { ISI_TANGKAPAN, PelindungRekam, useTangkapanLayar } from './src/tangkapan'
+import { useFonts } from 'expo-font'
+import { NotoSansBatak_400Regular } from '@expo-google-fonts/noto-sans-batak'
+import { FONT_BATAK } from './src/aksara'
+import { gayaAksara } from './src/aksara-ui'
 
 export default function App() {
+  // Font aksara Batak dibawa aplikasi (banyak HP, terutama iPhone, tidak memilikinya). Tidak menahan tampilan.
+  useFonts({ [FONT_BATAK]: NotoSansBatak_400Regular })
   return (
     <SafeAreaProvider>
       <AppInti />
@@ -1004,7 +1010,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
                 {tahap === 'mengirim' ? <PutaranKecil /> : tahap === 'menunggu' ? <JamKecil /> : null}
-                <Text style={[s.cuplikan, { flex: 1, marginTop: 0 }, n > 0 && { color: '#111', fontWeight: '600' }]} numberOfLines={2}>
+                <Text style={[s.cuplikan, { flex: 1, marginTop: 0 }, n > 0 && { color: '#111', fontWeight: '600' }, gayaAksara(cuplikan)]} numberOfLines={2}>
                   {n > 1 && terakhir ? `${n} pesan baru · ` : ''}{cuplikan}
                 </Text>
                 {n > 0 ? <View style={s.lencana}><Text style={s.lencanaTeks}>{n}</Text></View> : null}

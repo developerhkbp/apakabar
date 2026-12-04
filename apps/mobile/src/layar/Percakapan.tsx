@@ -1,5 +1,7 @@
 import { StatusBar } from 'expo-status-bar'
 import { adalahTangkapan, DIAWASI_TANGKAPAN } from '../tangkapan'
+import { adaAksara, keBatak, keLatin } from '../aksara'
+import { gayaAksara, PratinjauAksara, TombolAksara } from '../aksara-ui'
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ActivityIndicator, Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View, type RefreshControlProps } from 'react-native'
@@ -101,6 +103,11 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
     setTimeout(() => setSorot(x => (x === id ? null : x)), 1600)
   }
   const [teks, setTeks] = useState('')
+  /** Mode aksara Batak: huruf Latin yang diketik dikirim sebagai aksara. */
+  const [aksara, setAksara] = useState(false)
+  /** Pesan beraksara yang sedang ditampilkan dalam bacaan Latin (dibuka lewat usap → Latin). */
+  const [latin, setLatin] = useState<Set<string>>(() => new Set())
+  const tukarLatin = (id: string) => setLatin(x => { const y = new Set(x); if (y.has(id)) y.delete(id); else y.add(id); return y })
   // Mode ubah pesan: isi kolom ketik dengan teks lama; batal mengosongkannya lagi
   useEffect(() => { if (sunting) { setTeks(buka(sunting.teks).teks); setEmoji(false) } }, [sunting?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [emoji, setEmoji] = useState(false)
@@ -136,7 +143,7 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
       { text: 'Dokumen', onPress: () => tambahBerkas(() => pilihDokumen(terpilih.length)) },
     ])
   const kirimSemua = async () => {
-    const t = teks.trim()
+    const t = aksara ? keBatak(teks.trim()) : teks.trim()
     if (progres) return
     if (sunting && simpanSunting) { if (!t) return; setTeks(''); simpanSunting(sunting, t); return }
     if (!terpilih.length) { if (!t) return; setTeks(''); kirim(t); return }
@@ -241,7 +248,11 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
                       </Pressable>
                     ) : null}
                     {k.lampiran?.length ? <IsiLampiran daftar={k.lampiran} buka={setDibuka} ambil={ambil} tekanLama={tekanLama ? () => tekanLama(item) : undefined} /> : null}
-                    {k.teks ? <Text style={[s.isi, k.lampiran?.length ? { marginTop: 4 } : null]}><TeksBertautan teks={k.teks} /></Text> : null}
+                    {k.teks ? (() => {
+                      const tampil = latin.has(item.id) ? keLatin(k.teks) : k.teks
+                      return <Text style={[s.isi, k.lampiran?.length ? { marginTop: 4 } : null, gayaAksara(tampil)]}><TeksBertautan teks={tampil} /></Text>
+                    })() : null}
+                    {latin.has(item.id) ? <Text style={{ fontSize: 11, color: '#667781', marginTop: 2 }}>Bacaan Latin · usap untuk kembali ke aksara</Text> : null}
                   </>
                 )}
                 {!item.dihapus && item.reaksi && Object.keys(item.reaksi).length ? (
@@ -281,6 +292,7 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
               <GeserPesan
                 balas={geser.balas && item.ref ? () => geser.balas!(item) : undefined}
                 aksi={[
+                  ...(adaAksara(item.teks) ? [{ label: latin.has(item.id) ? 'Aksara' : 'Latin', warna: '#0B4F8A', aksi: () => tukarLatin(item.id) }] : []),
                   ...(geser.ubah && item.saya && item.ref ? [{ label: 'Ubah', warna: '#2E7D32', aksi: () => geser.ubah!(item) }] : []),
                   { label: 'Teruskan', warna: '#1976D2', aksi: () => geser.teruskan(item) },
                   { label: item.favorit ? 'Lepas' : 'Favorit', warna: '#F5A623', aksi: () => geser.favorit(item) },
@@ -351,6 +363,7 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
           </Pressable>
         </View>
       ) : null}
+      {aksara && !sunting ? <PratinjauAksara teks={teks} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, paddingTop: 8, paddingBottom: papan ? 8 : Math.max(insets.bottom, 8) + 2, backgroundColor: '#EEF2F7' }}>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#fff', borderRadius: 26, paddingHorizontal: 6, minHeight: 52, elevation: 1 }}>
           <Pressable onPress={() => { Keyboard.dismiss(); setEmoji(v => !v) }} hitSlop={6} style={{ width: 40, height: 52, alignItems: 'center', justifyContent: 'center' }}>
@@ -359,8 +372,9 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
           <TextInput
             style={{ flex: 1, fontSize: 16.5, color: '#111', paddingVertical: 14, paddingHorizontal: 2, minHeight: 52, maxHeight: 170, textAlignVertical: 'center' }}
             value={teks} onChangeText={setTeks} onFocus={() => setEmoji(false)}
-            placeholder="Ketik pesan" placeholderTextColor="#8696A0" multiline
+            placeholder={aksara ? 'Ketik huruf Latin…' : 'Ketik pesan'} placeholderTextColor="#8696A0" multiline
           />
+          {!sunting ? <View style={{ height: 52, justifyContent: 'center' }}><TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={36} /></View> : null}
           <Pressable onPress={menuLampiran} disabled={!!progres} hitSlop={6} style={{ width: 40, height: 52, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 21, opacity: 0.55, transform: [{ rotate: '-45deg' }] }}>📎</Text>
           </Pressable>

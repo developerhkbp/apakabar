@@ -7,6 +7,8 @@ import { HIJAU, HIJAU_TUA, s, waktuDaftar } from '../gaya'
 import { useTarikSegarkan } from '../segarkan'
 import type { Anggota, ArsipStatus, KomentarStatus, StatusHarian } from '../server'
 import { TombolKembali } from '../ui'
+import { FONT_BATAK, keBatak } from '../aksara'
+import { gayaAksara, PratinjauAksara, TeksAksara, TombolAksara } from '../aksara-ui'
 
 export const PERTANYAAN_STATUS = 'Apa Kabar Anda Hari Ini?'
 const SUASANA = ['😊', '🙏', '💪', '😴', '😔', '🤒']
@@ -28,13 +30,16 @@ function KolomTulisStatus({ saya, tambah }: { saya?: Saya; tambah: (teks: string
   const [suasana, setSuasana] = useState<string | undefined>()
   const [fokus, setFokus] = useState(false)
   const [sibuk, setSibuk] = useState(false)
-  const terbuka = fokus || teks.length > 0
+  const [aksara, setAksara] = useState(false)
+  const terbuka = fokus || teks.length > 0 || aksara
   const kirim = async () => {
     if (sibuk || !teks.trim()) return
+    const isi = aksara ? keBatak(teks.trim()) : teks.trim()
+    if (isi.length > MAKS_STATUS) { Alert.alert('Status terlalu panjang', `Dalam aksara Batak status ini menjadi ${isi.length} karakter (maksimal ${MAKS_STATUS}).`); return }
     setSibuk(true)
     try {
-      await tambah(teks.trim(), suasana)
-      setTeks(''); setSuasana(undefined); setFokus(false); Keyboard.dismiss()
+      await tambah(isi, suasana)
+      setTeks(''); setSuasana(undefined); setFokus(false); setAksara(false); Keyboard.dismiss()
     } catch (e) { Alert.alert('Status gagal dibagikan', (e as Error).message || 'Periksa koneksi lalu coba lagi.') } finally { setSibuk(false) }
   }
   return (
@@ -48,11 +53,13 @@ function KolomTulisStatus({ saya, tambah }: { saya?: Saya; tambah: (teks: string
           onBlur={() => setFokus(false)}
           maxLength={MAKS_STATUS}
           multiline
-          placeholder={PERTANYAAN_STATUS}
+          placeholder={aksara ? 'Ketik huruf Latin…' : PERTANYAAN_STATUS}
           placeholderTextColor="#667781"
           style={{ flex: 1, minHeight: 42, maxHeight: 140, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderRadius: 21, backgroundColor: '#F4F7FA', borderWidth: 1.5, borderColor: fokus ? HIJAU : 'transparent', fontSize: 15.5, color: '#111B21', textAlignVertical: 'center' }}
         />
+        <TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={40} />
       </View>
+      {aksara && teks.trim() ? <Text style={{ fontFamily: FONT_BATAK, fontSize: 20, lineHeight: 30, color: '#111B21', marginLeft: 52 }}>{keBatak(teks)}</Text> : null}
       {terbuka ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {SUASANA.map(e => (
@@ -80,12 +87,15 @@ export function PenyusunStatus({ tampil, tutup, simpan }: { tampil: boolean; tut
   const [teks, setTeks] = useState('')
   const [suasana, setSuasana] = useState<string | undefined>()
   const [sibuk, setSibuk] = useState(false)
-  useEffect(() => { if (tampil) { setTeks(''); setSuasana(undefined) } }, [tampil])
+  const [aksara, setAksara] = useState(false)
+  useEffect(() => { if (tampil) { setTeks(''); setSuasana(undefined); setAksara(false) } }, [tampil])
 
   const kirim = async () => {
     if (sibuk || !teks.trim()) return
+    const isi = aksara ? keBatak(teks.trim()) : teks.trim()
+    if (isi.length > MAKS_STATUS) { Alert.alert('Status terlalu panjang', `Dalam aksara Batak status ini menjadi ${isi.length} karakter (maksimal ${MAKS_STATUS}).`); return }
     setSibuk(true)
-    try { await simpan(teks.trim(), suasana); tutup() } catch (e) { Alert.alert('Status gagal dibagikan', (e as Error).message || 'Periksa koneksi lalu coba lagi.') } finally { setSibuk(false) }
+    try { await simpan(isi, suasana); tutup() } catch (e) { Alert.alert('Status gagal dibagikan', (e as Error).message || 'Periksa koneksi lalu coba lagi.') } finally { setSibuk(false) }
   }
 
   return (
@@ -96,6 +106,7 @@ export function PenyusunStatus({ tampil, tutup, simpan }: { tampil: boolean; tut
           <Text style={{ fontSize: 12, fontWeight: '700', color: HIJAU_TUA, letterSpacing: 0.6 }}>STATUS BARU</Text>
           <Text style={{ fontSize: 19, fontWeight: '700', color: '#111B21' }}>{PERTANYAAN_STATUS}</Text>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={44} />
             {SUASANA.map(e => (
               <Pressable key={e} onPress={() => setSuasana(suasana === e ? undefined : e)} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: suasana === e ? '#CFE6FA' : '#F0F2F5', borderWidth: suasana === e ? 2 : 0, borderColor: HIJAU }}>
                 <Text style={{ fontSize: 22 }}>{e}</Text>
@@ -108,11 +119,12 @@ export function PenyusunStatus({ tampil, tutup, simpan }: { tampil: boolean; tut
             maxLength={MAKS_STATUS}
             multiline
             autoFocus
-            placeholder="Ceritakan kabar Anda hari ini…"
+            placeholder={aksara ? 'Ketik huruf Latin, tampil sebagai aksara Batak…' : 'Ceritakan kabar Anda hari ini…'}
             placeholderTextColor="#8696A0"
             style={{ minHeight: 90, maxHeight: 180, textAlignVertical: 'top', fontSize: 16, color: '#111B21', backgroundColor: '#F7F9FB', borderRadius: 12, padding: 12 }}
           />
-          <Text style={{ fontSize: 12, color: '#8696A0', textAlign: 'right' }}>{teks.length}/{MAKS_STATUS}</Text>
+          {aksara ? <PratinjauAksara teks={teks} /> : null}
+          <Text style={{ fontSize: 12, color: '#8696A0', textAlign: 'right' }}>{aksara ? keBatak(teks).length : teks.length}/{MAKS_STATUS}</Text>
           <Pressable
             disabled={sibuk || !teks.trim()}
             onPress={kirim}
@@ -158,7 +170,7 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
       {daftar.length ? <Text style={{ fontSize: 13, fontWeight: '600', color: '#6B7A86', marginTop: 4 }}>Status saya · {daftar.length}</Text> : null}
       {daftar.map(st => (
         <View key={st.id} style={{ backgroundColor: '#F4F7FA', borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
-          <Text style={{ fontSize: 16, color: '#111B21', lineHeight: 22 }}>{st.suasana ? `${st.suasana}  ` : ''}{st.teks}</Text>
+          <TeksAksara style={{ fontSize: 16, color: '#111B21', lineHeight: 22 }} teks={`${st.suasana ? `${st.suasana}  ` : ''}${st.teks}`} />
           <Text style={{ fontSize: 12, color: '#8696A0' }}>{waktuDaftar(new Date(st.dibuatPada).getTime())} · {sisaWaktu(st.kedaluwarsa)} · {st.jumlahKomentar} komentar</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
             <Pressable onPress={() => buka(st.id)} hitSlop={8} style={{ paddingVertical: 6, paddingHorizontal: 2 }}><Text style={{ color: '#1976D2', fontWeight: '600', fontSize: 14.5 }}>Lihat komentar</Text></Pressable>
@@ -173,7 +185,7 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
           <Text style={{ fontSize: 12, color: '#8696A0' }}>Status yang sudah berakhir 24 jam hanya Anda yang bisa melihat, dan tersimpan di HP ini saja.</Text>
           {tampilRiwayat.map(a => (
             <View key={a.id} style={{ backgroundColor: '#F4F7FA', borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
-              <Text style={{ fontSize: 15, color: '#111B21', lineHeight: 21 }}>{a.suasana ? `${a.suasana}  ` : ''}{a.teks}</Text>
+              <TeksAksara style={{ fontSize: 15, color: '#111B21', lineHeight: 21 }} teks={`${a.suasana ? `${a.suasana}  ` : ''}${a.teks}`} />
               <Text style={{ fontSize: 12, color: '#8696A0' }}>{waktuDaftar(new Date(a.dibuatPada).getTime())}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
                 <Pressable
@@ -286,7 +298,7 @@ function KartuKabar({ l, fotoV, buka }: { l: StatusHarian[]; fotoV?: number; buk
           </View>
         ) : x.suasana ? <Text style={{ fontSize: 19 }}>{x.suasana}</Text> : null}
       </View>
-      <Text style={{ fontSize: 13, lineHeight: 17, color: '#1B2733', fontWeight: '600' }} numberOfLines={3}>
+      <Text style={[{ fontSize: 13, lineHeight: 17, color: '#1B2733', fontWeight: '600' }, gayaAksara(x.teks)]} numberOfLines={3}>
         {l.length > 1 && x.suasana ? `${x.suasana} ` : ''}{x.teks}
       </Text>
       <View>
@@ -489,7 +501,7 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
               </View>
             </View>
             <Text style={{ fontSize: 12, fontWeight: '700', color: HIJAU_TUA, marginTop: 14, letterSpacing: 0.4 }}>{PERTANYAAN_STATUS.toUpperCase()}</Text>
-            <Text style={{ fontSize: 18, color: '#111B21', marginTop: 4, lineHeight: 25 }}>{status.suasana ? `${status.suasana}  ` : ''}{status.teks}</Text>
+            <TeksAksara style={{ fontSize: 18, color: '#111B21', marginTop: 4, lineHeight: 25 }} teks={`${status.suasana ? `${status.suasana}  ` : ''}${status.teks}`} />
             <Text style={{ fontSize: 13, fontWeight: '700', color: '#667781', marginTop: 16 }}>{status.saya ? 'Komentar' : 'Komentar Anda'}{daftar ? ` (${daftar.length})` : ''}</Text>
             {!status.saya ? <Text style={{ fontSize: 12, color: '#8696A0', marginTop: 4 }}>Komentar bersifat pribadi: hanya Anda dan {status.nama} yang bisa membacanya.</Text> : null}
             {galat ? <Text style={{ color: '#E53935', marginTop: 8 }}>{galat}</Text> : null}
