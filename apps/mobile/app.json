@@ -14,7 +14,7 @@
         "NSPhotoLibraryAddUsageDescription": "ApaKabaR menyimpan foto atau video yang Anda terima ke app Foto saat Anda memilih Simpan.",
         "NSCameraUsageDescription": "ApaKabaR memakai kamera bila Anda memotret langsung untuk dikirim.",
         "NSMicrophoneUsageDescription": "ApaKabaR memakai mikrofon untuk merekam pesan suara yang Anda kirim.",
-        "ITSAppUsesNonExemptEncryption": true
+        "ITSAppUsesNonExemptEncryption": false
       },
       "entitlements": {
         "aps-environment": "production"
