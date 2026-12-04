@@ -321,12 +321,15 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       }
       // id gelembung tetap (tidak berkedip); ref = id kiriman, dipakai tanda terima, hapus, ubah, dan balasan
       ubahPesan(kunci, id, p => ({ ...p, teks: hasil.teks, ref: hasil.ref, status: hasil.status, gagalJaringan: undefined }))
+      return null
     } catch (e) {
       // Gangguan jaringan/koneksi: pesan tetap tampil bertanda "menunggu jaringan", tanpa peringatan, dan dikirim
       // ulang sendiri di latar belakang sampai berhasil. Hanya penolakan lain (mis. diblokir) yang dimunculkan.
       const jaringan = !(e instanceof GalatApi) || e.status === 0 || !tersambungRef.current
       if (!jaringan && !diam) Alert.alert('Pesan belum terkirim', ((e as Error)?.message || String(e)) + ' Ketuk pesan bertanda ⚠ untuk mengirim ulang.')
       ubahPesan(kunci, id, p => ({ ...p, teks: akhir, status: 'gagal', gagalJaringan: jaringan }))
+      // Alasan kegagalan untuk pemanggil yang mengirim diam-diam (mis. meneruskan ke banyak tujuan).
+      return jaringan ? 'Belum tersambung; akan dikirim otomatis saat koneksi pulih' : (e as Error)?.message || String(e)
     }
   }
   /** Teks dari kolom ketik: langsung tampil; pratinjau tautan (bila ada) disusun sesudah gelembung muncul. */
@@ -734,6 +737,20 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     )
   }
 
+  /** Obrolan pribadi yang pernah ada, terbaru dulu (tujuan cepat saat meneruskan). */
+  const terakhirDiajak = useMemo(() => Object.entries(pesan)
+    .filter(([k, ps]) => !k.startsWith('g:') && ps.length)
+    .sort((x, y) => (y[1][y[1].length - 1]?.waktu ?? 0) - (x[1][x[1].length - 1]?.waktu ?? 0))
+    .map(([k]) => k), [pesan])
+  /** Nama percakapan tujuan (grup atau anggota) untuk pesan galat. */
+  const namaTujuan = (kunci: string) =>
+    kunci.startsWith('g:') ? grup.find(g => g.id === kunci.slice(2))?.nama ?? 'Grup' : anggota.find(a => a.id === kunci)?.nama ?? 'Anggota'
+  const layarTujuan = (kunci: string): Layar | null => {
+    const g = kunci.startsWith('g:') ? grup.find(x => x.id === kunci.slice(2)) : undefined
+    const a = !kunci.startsWith('g:') ? anggota.find(x => x.id === kunci) : undefined
+    return g ? { j: 'grup', grup: g } : a ? { j: 'orang', anggota: a } : null
+  }
+
   if (layar.j === 'teruskan') {
     const t = layar
     return (
@@ -744,10 +761,17 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         isi={t.isi}
         kunciAsal={t.kunciAsal}
         kembali={() => setLayar(t.balik)}
+        terakhir={terakhirDiajak}
         kirim={async tujuan => {
           const isi = untukDiteruskan(t.isi, t.asal)
-          for (const kunci of tujuan) await kirimKe(kunci, isi, true)
-          setLayar(t.balik)
+          const gagal: string[] = []
+          for (const kunci of tujuan) {
+            const alasan = await kirimKe(kunci, isi, true)
+            if (alasan) gagal.push(`• ${namaTujuan(kunci)}: ${alasan}`)
+          }
+          if (gagal.length) Alert.alert(gagal.length === tujuan.length ? 'Pesan belum diteruskan' : 'Sebagian belum diteruskan', gagal.join('\n'))
+          // satu tujuan → langsung buka percakapannya agar pesan yang diteruskan terlihat
+          setLayar(tujuan.length === 1 ? layarTujuan(tujuan[0]) ?? t.balik : t.balik)
         }}
       />
     )

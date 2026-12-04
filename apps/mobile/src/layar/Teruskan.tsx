@@ -11,7 +11,7 @@ import { TombolKembali } from '../ui'
 type Tujuan = { kunci: string; nama: string; grup: boolean; id: string; v?: number }
 
 /** Memilih satu atau beberapa percakapan/grup tujuan untuk meneruskan sebuah pesan. */
-export function Teruskan({ anggota, grup, isi, kunciAsal, kirim, kembali, tarik }: {
+export function Teruskan({ anggota, grup, isi, kunciAsal, kirim, kembali, tarik, terakhir }: {
   tarik?: ReactElement<RefreshControlProps>
   anggota: Anggota[]
   grup: RingkasGrup[]
@@ -21,6 +21,8 @@ export function Teruskan({ anggota, grup, isi, kunciAsal, kirim, kembali, tarik 
   kunciAsal: string
   kirim: (tujuan: string[]) => Promise<void>
   kembali: () => void
+  /** Id anggota yang punya riwayat obrolan pribadi; ditampilkan tanpa perlu mencari. */
+  terakhir?: string[]
 }) {
   const insets = useSafeAreaInsets()
   const [cari, setCari] = useState('')
@@ -31,8 +33,9 @@ export function Teruskan({ anggota, grup, isi, kunciAsal, kirim, kembali, tarik 
     ...anggota.map(a => ({ kunci: a.id, nama: a.nama, grup: false, id: a.id, v: a.fotoV })),
   ].filter(t => t.kunci !== kunciAsal), [anggota, grup, kunciAsal])
   const q = cari.trim().toLowerCase()
-  // Anggota bisa ribuan: tampilkan grup + hasil pencarian saja, maksimal 60 baris
-  const data = (q ? semua.filter(t => t.nama.toLowerCase().includes(q)) : semua.filter(t => t.grup)).slice(0, 60)
+  // Anggota bisa ribuan: tanpa pencarian tampilkan grup + obrolan pribadi yang pernah ada, maksimal 60 baris
+  const pernah = useMemo(() => new Set(terakhir ?? []), [terakhir])
+  const data = (q ? semua.filter(t => t.nama.toLowerCase().includes(q)) : semua.filter(t => t.grup || pernah.has(t.kunci))).slice(0, 60)
   const ganti = (k: string) => setPilih(x => (x.includes(k) ? x.filter(i => i !== k) : [...x, k]))
 
   const kirimSekarang = async () => {
@@ -60,7 +63,7 @@ export function Teruskan({ anggota, grup, isi, kunciAsal, kirim, kembali, tarik 
         refreshControl={tarik}
         keyExtractor={t => t.kunci}
         keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={!q && data.length ? <Text style={s.seksi}>GRUP · cari nama untuk mengirim ke orang</Text> : undefined}
+        ListHeaderComponent={!q && data.length ? <Text style={s.seksi}>OBROLAN · cari nama untuk orang lain</Text> : undefined}
         ListEmptyComponent={<Text style={s.kosong}>{q ? 'Tidak ada yang cocok.' : 'Ketik nama untuk mencari tujuan.'}</Text>}
         renderItem={({ item }) => {
           const aktif = pilih.includes(item.kunci)
