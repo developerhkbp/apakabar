@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Ip, Post, UnauthorizedException } from '@nestjs/common'
 import { AuthService } from './auth.service'
+import type { BuktiIntegritas } from '../integritas/integritas.service'
 import { MintaOtpDto, RefreshDto, VerifikasiOtpDto } from './auth.dto'
 
 @Controller('auth')
@@ -15,13 +16,13 @@ export class AuthController {
   @Post('otp/verifikasi')
   @HttpCode(200)
   verifikasi(@Body() dto: VerifikasiOtpDto) {
-    return this.auth.verifikasiOtp(dto.nomorHp, dto.kode, dto.perangkat)
+    return this.auth.verifikasiOtp(dto.nomorHp, dto.kode, dto.perangkat, dto.integritas as BuktiIntegritas | undefined)
   }
 
   @Post('refresh')
   @HttpCode(200)
   refresh(@Body() dto: RefreshDto) {
-    return this.auth.refresh(dto.refreshToken)
+    return this.auth.refresh(dto.refreshToken, dto.integritas as BuktiIntegritas | undefined)
   }
 
   @Get('saya')

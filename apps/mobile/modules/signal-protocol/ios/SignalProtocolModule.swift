@@ -126,6 +126,16 @@ public class SignalProtocolModule: Module {
     }.runOnQueue(antreanSignal)
 
     /// Token APNs perangkat ini, berawalan "apns:" agar gateway membedakannya dari token FCM Android.
+    /// App Attest: kunci baru di Secure Enclave + attestation Apple untuk tantangan sekali pakai dari gateway.
+    AsyncFunction("buktiIntegritas") { (tantangan: String, _: Double, promise: Promise) in
+      Integritas.buat(tantangan: tantangan) { hasil in
+        switch hasil {
+        case .success(let isi): promise.resolve(isi)
+        case .failure(let e): promise.reject("ERR_INTEGRITAS", e.localizedDescription)
+        }
+      }
+    }
+
     AsyncFunction("tokenPush") { (promise: Promise) in
       Notifikasi.mintaToken { hasil in
         switch hasil {

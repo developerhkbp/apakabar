@@ -168,6 +168,19 @@ class SignalProtocolModule : Module() {
     }
 
     /** Token FCM perangkat ini (untuk didaftarkan ke gateway). */
+    /** Token Play Integrity (API klasik) dengan nonce = tantangan sekali pakai dari gateway. */
+    AsyncFunction("buktiIntegritas") { tantangan: String, nomorProyek: Double, promise: Promise ->
+      val ctx = appContext.reactContext ?: return@AsyncFunction promise.reject("ERR_INTEGRITAS", "Konteks aplikasi tidak tersedia", null)
+      val permintaan = com.google.android.play.core.integrity.IntegrityTokenRequest.builder()
+        .setNonce(tantangan)
+        .setCloudProjectNumber(nomorProyek.toLong())
+        .build()
+      com.google.android.play.core.integrity.IntegrityManagerFactory.create(ctx)
+        .requestIntegrityToken(permintaan)
+        .addOnSuccessListener { promise.resolve(mapOf("token" to it.token())) }
+        .addOnFailureListener { promise.reject("ERR_INTEGRITAS", it.message ?: "Play Integrity gagal", it) }
+    }
+
     AsyncFunction("tokenPush") { promise: Promise ->
       FirebaseMessaging.getInstance().token.addOnCompleteListener { t ->
         if (t.isSuccessful) promise.resolve(t.result) else promise.reject("ERR_PUSH", t.exception?.message ?: "Gagal mengambil token push", t.exception)

@@ -164,6 +164,8 @@ model Perangkat {
   kyberPreKeySig    String
   pushToken         String?
   versiToken        Int      @default(0) // dinaikkan saat perangkat diganti → token lama tidak berlaku
+  integritasPada    DateTime? // pemeriksaan Play Integrity / App Attest terakhir yang lolos
+  integritasHasil   String?
   dibuatPada        DateTime @default(now())
   prekeySekaliPakai OneTimePrekey[]
 }

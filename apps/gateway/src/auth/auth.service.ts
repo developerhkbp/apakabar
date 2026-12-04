@@ -7,6 +7,7 @@ import { normalisasiNomor } from '../common/nomor'
 import { PaketPerangkatDto } from '../common/dto-perangkat'
 import { PengirimOtp } from './pengirim-otp'
 import { PeristiwaService } from '../common/peristiwa.service'
+import { BERLAKU_INTEGRITAS_MS, IntegritasService, MODE_INTEGRITAS, type BuktiIntegritas } from '../integritas/integritas.service'
 
 const TTL_OTP_MS = 5 * 60 * 1000
 const JEDA_OTP_MS = parseInt(process.env.OTP_JEDA_DETIK ?? '60', 10) * 1000
@@ -37,7 +38,14 @@ export class AuthService {
     private readonly redis: RedisService,
     @Inject(PENGIRIM_OTP) private readonly pengirim: PengirimOtp,
     private readonly peristiwa: PeristiwaService,
+    private readonly integritas: IntegritasService,
   ) {}
+
+  /** Catat waktu pemeriksaan integritas yang lolos untuk perangkat anggota ini. */
+  private async catatIntegritas(anggotaId: string, lolos: boolean, bukti?: BuktiIntegritas) {
+    if (!lolos) return
+    await this.prisma.perangkat.updateMany({ where: { anggotaId }, data: { integritasPada: new Date(), integritasHasil: bukti?.platform ?? null } })
+  }
 
   /** True bila nomor ini adalah akun uji peninjau (hanya jika REVIEW_NOMOR dan REVIEW_KODE diisi). */
   private akunUji(nomorHp: string) {
@@ -108,7 +116,7 @@ export class AuthService {
     return generik
   }
 
-  async verifikasiOtp(nomorMentah: string, kode: string, paket: PaketPerangkatDto) {
+  async verifikasiOtp(nomorMentah: string, kode: string, paket: PaketPerangkatDto, bukti?: BuktiIntegritas) {
     const gagal = new UnauthorizedException('Kode salah atau sudah kedaluwarsa')
     const nomorHp = normalisasiNomor(nomorMentah)
     if (!nomorHp) throw gagal
@@ -126,7 +134,10 @@ export class AuthService {
     if (!anggota || anggota.status === 'DITANGGUHKAN') throw gagal
 
     if (uji) {
+      // Peninjau Google/Apple bisa memakai emulator: akun uji dibebaskan dari mode wajib (tetap dicatat).
+      const lolosUji = await this.integritas.tegakkan(bukti, 'login akun uji', true)
       const perangkatUji = await this.pasangPerangkat(anggota.id, paket)
+      await this.catatIntegritas(anggota.id, lolosUji, bukti)
       return {
         anggota: { id: anggota.id, nama: anggota.nama, peran: anggota.peran, status: anggota.status },
         ...this.terbitkanToken(anggota.id, perangkatUji.versiToken),
@@ -149,7 +160,10 @@ export class AuthService {
       throw gagal
     }
 
+    // Kode benar → baru periksa integritas (tantangan tidak terbuang oleh tebakan kode).
+    const lolos = await this.integritas.tegakkan(bukti, 'login')
     const perangkat = await this.pasangPerangkat(anggota.id, paket)
+    await this.catatIntegritas(anggota.id, lolos, bukti)
     // Nomor terbukti milik anggota, tetapi masuk ke aplikasi baru setelah admin menyetujui:
     // DIUNDANG → MENUNGGU. Anggota yang sudah AKTIF tetap AKTIF.
     const status = anggota.status === 'DIUNDANG' ? 'MENUNGGU' : anggota.status
@@ -212,7 +226,7 @@ export class AuthService {
     return { aksesToken: akses, refreshToken }
   }
 
-  async refresh(refreshToken: string) {
+  async refresh(refreshToken: string, bukti?: BuktiIntegritas) {
     let p: PayloadToken
     try {
       p = this.jwt.verify<PayloadToken>(refreshToken)
@@ -221,7 +235,27 @@ export class AuthService {
     }
     if (p.jenis !== 'refresh') throw new UnauthorizedException('Sesi berakhir. Silakan masuk lagi')
     await this.periksaSesi(p, true)
+    await this.integritasSesi(p.sub, bukti)
     return this.terbitkanToken(p.sub, p.ver)
+  }
+
+  /**
+   * Perpanjangan sesi: bukti integritas diminta lagi bila pemeriksaan terakhir lebih dari 24 jam lalu.
+   * Mode wajib tanpa bukti → 428 berkode INTEGRITAS; aplikasi lalu meminta bukti dan mengulang.
+   */
+  private async integritasSesi(anggotaId: string, bukti?: BuktiIntegritas) {
+    if (MODE_INTEGRITAS === 'mati') return
+    const d = await this.prisma.perangkat.findUnique({ where: { anggotaId }, select: { integritasPada: true, anggota: { select: { nomorHp: true } } } })
+    const segar = !!d?.integritasPada && Date.now() - d.integritasPada.getTime() < BERLAKU_INTEGRITAS_MS
+    if (segar && !bukti) return
+    const uji = !!d && this.akunUji(d.anggota.nomorHp)
+    if (!bukti) {
+      if (MODE_INTEGRITAS === 'wajib' && !uji) {
+        throw new HttpException({ statusCode: 428, message: 'Perlu pemeriksaan keamanan perangkat', kode: 'INTEGRITAS' }, 428)
+      }
+      return
+    }
+    await this.catatIntegritas(anggotaId, await this.integritas.tegakkan(bukti, 'perpanjang sesi', uji), bukti)
   }
 
   /** Status keanggotaan untuk halaman "menunggu persetujuan". Boleh dipanggil selama belum ditangguhkan. */

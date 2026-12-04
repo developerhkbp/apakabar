@@ -19,6 +19,8 @@ type Native = {
   versi(): string
   /** Keamanan perangkat: root/jailbreak, mode pengembang & debug USB (dua terakhir khusus Android). */
   periksaPerangkat(): { root: boolean; modePengembang: boolean; debugUsb: boolean }
+  /** Bukti integritas: Android → token Play Integrity (nonce = tantangan); iOS → App Attest (keyId + attestation base64). */
+  buktiIntegritas(tantangan: string, nomorProyek: number): Promise<{ token?: string; keyId?: string; attestation?: string }>
   ada(): boolean
   daftar(jumlahOtp: number): Promise<PaketPrekey>
   buatPrekeyBaru(jumlah: number): Promise<{ id: number; pub: string }[]>

@@ -65,7 +65,7 @@ function segarkanTokenAktif(tokenLama: string): Promise<string> {
   if (s.token !== tokenLama) return Promise.resolve(s.token) // sudah disegarkan oleh permintaan lain
   if (!sedangSegarkan) {
     sedangSegarkan = (async () => {
-      const r = await apiMentah<Token>('POST', '/auth/refresh', { refreshToken: s.refresh })
+      const r = await mintaRefresh(s.refresh)
       const baru: Sesi = { ...(sesiAktif ?? s), token: r.aksesToken, refresh: r.refreshToken }
       sesiAktif = baru
       await simpanSesi(baru).catch(() => {})
@@ -111,13 +111,59 @@ export const mintaOtp = (nomorHp: string) =>
 
 type Token = { aksesToken: string; refreshToken: string }
 
+// --- Integritas perangkat (Play Integrity / App Attest), diverifikasi gateway ---
+
+/** Nomor proyek Google Cloud yang ditautkan ke Play Integrity di Play Console. */
+const NOMOR_PROYEK_GCP = 600890551394
+/** Bukti dikirim ulang saat perpanjangan sesi bila pemeriksaan terakhir lebih lama dari ini (server: 24 jam). */
+const SEGAR_INTEGRITAS_MS = 20 * 3600_000
+let integritasTerakhir = 0
+
+type BuktiIntegritas =
+  | { platform: 'android'; tantangan: string; token: string }
+  | { platform: 'ios'; tantangan: string; keyId: string; attestation: string }
+
+/** Meminta tantangan ke gateway lalu bukti ke Google/Apple. Gagal (server lama, perangkat tak didukung) → undefined. */
+async function buatBuktiIntegritas(): Promise<BuktiIntegritas | undefined> {
+  if (__DEV__) return undefined
+  try {
+    const { tantangan } = await apiMentah<{ tantangan: string }>('GET', '/integritas/tantangan')
+    const b = await Signal.buktiIntegritas(tantangan, NOMOR_PROYEK_GCP)
+    if (Platform.OS === 'ios') return b.keyId && b.attestation ? { platform: 'ios', tantangan, keyId: b.keyId, attestation: b.attestation } : undefined
+    return b.token ? { platform: 'android', tantangan, token: b.token } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Perpanjangan sesi; menyertakan bukti integritas bila sudah basi, dan mengulang sekali bila server meminta (428). */
+async function mintaRefresh(refreshToken: string): Promise<Token> {
+  const kirim = async (bukti?: BuktiIntegritas) => {
+    const r = await apiMentah<Token>('POST', '/auth/refresh', { refreshToken, ...(bukti ? { integritas: bukti } : {}) })
+    if (bukti) integritasTerakhir = Date.now()
+    return r
+  }
+  const bukti = Date.now() - integritasTerakhir > SEGAR_INTEGRITAS_MS ? await buatBuktiIntegritas() : undefined
+  try {
+    return await kirim(bukti)
+  } catch (e) {
+    if (!(e instanceof GalatApi) || e.status !== 428 || bukti) throw e
+    const baru = await buatBuktiIntegritas()
+    if (!baru) throw e
+    return kirim(baru)
+  }
+}
+
 export async function verifikasi(nomorHp: string, kode: string): Promise<Sesi> {
-  const p = await Signal.daftar(20) // identitas baru; yang lama (bila ada) diganti
+  // Bukti integritas disiapkan bersamaan dengan pembuatan identitas baru (yang lama, bila ada, diganti).
+  const [p, bukti] = await Promise.all([Signal.daftar(20), buatBuktiIntegritas()])
   const r = await api<Token & { anggota: { id: string; nama: string; peran: PeranAnggota; status: StatusAnggota } }>('POST', '/auth/otp/verifikasi', {
     nomorHp,
     kode,
     perangkat: { regId: p.regId, identitas: p.identitas, signedPreKey: p.signedPreKey, kyber: p.kyber, oneTime: p.oneTime },
+    ...(bukti ? { integritas: bukti } : {}),
   })
+  if (bukti) integritasTerakhir = Date.now()
   const sesi: Sesi = {
     id: r.anggota.id, nama: r.anggota.nama, token: r.aksesToken, refresh: r.refreshToken,
     status: r.anggota.status, peran: r.anggota.peran,
@@ -132,7 +178,7 @@ export async function verifikasi(nomorHp: string, kode: string): Promise<Sesi> {
  * Melempar GalatApi 401 bila perangkat ini sudah tidak sah.
  */
 export async function segarkanStatus(sesi: Sesi): Promise<Sesi> {
-  const t = await api<Token>('POST', '/auth/refresh', { refreshToken: sesi.refresh })
+  const t = await mintaRefresh(sesi.refresh)
   const baru = await api<{ status: StatusAnggota; peran: PeranAnggota }>('GET', '/auth/saya', undefined, t.aksesToken)
   const hasil: Sesi = { ...sesi, token: t.aksesToken, refresh: t.refreshToken, status: baru.status, peran: baru.peran }
   sesiAktif = hasil
@@ -259,7 +305,7 @@ export class Obrolan {
   /** Menukar refresh token dengan token baru. 401 berarti perangkat ini sudah tidak sah. */
   private async segarkan() {
     try {
-      const r = await api<Token>('POST', '/auth/refresh', { refreshToken: sesiAktif?.refresh ?? this.sesi.refresh })
+      const r = await mintaRefresh(sesiAktif?.refresh ?? this.sesi.refresh)
       this.sesi = { ...this.sesi, token: r.aksesToken, refresh: r.refreshToken }
       sesiAktif = this.sesi
       await simpanSesi(this.sesi)
