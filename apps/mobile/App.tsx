@@ -23,6 +23,7 @@ import { BarisGeser, type AksiGeser } from './src/layar/BarisGeser'
 import { BarisPermintaan, BilahIzin } from './src/layar/Izin'
 import { BarisStatus, DetailStatus, KartuStatusSaya } from './src/layar/Status'
 import { Teruskan } from './src/layar/Teruskan'
+import { PengamanLayar } from './src/pengaman'
 import { Avatar, setTokenFoto } from './src/avatar'
 import { Profil } from './src/layar/Profil'
 import { TombolHapusAkun } from './src/layar/HapusAkun'
@@ -647,6 +648,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const lawan = layar.anggota
     return (
       <View style={{ flex: 1 }}>
+      <PengamanLayar judul="Percakapan gagal dibuka" kembali={() => setLayar({ j: 'daftar' })}>
       <Percakapan
         jumlahPenerima={1}
         tarik={tarik}
@@ -688,6 +690,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         batalBalas={() => setBalasan(null)}
         namaBalas={id => (id === sesi.id ? 'Anda' : lawan.nama)}
       />
+      </PengamanLayar>
       {menuPesan ? <MenuPesan item={menuPesan} reaksi={menuReaksi ?? undefined} tutup={() => { setMenuPesan(null); setMenuReaksi(null) }} /> : null}
       </View>
     )
@@ -698,6 +701,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const k = kunciGrup(g.id)
     return (
       <View style={{ flex: 1 }}>
+      <PengamanLayar judul="Percakapan gagal dibuka" kembali={() => setLayar({ j: 'daftar' })}>
       <Percakapan
         jumlahPenerima={Math.max(1, g.jumlah - 1)}
         tarik={tarik}
@@ -732,6 +736,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         batalBalas={() => setBalasan(null)}
         namaBalas={id => (id === sesi.id ? 'Anda' : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
       />
+      </PengamanLayar>
       {menuPesan ? <MenuPesan item={menuPesan} reaksi={menuReaksi ?? undefined} tutup={() => { setMenuPesan(null); setMenuReaksi(null) }} /> : null}
       </View>
     )
