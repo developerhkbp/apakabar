@@ -282,6 +282,10 @@ model Berkas {
   ukuran      Int
   dibuatPada  DateTime @default(now())
   kedaluwarsa DateTime
+  // Dokumen senyap: dihapus setelah semua penerima mengunduhnya (atau paling lama 3 hari).
+  senyap      Boolean  @default(false)
+  penerima    Int?
+  pengunduh   String[] @default([])
 
   @@index([kedaluwarsa])
 }
