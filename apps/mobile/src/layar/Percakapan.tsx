@@ -149,6 +149,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   useEffect(() => { if (sunting) { setTeks(buka(sunting.teks).teks); setEmoji(false) } }, [sunting?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [emoji, setEmoji] = useState(false)
   const [terpilih, setTerpilih] = useState<Terpilih[]>([])
+  const suntingBerlampiran = !!sunting && !!buka(sunting.teks).lampiran?.length
   const [progres, setProgres] = useState<string | null>(null)
   const [dibuka, setDibuka] = useState<Lampiran | null>(null)
   const [merekam, setMerekam] = useState(false)
@@ -176,7 +177,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   const kirimSemua = async () => {
     const t = aksara ? keBatak(teks.trim()) : teks.trim()
     if (progres) return
-    if (sunting && simpanSunting) { if (!t) return; setTeks(''); simpanSunting(sunting, t); return }
+    // mengosongkan pesan saat mengubah sama dengan menghapus: tidak diizinkan (keterangan lampiran boleh dikosongkan)
+    if (sunting && simpanSunting) { if (!t && !suntingBerlampiran) return; setTeks(''); simpanSunting(sunting, t); return }
     if (!terpilih.length) { if (!t) return; setTeks(''); kirim(t).then(ok => { if (ok === false) setTeks(x => x || t) }); return }
     const berkas = terpilih
     setProgres(`Mengunggah 1 dari ${berkas.length}…`)
@@ -192,6 +194,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   }
   // tombol besar menjadi mik saat kolom kosong (tidak saat menyunting atau mode senyap)
   const modeMik = !sunting && !senyap?.aktif && !progres && !teks.trim() && !terpilih.length
+  const kosong = !teks.trim() && !terpilih.length && !suntingBerlampiran
   return (
     <KeyboardAvoidingView style={[s.root, gelap ? { backgroundColor: W.latar } : null]} behavior="padding">
       <StatusBar style="light" />
@@ -370,7 +373,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
                 balas={geser.balas && item.ref ? () => geser.balas!(item) : undefined}
                 aksi={[
                   ...(adaAksara(item.teks) ? [{ label: latin.has(item.id) ? 'Aksara' : 'Latin', warna: '#0B4F8A', aksi: () => tukarLatin(item.id) }] : []),
-                  ...(geser.ubah && item.saya && item.ref ? [{ label: 'Ubah', warna: '#2E7D32', aksi: () => geser.ubah!(item) }] : []),
+                  ...(geser.ubah && item.saya && item.ref && Date.now() - item.waktu < 24 * 3600_000 ? [{ label: 'Ubah', warna: '#2E7D32', aksi: () => geser.ubah!(item) }] : []),
                   ...(geser.teruskan ? [{ label: 'Teruskan', warna: '#1976D2', aksi: () => geser.teruskan!(item) }] : []),
                   { label: item.favorit ? 'Lepas' : 'Favorit', warna: '#F5A623', aksi: () => geser.favorit(item) },
                   { label: 'Hapus', warna: '#E53935', aksi: () => geser.hapus(item) },
@@ -421,7 +424,9 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: '#2E7D32' }} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#2E7D32' }}>Mengubah pesan</Text>
-            <Text style={{ fontSize: 13.5, color: permukaan().teksPudar }} numberOfLines={1}>{ringkas(sunting.teks) || 'Pesan'}</Text>
+            {!teks.trim() && !suntingBerlampiran
+              ? <Text style={{ fontSize: 13, color: '#E53935' }} numberOfLines={2}>Isi pesan tidak boleh kosong. Pesan yang sudah terkirim tidak dapat dihapus.</Text>
+              : <Text style={{ fontSize: 13.5, color: permukaan().teksPudar }} numberOfLines={1}>{ringkas(sunting.teks) || 'Pesan'}</Text>}
           </View>
           <Pressable onPress={() => { setTeks(''); batalSunting?.() }} hitSlop={10} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#EEF0F1', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#667781', fontSize: 14 }}>✕</Text>
@@ -453,8 +458,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           {/* Satu tombol besar: kirim bila ada isi, mik bila kosong. Mik tidak lagi berada tepat di bawah tombol kirim. */}
           <Pressable
             accessibilityLabel={modeMik ? 'Rekam pesan suara' : sunting ? 'Simpan perubahan' : 'Kirim'}
-            disabled={!!progres || (!modeMik && !teks.trim() && !terpilih.length)}
-            style={[{ width: 48, height: 48, borderRadius: 24, backgroundColor: dasarAlat, alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: dasarAlat, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }, progres || (!modeMik && !teks.trim() && !terpilih.length) ? { opacity: 0.45 } : null]}
+            disabled={!!progres || (!modeMik && kosong)}
+            style={[{ width: 48, height: 48, borderRadius: 24, backgroundColor: dasarAlat, alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: dasarAlat, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }, progres || (!modeMik && kosong) ? { opacity: 0.45 } : null]}
             onPress={() => {
               if (modeMik) {
                 // ketukan kedua tak sengaja sesaat setelah mengirim tidak langsung merekam

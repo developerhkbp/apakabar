@@ -54,6 +54,11 @@ import { FONT_BATAK } from './src/aksara'
 import { gayaAksara } from './src/aksara-ui'
 import { warna as permukaan } from './src/gaya'
 
+/** Pesan boleh diubah paling lama 24 jam setelah dikirim. */
+const BATAS_UBAH_MS = 24 * 3600_000
+/** Isi pesan tanpa teks dan tanpa lampiran: mengubah pesan menjadi seperti ini sama dengan menghapusnya. */
+const kosongIsi = (isi: string) => { const k = buka(isi); return !k.teks.trim() && !k.lampiran?.length }
+
 export default function App() {
   // Font aksara Batak dibawa aplikasi (banyak HP, terutama iPhone, tidak memilikinya). Tidak menahan tampilan.
   useFonts({ [FONT_BATAK]: NotoSansBatak_400Regular })
@@ -421,6 +426,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       sedangUlang.current.delete(p.id)
     }
   }
+  /** Pesan sendiri boleh diubah paling lama 24 jam setelah dikirim. Pesan tidak dapat dihapus untuk semua oleh pengirimnya. */
+  const bolehUbah = (p: Pesan) => p.saya && !!p.ref && !p.dihapus && !p.senyap && Date.now() - p.waktu < BATAS_UBAH_MS
   /** Menu hapus: untuk diri sendiri selalu ada; untuk semua hanya bila berwenang. */
   const menuHapus = (kunci: string, p: Pesan, untukSemua?: { keterangan: string; jalankan: () => void }) =>
     Alert.alert('Hapus pesan?', undefined, [
@@ -493,7 +500,10 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       }) }))
     o.onUbah = (kunci, pengirimId, ref, isiBaru) =>
       kunciKanal.current.has(kunci) ? undefined // pembicaraan di kanal tidak boleh diubah, juga dari klien lain
-      : setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(p => (p.dari === pengirimId && p.ref === ref && !p.dihapus && !p.senyap ? { ...p, teks: isiBaru, diubah: true } : p)) }))
+      : kosongIsi(isiBaru) ? undefined // perubahan yang mengosongkan pesan diabaikan (sama dengan menghapus)
+      : setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(p => (p.dari === pengirimId && p.ref === ref && !p.dihapus && !p.senyap
+        // batas 24 jam (+1 jam kelonggaran jam HP) juga ditegakkan di sisi penerima
+        && Date.now() - p.waktu < BATAS_UBAH_MS + 3600_000 ? { ...p, teks: isiBaru, diubah: true } : p)) }))
     o.onButuhIzin = untuk => {
       muatIzin(untuk)
       Alert.alert('Pesan belum terkirim', 'Anda perlu izin dulu dari penerima. Buka percakapannya lalu ketuk "Minta izin kirim pesan".')
@@ -629,7 +639,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const simpanUbah = async (kunci: string, p: Pesan, teksBaru: string) => {
     setSunting(null)
     if (!p.ref) return
+    if (!bolehUbah(p)) { Alert.alert('Pesan tidak dapat diubah', 'Pesan hanya dapat diubah dalam 24 jam setelah dikirim.'); return }
     const isiBaru = gantiTeks(p.teks, teksBaru)
+    if (kosongIsi(isiBaru)) return // mengosongkan pesan sama dengan menghapus: tidak diizinkan
     if (isiBaru === p.teks) return
     setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(m => (m.id === p.id ? { ...m, teks: isiBaru, diubah: true } : m)) }))
     const isi = bungkusUbah(p.dari, p.ref, isiBaru)
@@ -789,7 +801,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   /** Aksi geser pesan (kanan: balas; kiri: teruskan, favorit, hapus) untuk percakapan `kunci`. */
   const geserPesan = (kunci: string, untukSemua: (p: Pesan) => (() => void) | undefined) => ({
     balas: (p: Pesan) => setBalasan({ kunci, p }),
-    ubah: adalahKanal(kunci) ? undefined : (p: Pesan) => { setBalasan(null); setSunting({ kunci, p }) },
+    ubah: adalahKanal(kunci) ? undefined : (p: Pesan) => { if (!bolehUbah(p)) return; setBalasan(null); setSunting({ kunci, p }) },
     teruskan: adalahKanal(kunci) ? undefined : (p: Pesan) => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p, kunci), balik: layarRef.current }),
     favorit: (p: Pesan) => gantiFavorit(kunci, p),
     hapus: (p: Pesan) => {
@@ -812,7 +824,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     if (!p.dihapus && !belum && !p.senyap) {
       if (p.ref) item.push({ label: 'Balas', aksi: () => setBalasan({ kunci, p }) })
       const kanal = adalahKanal(kunci) // pembicaraan di kanal: tanpa ubah & teruskan
-      if (p.saya && p.ref && !kanal) item.push({ label: 'Ubah pesan', aksi: () => { setBalasan(null); setSunting({ kunci, p }) } })
+      if (bolehUbah(p) && !kanal) item.push({ label: 'Ubah pesan', aksi: () => { setBalasan(null); setSunting({ kunci, p }) } })
       if (!kanal) item.push({ label: 'Teruskan', aksi: () => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p, kunci), balik: layarRef.current }) })
       item.push({ label: p.favorit ? 'Hapus dari favorit' : 'Favoritkan', aksi: () => gantiFavorit(kunci, p) })
     }
@@ -861,10 +873,10 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           const isi = bungkusLampiran(teks, await unggahSemua(u => obrolan.current!.unggahBerkas(u), berkas, progres))
           await kirimKe(lawan.id, denganBalas(lawan.id, isi))
         }}
-        tekanLama={p => bukaMenu(lawan.id, p, { j: 'infoPesan', kunci: lawan.id, id: p.id, lawan, balik: layar }, p.saya && p.ref && p.status !== 'gagal' ? () => obrolan.current?.hapusPesanPribadi(lawan.id, p.ref!) : undefined)}
+        tekanLama={p => bukaMenu(lawan.id, p, { j: 'infoPesan', kunci: lawan.id, id: p.id, lawan, balik: layar })}
         kirim={teks => kirimTeks(lawan.id, teks)}
         kirimUlang={p => kirimUlang(lawan.id, p)}
-        geser={geserPesan(lawan.id, p => (p.saya && p.ref && p.status !== 'gagal' ? () => obrolan.current?.hapusPesanPribadi(lawan.id, p.ref!) : undefined))}
+        geser={geserPesan(lawan.id, () => undefined)}
         subjudul={online[lawan.id] ? 'online' : undefined}
         balasan={balasan?.kunci === lawan.id ? balasan.p : null}
         sunting={sunting?.kunci === lawan.id ? sunting.p : null}
@@ -913,12 +925,13 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         namaPengirim={id => (kn && disamarkan(kn, id) ? kn.nama : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
         tekanLama={p => {
           // Server memeriksa ulang wewenangnya; di sini hanya menentukan apakah pilihan ditampilkan.
-          const berwenang = (p.saya || adalahAdmin || g.peranSaya === 'ADMIN_GRUP') && !!p.ref
+          // pengirim tidak dapat menghapus pesannya untuk semua; admin tetap dapat menghapus pesan orang lain (moderasi)
+          const berwenang = !p.saya && (adalahAdmin || g.peranSaya === 'ADMIN_GRUP') && !!p.ref
           bukaMenu(k, p, { j: 'infoPesan', kunci: k, id: p.id, grup: g, balik: layar }, berwenang ? () => obrolan.current?.hapusPesanGrup(g.id, p.dari, p.ref!) : undefined)
         }}
         kirim={teks => kirimTeks(k, teks)}
         kirimUlang={p => kirimUlang(k, p)}
-        geser={geserPesan(k, p => ((p.saya || adalahAdmin || g.peranSaya === 'ADMIN_GRUP') && !!p.ref ? () => obrolan.current?.hapusPesanGrup(g.id, p.dari, p.ref!) : undefined))}
+        geser={geserPesan(k, p => (!p.saya && (adalahAdmin || g.peranSaya === 'ADMIN_GRUP') && !!p.ref ? () => obrolan.current?.hapusPesanGrup(g.id, p.dari, p.ref!) : undefined))}
         balasan={balasan?.kunci === k ? balasan.p : null}
         sunting={sunting?.kunci === k ? sunting.p : null}
         batalSunting={() => setSunting(null)}
