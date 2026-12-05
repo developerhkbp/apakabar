@@ -149,7 +149,7 @@ export class KanalService {
   async saya(p: Pengguna) {
     const g = await this.prisma.grup.findMany({
       where: { kanalId: { not: null }, anggota: { some: { anggotaId: p.id } } },
-      select: { id: true, idDistribusi: true, pemohonId: true, dibuatPada: true, kanal: { select: { id: true, nama: true } } },
+      select: { id: true, idDistribusi: true, pemohonId: true, dibuatPada: true, kanal: { select: { id: true, nama: true } }, _count: { select: { anggota: true } } },
     })
     const pemohon = await this.prisma.anggota.findMany({
       where: { id: { in: g.map((x) => x.pemohonId!).filter(Boolean) } },
@@ -164,6 +164,7 @@ export class KanalService {
       sayaPemohon: x.pemohonId === p.id,
       pemohon: orang.get(x.pemohonId!) ?? { id: x.pemohonId, nama: 'Anggota', fotoV: 0 },
       dibuatPada: x.dibuatPada,
+      jumlah: x._count.anggota,
     }))
   }
 

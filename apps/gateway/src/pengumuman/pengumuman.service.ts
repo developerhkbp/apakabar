@@ -8,8 +8,9 @@ import { PesanGateway } from '../pesan/pesan.gateway'
 
 /** Sasaran pengumuman: semua anggota, dan/atau grup otomatis (kunci), dan/atau orang tertentu. */
 export type Sasaran = { semua?: boolean; kunci?: string[]; orang?: string[] }
+/** Lampiran berkas memakai format lampiran pesan aplikasi (berkas terenkripsi di /berkas, kuncinya disimpan di sini). */
 export type Lampiran =
-  | { jenis: 'gambar' | 'video' | 'dokumen'; id: string; k: string; iv: string; nama?: string; ukuran?: number; mime?: string }
+  | { jenis: 'berkas'; id: string; k: string; iv: string; n: string; m: string; u: number; th?: string }
   | { jenis: 'tautan'; url: string; judul?: string }
 
 export type IsiPengumuman = { kanalId: string; judul: string; isi: string; lampiran: Lampiran[]; sasaran: Sasaran }
@@ -49,13 +50,13 @@ export class PengumumanService {
         if (typeof x.url !== 'string' || !/^https?:\/\//i.test(x.url) || x.url.length > 2000) throw new BadRequestException('Tautan harus diawali http:// atau https://')
         return { jenis: 'tautan', url: x.url, judul: typeof x.judul === 'string' ? x.judul.slice(0, 200) : undefined }
       }
-      if (x?.jenis === 'gambar' || x?.jenis === 'video' || x?.jenis === 'dokumen') {
+      if (x?.jenis === 'berkas') {
         if (typeof x.id !== 'string' || typeof x.k !== 'string' || typeof x.iv !== 'string') throw new BadRequestException('Lampiran berkas tidak lengkap')
         return {
-          jenis: x.jenis, id: x.id.slice(0, 100), k: x.k.slice(0, 200), iv: x.iv.slice(0, 100),
-          nama: typeof x.nama === 'string' ? x.nama.slice(0, 200) : undefined,
-          ukuran: typeof x.ukuran === 'number' ? x.ukuran : undefined,
-          mime: typeof x.mime === 'string' ? x.mime.slice(0, 100) : undefined,
+          jenis: 'berkas', id: x.id.slice(0, 100), k: x.k.slice(0, 200), iv: x.iv.slice(0, 100),
+          n: typeof x.n === 'string' ? x.n.slice(0, 200) : 'berkas', m: typeof x.m === 'string' ? x.m.slice(0, 100) : 'application/octet-stream',
+          u: typeof x.u === 'number' ? x.u : 0,
+          ...(typeof x.th === 'string' && x.th.length <= 60000 ? { th: x.th } : {}),
         }
       }
       throw new BadRequestException('Jenis lampiran tidak dikenal')

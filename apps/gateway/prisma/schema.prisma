@@ -181,7 +181,7 @@ model Pengumuman {
   status      StatusPengumuman @default(DRAFT)
   judul       String
   isi         String           @default("") // markdown sederhana
-  lampiran    Json             @default("[]") // [{ jenis: gambar|video|dokumen|tautan, ... }]
+  lampiran    Json             @default("[]") // [{ jenis: 'berkas', id, k, iv, n, m, u, th? } | { jenis: 'tautan', url, judul? }]
   sasaran     Json             @default("{}") // { semua?: true, kunci?: string[] (kunci grup otomatis: PELAYAN, DISTRIK:x, TOHONAN:x, CALON, LPP:x, PEGAWAI, UNIT:x, KANTOR_PUSAT), orang?: string[] }
   catatan     String?
   dirilisOleh String?
