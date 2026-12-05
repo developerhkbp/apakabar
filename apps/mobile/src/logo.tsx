@@ -17,10 +17,10 @@ type Varian = 'terang' | 'putih' | 'gelap'
  * Warna per latar: gelap = di atas latar putih; terang = di atas header berwarna; putih = di atas header emas admin.
  * Huruf tengah: tangkai atas (b, "Kabar") sewarna K, tangkai bawah (p, "Apa") sewarna huruf a.
  */
-const WARNA: Record<Varian, { k: string; tengah: string; atas: string; bawah: string; r: string; halo?: string }> = {
-  gelap: { k: '#164A8A', tengah: '#1AA3EC', atas: '#164A8A', bawah: '#1AA3EC', r: '#D32F2F' },
-  terang: { k: '#FFFFFF', tengah: '#6FD0FF', atas: '#FFFFFF', bawah: '#6FD0FF', r: '#E53935', halo: '#FFFFFF' },
-  putih: { k: '#FFFFFF', tengah: '#FFF1C7', atas: '#FFFFFF', bawah: '#FFF1C7', r: '#E53935', halo: '#FFFFFF' },
+const WARNA: Record<Varian, { k: string; tengah: string; atas: string; bawah: string }> = {
+  gelap: { k: '#164A8A', tengah: '#1AA3EC', atas: '#164A8A', bawah: '#1AA3EC' },
+  terang: { k: '#FFFFFF', tengah: '#6FD0FF', atas: '#FFFFFF', bawah: '#6FD0FF' },
+  putih: { k: '#FFFFFF', tengah: '#FFF1C7', atas: '#FFFFFF', bawah: '#FFF1C7' },
 }
 const T = 13 // tebal goresan
 
@@ -66,8 +66,7 @@ function Gambar({ bagian, warna, tambah = 0 }: { bagian: Bagian[]; warna: string
 
 /**
  * Wordmark "KabaR": huruf tengah bertangkai ke atas dan ke bawah sehingga terbaca "Apa" sekaligus "Kabar".
- * K biru tua, "a" biru langit, tangkai atas biru tua, tangkai bawah biru langit, R merah. Di atas header berwarna R diberi
- * tepi putih agar tetap terbaca (termasuk tema Natal yang headernya merah). Jarak antarhuruf disamakan (±7 satuan). Vektor, rasio ±2,2:1.
+ * K dan R biru tua (putih di atas header), "a" biru langit, tangkai atas biru tua, tangkai bawah biru langit. Jarak antarhuruf disamakan (±7 satuan). Vektor, rasio ±2,2:1.
  */
 export function Wordmark({ tinggi = 30, varian = 'terang' }: { tinggi?: number; varian?: Varian }) {
   const w = WARNA[varian]
@@ -78,8 +77,7 @@ export function Wordmark({ tinggi = 30, varian = 'terang' }: { tinggi?: number; 
       <Gambar bagian={TENGAH_BADAN} warna={w.tengah} />
       <Gambar bagian={TENGAH_ATAS} warna={w.atas} />
       <Gambar bagian={TENGAH_BAWAH} warna={w.bawah} />
-      {w.halo ? <Gambar bagian={R} warna={w.halo} tambah={5} /> : null}
-      <Gambar bagian={R} warna={w.r} />
+      <Gambar bagian={R} warna={w.k} />
     </Svg>
   )
 }
