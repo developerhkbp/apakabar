@@ -18,7 +18,7 @@ const NAMA_TETAP: Record<string, string> = {
   PEGAWAI: 'Pegawai HKBP',
 }
 
-export type HasilRekonsiliasi = { grupBaru: number; masuk: number; keluar: number }
+export type HasilRekonsiliasi = { grupBaru: number; masuk: number; keluar: number; grupDihapus?: number }
 
 /**
  * Grup otomatis: keanggotaan dihitung dari `Anggota.grupOtomatis` (diisi sinkronisasi superapp), bukan diisi tangan.
@@ -30,6 +30,7 @@ export class GrupOtomatisService implements OnModuleInit {
   private readonly log = new Logger('GrupOtomatis')
   private berjalan: Promise<HasilRekonsiliasi> | null = null
   private ulang = false
+  private hapusUnitKosong = false
 
   constructor(private readonly prisma: PrismaService, private readonly relay: PesanGateway) {}
 
@@ -58,7 +59,8 @@ export class GrupOtomatisService implements OnModuleInit {
   }
 
   /** Satu putaran pada satu waktu; permintaan yang datang saat berjalan memicu satu putaran lagi setelahnya. */
-  rekonsiliasi(namaBaru: Map<string, string> = new Map()): Promise<HasilRekonsiliasi> {
+  rekonsiliasi(namaBaru: Map<string, string> = new Map(), hapusUnitKosong = false): Promise<HasilRekonsiliasi> {
+    if (hapusUnitKosong) this.hapusUnitKosong = true
     if (this.berjalan) {
       this.ulang = true
       return this.berjalan
@@ -84,7 +86,19 @@ export class GrupOtomatisService implements OnModuleInit {
     const baris = await this.prisma.anggota.findMany({ where: { NOT: { grupOtomatis: { isEmpty: true } } }, select: { grupOtomatis: true } })
     for (const b of baris) for (const k of b.grupOtomatis) dipakai.add(k)
 
-    const ada = await this.prisma.grup.findMany({ where: { kunci: { not: null } }, select: { id: true, kunci: true, nama: true } })
+    let ada = await this.prisma.grup.findMany({ where: { kunci: { not: null } }, select: { id: true, kunci: true, nama: true } })
+    if (this.hapusUnitKosong) {
+      this.hapusUnitKosong = false
+      // grup unit kerja yang tak lagi punya anggota dari sinkronisasi (mis. biro/badan/lembaga, kini lewat kanal) dihapus
+      for (const g of ada.filter((x) => x.kunci!.startsWith('UNIT:') && !dipakai.has(x.kunci!))) {
+        const a = await this.prisma.anggotaGrup.findMany({ where: { grupId: g.id }, select: { anggotaId: true } })
+        await this.prisma.grup.delete({ where: { id: g.id } })
+        this.relay.beritahu(a.map((x) => x.anggotaId), { t: 'grupBerubah', grupId: g.id })
+        hasil.grupDihapus = (hasil.grupDihapus ?? 0) + 1
+        this.log.log(`Grup unit dihapus: ${g.nama}`)
+      }
+      ada = ada.filter((x) => !(x.kunci!.startsWith('UNIT:') && !dipakai.has(x.kunci!)))
+    }
     const peta = new Map(ada.map((g) => [g.kunci as string, g]))
 
     for (const kunci of dipakai) {

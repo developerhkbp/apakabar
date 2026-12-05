@@ -29,6 +29,11 @@ export type HasilSinkron = {
 }
 
 const JAM_DEFAULT = 4 // WIB
+/**
+ * Grup unit kerja hanya untuk kantor distrik/resort/huria (superapp menamainya "Kantor …"). Biro, badan, lembaga,
+ * dan unit kantor pusat lain tidak dibuatkan grup: mereka dilayani lewat kanal resmi.
+ */
+const unitBergrup = (nama: string) => /^kantor /i.test(nama) && !/^kantor (pusat|ephorus|sekretar)/i.test(nama)
 const SAMA = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|')
 
 /**
@@ -235,8 +240,9 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
     // anggota; grup pegawainya ditambahkan ke grup yang sudah dihitung dari data pelayannya.
     const tambahan = new Map<string, string[]>()
     for (const p of data.pegawai ?? []) {
-      const kunciGrup = ['PEGAWAI', ...(p.unit ? [p.unit.kunci] : [])]
-      if (p.unit) namaGrup.set(p.unit.kunci, p.unit.nama)
+      const unit = p.unit && unitBergrup(p.unit.nama) ? p.unit : null
+      const kunciGrup = ['PEGAWAI', ...(unit ? [unit.kunci] : [])]
+      if (unit) namaGrup.set(unit.kunci, unit.nama)
       const nomor = p.hp.map((n) => normalisasiNomor(n)).find((n): n is string => !!n) ?? null
       let ada = dariPegawai.get(p.id) ?? null
       if (!ada && nomor) {
@@ -315,7 +321,8 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
     const kosongkan = semua.filter((a) => !biroPutaran.has(a.id) && (a.biro.length || a.pimpinanBiro.length || a.jabatan.length)).map((a) => a.id)
     if (kosongkan.length) await this.prisma.anggota.updateMany({ where: { id: { in: kosongkan } }, data: { biro: [], pimpinanBiro: [], jabatan: [] } })
 
-    const g = await this.otomatis.rekonsiliasi(namaGrup)
+    // grup unit yang tak lagi dipakai dihapus hanya bila data pegawai benar-benar terkirim (pengaman data kosong)
+    const g = await this.otomatis.rekonsiliasi(namaGrup, (data.pegawai?.length ?? 0) > 0)
     h.grupBaru = g.grupBaru
     h.masukGrup = g.masuk
     h.keluarGrup = g.keluar
