@@ -10,6 +10,7 @@ const NAMA_TETAP: Record<string, string> = {
   'TOHONAN:BIBELVROUW': 'Bibelvrouw',
   'TOHONAN:DIAKONES': 'Diakones',
   'TOHONAN:GURU_HURIA': 'Guru Huria',
+  CALON: 'Calon Pelayan',
   'LPP:LPP_I': 'Calon Pelayan — LPP I',
   'LPP:LPP_II': 'Calon Pelayan — LPP II',
   'LPP:LPP_III': 'Calon Pelayan — LPP III',

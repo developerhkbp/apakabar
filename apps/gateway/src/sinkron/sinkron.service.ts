@@ -214,7 +214,8 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
     }
     for (const c of data.calon ?? []) {
       if (c.pelayanId) continue // sudah menjadi pelayan; ikut daftar pelayan
-      await olah(c, 'CALON', c.tahapLpp ? [`LPP:${c.tahapLpp}`] : [])
+      // semua calon pelayan masuk grup "Calon Pelayan"; yang sedang LPP juga masuk grup tahapnya
+      await olah(c, 'CALON', ['CALON', ...(c.tahapLpp ? [`LPP:${c.tahapLpp}`] : [])])
     }
 
     // Pegawai: grup "Pegawai HKBP" + grup unit tempat bekerja. Pegawai yang juga pelayan/calon (nomor sama) tetap satu
