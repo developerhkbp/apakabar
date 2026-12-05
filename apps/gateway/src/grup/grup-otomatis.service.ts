@@ -14,6 +14,7 @@ const NAMA_TETAP: Record<string, string> = {
   'LPP:LPP_II': 'Calon Pelayan — LPP II',
   'LPP:LPP_III': 'Calon Pelayan — LPP III',
   KANTOR_PUSAT: 'Kantor Pusat',
+  PEGAWAI: 'Pegawai HKBP',
 }
 
 export type HasilRekonsiliasi = { grupBaru: number; masuk: number; keluar: number }
@@ -95,8 +96,8 @@ export class GrupOtomatisService implements OnModuleInit {
         })
         peta.set(kunci, baru)
         hasil.grupBaru++
-      } else if (nama && nama !== g.nama && kunci.startsWith('DISTRIK:')) {
-        // nama distrik bisa berubah di superapp; grup mengikuti
+      } else if (nama && nama !== g.nama && (kunci.startsWith('DISTRIK:') || kunci.startsWith('UNIT:'))) {
+        // nama distrik / unit kerja bisa berubah di superapp; grup mengikuti
         await this.prisma.grup.update({ where: { id: g.id }, data: { nama } })
       }
     }

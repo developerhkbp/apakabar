@@ -32,7 +32,8 @@ model Anggota {
   nama             String
   sumberPelayanId  String? // id Pelayan di superapp (referensi saja)
   sumberCalonId    String?       @unique // id CalonPelayan di superapp (untuk calon pelayan yang belum jadi pelayan)
-  jenisSumber      String? // PELAYAN | CALON — diisi sinkronisasi harian dari superapp
+  sumberPegawaiId  String?       @unique // id Pegawai di superapp (pegawai yang bukan pelayan)
+  jenisSumber      String? // PELAYAN | CALON | PEGAWAI — diisi sinkronisasi harian dari superapp
   grupOtomatis     String[]      @default([]) // kunci grup otomatis yang berhak diikuti (dihitung sinkronisasi dari jabatan/tohonan/distrik/LPP)
   fotoSuperapp     String? // alamat foto pelayan di superapp (hanya alamatnya; dipakai bila anggota belum punya foto sendiri)
   status           StatusAnggota @default(DIUNDANG)
