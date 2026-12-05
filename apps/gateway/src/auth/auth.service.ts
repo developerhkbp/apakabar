@@ -71,17 +71,19 @@ export class AuthService {
    * (atau diblokir) langsung ditolak tanpa mengirim WhatsApp, sehingga kuota pengiriman tidak terbuang.
    */
   async mintaOtp(nomorMentah: string, ip?: string) {
-    if (ip && (await this.redis.tambahHitung(`otp-ip:${ip}`, 3600)) > MAKS_OTP_PER_IP_JAM) {
-      throw new HttpException('Terlalu banyak permintaan dari jaringan ini. Coba lagi nanti', HttpStatus.TOO_MANY_REQUESTS)
-    }
     const generik = { pesan: 'Kode verifikasi dikirim lewat WhatsApp.', kodeDev: undefined as string | undefined }
     const nomorHp = normalisasiNomor(nomorMentah)
     if (!nomorHp) throw new BadRequestException('Format nomor HP tidak valid')
 
     if (this.akunUji(nomorHp)) {
       // Akun peninjau: dipastikan ada, aktif, berperan USER. Tanpa pengiriman WhatsApp.
+      // Diperiksa sebelum batas per-IP: peninjau Apple/Google berbagi jaringan keluar yang sama.
       await this.pastikanAkunUji(nomorHp)
       return generik
+    }
+
+    if (ip && (await this.redis.tambahHitung(`otp-ip:${ip}`, 3600)) > MAKS_OTP_PER_IP_JAM) {
+      throw new HttpException('Terlalu banyak permintaan dari jaringan ini. Coba lagi nanti', HttpStatus.TOO_MANY_REQUESTS)
     }
 
     const anggota = await this.prisma.anggota.findUnique({ where: { nomorHp }, select: { id: true, status: true } })
