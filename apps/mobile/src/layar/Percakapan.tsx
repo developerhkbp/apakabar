@@ -13,7 +13,8 @@ import { BilahRekam } from '../suara'
 import { TeksBertautan } from '../tautan'
 import { IsiLampiran,Penampil, pilihDokumen, pilihFotoVideo, ukuranTeks, type Terpilih } from '../lampiran'
 import { keadaanKirim, TandaKirim } from '../tanda'
-import { IkonKamera, TombolKembali } from '../ui'
+import { IkonCentang, IkonKamera, IkonKirim, IkonKlip, IkonMik, IkonPapanKetik, IkonSenyum } from '../ikon'
+import { TombolKembali } from '../ui'
 import { adalahPenandaSenyap, IsiSenyap, ISI_SENYAP_NYALA, WARNA_SENYAP } from '../senyap'
 
 const EMOJI = (
@@ -33,11 +34,15 @@ function Centang({ p, total }: { p: Pesan; total: number }) {
   return <Text style={{ color: biru ? '#34B7F1' : '#667781', fontWeight: '700' }}>{ganda ? '✓✓' : '✓'}</Text>
 }
 
-/** Satu tombol bundar pada bilah alat di atas papan ketik. */
-function TombolAlat({ label, onPress, disabled, children }: { label: string; onPress: () => void; disabled?: boolean; children: ReactNode }) {
+/** Satu tombol bundar berdasar warna pada bilah alat di atas papan ketik; ikonnya putih. */
+function TombolAlat({ label, onPress, disabled, dasar, children }: { label: string; onPress: () => void; disabled?: boolean; dasar: string; children: ReactNode }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
-      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#DCE3EA' : 'transparent', opacity: disabled ? 0.4 : 1 })}>
+      style={({ pressed }) => ({
+        width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: dasar,
+        opacity: disabled ? 0.4 : pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.92 : 1 }],
+        elevation: 2, shadowColor: dasar, shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 },
+      })}>
       {children}
     </Pressable>
   )
@@ -101,6 +106,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   const W = WARNA_SENYAP
   // warna khas kanal resmi (mode senyap tidak berlaku di kanal)
   const K = kanal && !gelap ? { header: '#0F5F55', latar: '#E3F0EC', bilah: '#D5E9E3', garis: '#9CCBBE', teks: '#0F5F55' } : null
+  const dasarAlat = senyap?.aktif ? '#1F7A5C' : K ? K.header : '#1976D2'
   const daftarRef = useRef<FlatList<Baris>>(null)
   const [papan, setPapan] = useState(false)
   useEffect(() => {
@@ -432,31 +438,31 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           <Pressable
             accessibilityLabel={sunting ? 'Simpan perubahan' : 'Kirim'}
             disabled={!!progres || (!teks.trim() && !terpilih.length)}
-            style={[{ width: 48, height: 48, borderRadius: 24, backgroundColor: senyap?.aktif ? '#1F7A5C' : '#1976D2', alignItems: 'center', justifyContent: 'center', elevation: 2 }, progres || (!teks.trim() && !terpilih.length) ? { opacity: 0.45 } : null]}
+            style={[{ width: 48, height: 48, borderRadius: 24, backgroundColor: dasarAlat, alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: dasarAlat, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }, progres || (!teks.trim() && !terpilih.length) ? { opacity: 0.45 } : null]}
             onPress={kirimSemua}
           >
-            {progres ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 20, marginLeft: sunting ? 0 : 2 }}>{sunting ? '✓' : '➤'}</Text>}
+            {progres ? <ActivityIndicator color="#fff" /> : (sunting ? <IkonCentang ukuran={24} /> : <View style={{ marginLeft: -2, marginTop: 2 }}><IkonKirim ukuran={23} dasar={dasarAlat} /></View>)}
           </Pressable>
         </View>
         {/* Bilah alat sejajar tepat di atas papan ketik: emoji, aksara Batak, foto/video, dokumen, pesan suara */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6, height: 44 }}>
-          <TombolAlat label={emoji ? 'Papan ketik' : 'Emoji'} onPress={() => { Keyboard.dismiss(); setEmoji(v => !v) }}>
-            <Text style={{ fontSize: 21, color: '#54656F' }}>{emoji ? '⌨' : '☺'}</Text>
+          <TombolAlat dasar={dasarAlat} label={emoji ? 'Papan ketik' : 'Emoji'} onPress={() => { Keyboard.dismiss(); setEmoji(v => !v) }}>
+            {emoji ? <IkonPapanKetik ukuran={21} /> : <IkonSenyum ukuran={21} />}
           </TombolAlat>
-          {!sunting ? <TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={38} /> : null}
+          {!sunting ? <TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={38} dasar={dasarAlat} /> : null}
           {!sunting && !senyap?.aktif ? (
-            <TombolAlat label="Foto atau video" disabled={!!progres} onPress={() => tambahBerkas(() => pilihFotoVideo(terpilih.length))}>
-              <IkonKamera warna="#54656F" ukuran={20} />
+            <TombolAlat dasar={dasarAlat} label="Foto atau video" disabled={!!progres} onPress={() => tambahBerkas(() => pilihFotoVideo(terpilih.length))}>
+              <IkonKamera ukuran={20} />
             </TombolAlat>
           ) : null}
           {!sunting && !senyap?.aktif ? (
-            <TombolAlat label="Dokumen" disabled={!!progres} onPress={() => tambahBerkas(() => pilihDokumen(terpilih.length))}>
-              <Text style={{ fontSize: 19, color: '#54656F', transform: [{ rotate: '-45deg' }] }}>📎</Text>
+            <TombolAlat dasar={dasarAlat} label="Dokumen" disabled={!!progres} onPress={() => tambahBerkas(() => pilihDokumen(terpilih.length))}>
+              <IkonKlip ukuran={20} />
             </TombolAlat>
           ) : null}
           {!sunting && !senyap?.aktif ? (
-            <TombolAlat label="Rekam pesan suara" disabled={!!progres} onPress={() => { Keyboard.dismiss(); setEmoji(false); setMerekam(true) }}>
-              <Text style={{ fontSize: 19 }}>🎤</Text>
+            <TombolAlat dasar={dasarAlat} label="Rekam pesan suara" disabled={!!progres} onPress={() => { Keyboard.dismiss(); setEmoji(false); setMerekam(true) }}>
+              <IkonMik ukuran={21} />
             </TombolAlat>
           ) : null}
         </View>

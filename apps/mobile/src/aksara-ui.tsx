@@ -6,7 +6,8 @@ import { adaAksara, FONT_BATAK, keBatak, keLatin } from './aksara'
 export const gayaAksara = (t: string): TextStyle | null => (adaAksara(t) ? { fontFamily: FONT_BATAK } : null)
 
 /** Tombol mode aksara Batak di kolom ketik: menyala = huruf Latin yang diketik dikirim sebagai aksara. */
-export function TombolAksara({ aktif, ubah, ukuran = 40 }: { aktif: boolean; ubah: () => void; ukuran?: number }) {
+/** `dasar`: warna lingkaran saat tidak aktif (bilah alat percakapan); saat aktif dibalik jadi putih. */
+export function TombolAksara({ aktif, ubah, ukuran = 40, dasar }: { aktif: boolean; ubah: () => void; ukuran?: number; dasar?: string }) {
   return (
     <Pressable
       onPress={ubah}
@@ -14,9 +15,11 @@ export function TombolAksara({ aktif, ubah, ukuran = 40 }: { aktif: boolean; uba
       accessibilityRole="switch"
       accessibilityState={{ checked: aktif }}
       accessibilityLabel="Tulis dengan aksara Batak"
-      style={{ width: ukuran, height: ukuran, borderRadius: ukuran / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: aktif ? '#0B4F8A' : 'transparent' }}
+      style={dasar
+        ? ({ pressed }) => ({ width: ukuran, height: ukuran, borderRadius: ukuran / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: aktif ? '#fff' : dasar, borderWidth: aktif ? 2 : 0, borderColor: dasar, opacity: pressed ? 0.75 : 1, elevation: aktif ? 0 : 2 })
+        : { width: ukuran, height: ukuran, borderRadius: ukuran / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: aktif ? '#0B4F8A' : 'transparent' }}
     >
-      <Text style={{ fontFamily: FONT_BATAK, fontSize: 20, color: aktif ? '#fff' : '#667781', opacity: aktif ? 1 : 0.75 }}>{'ᯅ'}</Text>
+      <Text style={{ fontFamily: FONT_BATAK, fontSize: 20, color: dasar ? (aktif ? dasar : '#fff') : aktif ? '#fff' : '#667781', opacity: aktif || dasar ? 1 : 0.75 }}>{'ᯅ'}</Text>
     </Pressable>
   )
 }
