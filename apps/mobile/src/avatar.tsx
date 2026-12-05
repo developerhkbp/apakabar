@@ -17,7 +17,8 @@ export function Avatar({ jenis, id, v, nama, ukuran = 48 }: { jenis: 'anggota' |
   const [, segarkan] = useState(0)
   useEffect(() => { setGalat(false); setUrlGalat(false) }, [v, id])
   useEffect(() => (jenis === 'anggota' ? langgananFotoUrl(() => segarkan(n => n + 1)) : undefined), [jenis])
-  const bulat = { width: ukuran, height: ukuran, borderRadius: ukuran / 2 }
+  // grup persegi membulat, orang bulat penuh: langsung terbedakan di daftar mana pun
+  const bulat = { width: ukuran, height: ukuran, borderRadius: jenis === 'grup' ? Math.round(ukuran * 0.3) : ukuran / 2 }
   const urlSuperapp = jenis === 'anggota' ? fotoUrlAnggota(id) : undefined
   if (!(v && !galat) && urlSuperapp && !urlGalat) {
     // belum punya foto sendiri: pakai foto dari superapp, dimuat langsung dari alamatnya (tanpa token)

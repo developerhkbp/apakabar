@@ -75,3 +75,15 @@ export function IkonCentang({ warna = '#fff', ukuran = 22, tebal = 2.6 }: P) {
     </Svg>
   )
 }
+
+/** Dua orang: penanda percakapan grup. */
+export function IkonGrup({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  const g = dasar(warna, tebal)
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Circle cx={9} cy={8} r={3.6} {...g} />
+      <Path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" {...g} />
+      <Path d="M15.5 4.6a3.6 3.6 0 0 1 0 6.8M18 14.4c2.1.8 3.5 2.8 3.5 5.6" {...g} />
+    </Svg>
+  )
+}

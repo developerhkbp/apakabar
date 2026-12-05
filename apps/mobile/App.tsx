@@ -17,6 +17,7 @@ import { harusMusnah, ISI_SENYAP_NYALA, ISI_SENYAP_PADAM, modeSenyap, musnahkan 
 import { biometrikTersedia, verifikasiBiometrik } from './src/biometrik'
 import { saring, unggahSemua, type Terpilih } from './src/lampiran'
 import { TombolKembali } from './src/ui'
+import { IkonGrup } from './src/ikon'
 import { Galeri } from './src/layar/Galeri'
 import { ambilPratinjau, cariTautan } from './src/pratinjau'
 import { Percakapan } from './src/layar/Percakapan'
@@ -229,6 +230,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   /** Pesan saya yang sedang diubah isinya di percakapan `kunci`. */
   const [sunting, setSunting] = useState<{ kunci: string; p: Pesan } | null>(null)
   const [cari, setCari] = useState('')
+  const [pilahan, setPilahan] = useState<'semua' | 'pribadi' | 'grup'>('semua')
   /** Kolom cari di beranda terlipat; baru muncul setelah ikon cari diketuk. */
   const [cariBuka, setCariBuka] = useState(false)
   const tutupCari = () => { setCari(''); setCariBuka(false) }
@@ -1173,15 +1175,16 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const terakhirWaktu = (kunci: string) => (pesan[kunci] ?? []).slice(-1)[0]?.waktu ?? 0
   type Baris = { t: 'seksi'; label: string } | { t: 'grup'; g: RingkasGrup } | { t: 'orang'; a: Anggota }
   type Berjalan = { w: number; nama: string; b: Baris }
-  const berjalan: Berjalan[] = [
+  const berjalanSemua: Berjalan[] = [
     ...grup.filter(g => !g.kanal).map(g => ({ w: terakhirWaktu(kunciGrup(g.id)), nama: g.nama, b: { t: 'grup', g } as Baris })),
     ...anggota.filter(a => (pesan[a.id] ?? []).length > 0).map(a => ({ w: terakhirWaktu(a.id), nama: a.nama, b: { t: 'orang', a } as Baris })),
   ]
     .filter(x => !q || x.nama.toLowerCase().includes(q))
     .sort((x, y) => y.w - x.w || x.nama.localeCompare(y.nama))
+  const berjalan = pilahan === 'semua' ? berjalanSemua : berjalanSemua.filter(x => x.b.t === (pilahan === 'grup' ? 'grup' : 'orang'))
   const sudahBerjalan = new Set(berjalan.filter(x => x.b.t === 'orang').map(x => (x.b as { a: Anggota }).a.id))
   const BATAS_CARI = 30
-  const lainnya = q ? anggota.filter(a => !(pesan[a.id] ?? []).length && a.nama.toLowerCase().includes(q) && !sudahBerjalan.has(a.id)) : []
+  const lainnya = q && pilahan !== 'grup' ? anggota.filter(a => !(pesan[a.id] ?? []).length && a.nama.toLowerCase().includes(q) && !sudahBerjalan.has(a.id)) : []
   const data: Baris[] = [
     ...berjalan.map(x => x.b),
     ...(lainnya.length ? [{ t: 'seksi', label: 'ANGGOTA LAIN' } as Baris, ...lainnya.slice(0, BATAS_CARI).map(a => ({ t: 'orang', a }) as Baris)] : []),
@@ -1193,7 +1196,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     'Pesan hanya dihapus dari perangkat ini. Pesan baru tetap akan masuk.',
     [{ text: 'Batal', style: 'cancel' }, { text: 'Hapus', style: 'destructive', onPress: () => { setPesan(x => ({ ...x, [kunci]: [] })); setBelumBaca(b => ({ ...b, [kunci]: 0 })) } }],
   )
-  const barisObrolan = (judul: string, kunci: string, grupIni: boolean, buka: () => void, avatar: ReactNode, lawanId?: string) => {
+  const barisObrolan = (judul: string, kunci: string, grupIni: boolean, buka: () => void, avatar: ReactNode, lawanId?: string, jumlah?: number) => {
     const terakhir = (pesan[kunci] ?? []).slice(-1)[0]
     const n = belumBaca[kunci] ?? 0
     const diblokir = !!lawanId && (kontak.diblokir.includes(lawanId) || izin[lawanId] === 'DIBLOKIR_SAYA')
@@ -1230,10 +1233,23 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           onPress={() => { setBelumBaca(b => ({ ...b, [kunci]: 0 })); buka() }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 12 }}>
-            {avatar}
+            <View>
+              {avatar}
+              {grupIni ? (
+                <View style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: '#1976D2', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                  <IkonGrup ukuran={12} tebal={2.4} />
+                </View>
+              ) : null}
+            </View>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={[s.nama, { flex: 1, fontWeight: n > 0 ? '800' : '700' }]} numberOfLines={1}>{judul}</Text>
+                <Text style={[s.nama, { flexShrink: 1, fontWeight: n > 0 ? '800' : '700' }]} numberOfLines={1}>{judul}</Text>
+                {grupIni ? (
+                  <View style={{ backgroundColor: '#E3EEF9', borderRadius: 7, paddingHorizontal: 6, paddingVertical: 1 }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#0B4F8A', letterSpacing: 0.4 }}>GRUP{jumlah ? ` · ${jumlah}` : ''}</Text>
+                  </View>
+                ) : null}
+                <View style={{ flex: 1 }} />
                 {diblokir ? <Text style={{ fontSize: 11, color: '#F57C00', fontWeight: '700' }}>DIBLOKIR</Text> : null}
                 {terakhir ? <Text style={{ fontSize: 12, color: n > 0 ? '#1976D2' : '#8696A0', fontWeight: n > 0 ? '700' : '400' }}>{waktuDaftar(terakhir.waktu)}</Text> : null}
               </View>
@@ -1253,7 +1269,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
 
   const belumBacaKanal = (kanalId?: string) => grup.filter(g => g.kanal && (!kanalId || g.kanal.id === kanalId)).reduce((n, g) => n + (belumBaca[kunciGrup(g.id)] ?? 0), 0)
   const pilihTab = (t: Tab) => { if (cariBuka) tutupCari(); setMenu(false); setTab(t) }
-  const totalBelumBaca = berjalan.reduce((n, x) => n + (belumBaca[x.b.t === 'grup' ? kunciGrup(x.b.g.id) : x.b.t === 'orang' ? x.b.a.id : ''] ?? 0), 0)
+  const belumBacaBaris = (x: Berjalan) => belumBaca[x.b.t === 'grup' ? kunciGrup(x.b.g.id) : x.b.t === 'orang' ? x.b.a.id : ''] ?? 0
+  const totalBelumBaca = berjalanSemua.reduce((n, x) => n + (belumBaca[x.b.t === 'grup' ? kunciGrup(x.b.g.id) : x.b.t === 'orang' ? x.b.a.id : ''] ?? 0), 0)
 
   return (
     <View style={[s.root, { backgroundColor: TEMA[tema].latar }]}>
@@ -1364,9 +1381,26 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
                 {totalBelumBaca ? <Text style={{ fontSize: 12.5, color: '#1976D2', fontWeight: '700' }}>{totalBelumBaca} belum dibaca</Text> : null}
               </View>
             ) : null}
+            {berjalanSemua.length ? (
+              // Saring: obrolan pribadi dan grup dipisah agar tidak tertukar
+              <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, marginBottom: 6 }}>
+                {([['semua', 'Semua'], ['pribadi', 'Pribadi'], ['grup', 'Grup']] as const).map(([k, label]) => {
+                  const aktif = pilahan === k
+                  const n = k === 'semua' ? 0 : berjalanSemua.filter(x => x.b.t === (k === 'grup' ? 'grup' : 'orang')).reduce((t, x) => t + belumBacaBaris(x), 0)
+                  return (
+                    <Pressable key={k} onPress={() => setPilahan(k)} accessibilityRole="tab" accessibilityState={{ selected: aktif }}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 32, borderRadius: 16, backgroundColor: aktif ? '#1976D2' : '#fff', borderWidth: 1, borderColor: aktif ? '#1976D2' : '#DCE3EA' }}>
+                      {k === 'grup' ? <IkonGrup ukuran={14} warna={aktif ? '#fff' : '#0B4F8A'} /> : null}
+                      <Text style={{ fontSize: 13.5, fontWeight: '700', color: aktif ? '#fff' : '#0B4F8A' }}>{label}</Text>
+                      {n ? <View style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: aktif ? '#fff' : '#1976D2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 11, fontWeight: '800', color: aktif ? '#1976D2' : '#fff' }}>{n}</Text></View> : null}
+                    </Pressable>
+                  )
+                })}
+              </View>
+            ) : null}
           </>
         )}
-        ListEmptyComponent={q ? <Text style={s.kosong}>Tidak ada yang cocok dengan “{cari.trim()}”.</Text> : (
+        ListEmptyComponent={q ? <Text style={s.kosong}>Tidak ada yang cocok dengan “{cari.trim()}”.</Text> : berjalanSemua.length ? <Text style={s.kosong}>{pilahan === 'grup' ? 'Belum ada obrolan grup.' : 'Belum ada obrolan pribadi.'}</Text> : (
           <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: '#fff', borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#EBEFF3' }}>
             <Text style={{ fontSize: 16, fontWeight: '800', color: '#111B21' }}>Belum ada obrolan</Text>
             <Text style={{ fontSize: 13.5, color: '#667781', textAlign: 'center', lineHeight: 19 }}>Ketuk tombol Pesan baru di tengah bawah untuk mulai mengobrol.</Text>
@@ -1376,7 +1410,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         windowSize={7}
         renderItem={({ item }) => {
           if (item.t === 'seksi') return <Text style={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6, fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 }}>{item.label}</Text>
-          if (item.t === 'grup') return barisObrolan(item.g.nama, kunciGrup(item.g.id), true, () => setLayar({ j: 'grup', grup: item.g }), item.g.kanal ? (item.g.kanal.sayaPemohon ? <LambangKanal nama={item.g.kanal.nama} ukuran={48} /> : <Avatar jenis="anggota" id={item.g.kanal.pemohon.id} v={item.g.kanal.pemohon.fotoV} nama={item.g.kanal.pemohon.nama} />) : <Avatar jenis="grup" id={item.g.id} v={item.g.fotoV} nama={item.g.nama} />)
+          if (item.t === 'grup') return barisObrolan(item.g.nama, kunciGrup(item.g.id), true, () => setLayar({ j: 'grup', grup: item.g }), item.g.kanal ? (item.g.kanal.sayaPemohon ? <LambangKanal nama={item.g.kanal.nama} ukuran={48} /> : <Avatar jenis="anggota" id={item.g.kanal.pemohon.id} v={item.g.kanal.pemohon.fotoV} nama={item.g.kanal.pemohon.nama} />) : <Avatar jenis="grup" id={item.g.id} v={item.g.fotoV} nama={item.g.nama} />, undefined, item.g.jumlah)
           return barisObrolan(item.a.nama, item.a.id, false, () => setLayar({ j: 'orang', anggota: item.a }), <Avatar jenis="anggota" id={item.a.id} v={item.a.fotoV} nama={item.a.nama} />, item.a.id)
         }}
       />
