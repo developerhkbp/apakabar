@@ -37,11 +37,12 @@ function Centang({ p, total }: { p: Pesan; total: number }) {
 }
 
 /** Satu tombol bundar berdasar warna pada bilah alat di atas papan ketik; ikonnya putih. */
-function TombolAlat({ label, onPress, disabled, dasar, children }: { label: string; onPress: () => void; disabled?: boolean; dasar: string; children: ReactNode }) {
+function TombolAlat({ label, onPress, disabled, dasar, cincin, children }: { label: string; onPress: () => void; disabled?: boolean; dasar: string; /** tepi penanda tombol yang sedang menyala */ cincin?: string; children: ReactNode }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
       style={({ pressed }) => ({
         width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: dasar,
+        borderWidth: cincin ? 2 : 0, borderColor: cincin,
         opacity: disabled ? 0.4 : pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.92 : 1 }],
         elevation: 2, shadowColor: dasar, shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 },
       })}>
@@ -215,12 +216,6 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
               : subjudul ? <Text style={s.subjudul} numberOfLines={1}>{subjudul}</Text> : null}
           </View>
         </Pressable>
-        {senyap?.ubah ? (
-          <Pressable onPress={senyap.ubah} hitSlop={8} accessibilityRole="button" accessibilityLabel={senyap.aktif ? 'Matikan mode senyap' : 'Nyalakan mode senyap'}
-            style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: senyap.aktif ? 'rgba(124,224,181,0.22)' : pressed ? 'rgba(255,255,255,0.18)' : 'transparent' })}>
-            <IkonSenyap warna={senyap.aktif ? W.aksen : '#fff'} ukuran={22} />
-          </Pressable>
-        ) : null}
       </View>
       {/* Deretan kabar disembunyikan saat papan ketik terbuka, dan selama mode senyap (fokus pada percakapan). */}
       {papan || gelap ? null : bilahAtas}
@@ -477,7 +472,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
             {progres ? <ActivityIndicator color="#fff" /> : modeMik ? <IkonMik ukuran={23} /> : (sunting ? <IkonCentang ukuran={24} /> : <View style={{ marginLeft: -2, marginTop: 2 }}><IkonKirim ukuran={23} dasar={dasarAlat} /></View>)}
           </Pressable>
         </View>
-        {/* Bilah alat sejajar tepat di atas papan ketik: emoji, aksara Batak, foto/video, dokumen, pesan suara */}
+        {/* Bilah alat sejajar tepat di atas papan ketik: emoji, aksara Batak, foto/video, dokumen, mode senyap */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingLeft: 6, paddingRight: 62, height: 44 }}>
           <TombolAlat dasar={dasarAlat} label={emoji ? 'Papan ketik' : 'Emoji'} onPress={() => { Keyboard.dismiss(); setEmoji(v => !v) }}>
             {emoji ? <IkonPapanKetik ukuran={21} /> : <IkonSenyum ukuran={21} />}
@@ -496,6 +491,11 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           {!sunting && !senyap?.aktif ? (
             <TombolAlat dasar={dasarAlat} label="Dokumen" disabled={!!progres} onPress={() => tambahBerkas(() => pilihDokumen(terpilih.length))}>
               <IkonKlip ukuran={20} />
+            </TombolAlat>
+          ) : null}
+          {!sunting && senyap?.ubah ? (
+            <TombolAlat dasar={dasarAlat} cincin={senyap.aktif ? W.aksen : undefined} label={senyap.aktif ? 'Matikan mode senyap' : 'Nyalakan mode senyap'} disabled={!!progres} onPress={senyap.ubah}>
+              <IkonSenyap warna={senyap.aktif ? W.aksen : '#fff'} ukuran={20} />
             </TombolAlat>
           ) : null}
         </View>
