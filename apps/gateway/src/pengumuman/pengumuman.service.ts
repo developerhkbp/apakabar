@@ -6,8 +6,13 @@ import { KanalService } from '../kanal/kanal.service'
 import { PushService } from '../push/push.service'
 import { PesanGateway } from '../pesan/pesan.gateway'
 
-/** Sasaran pengumuman: semua anggota, dan/atau grup otomatis (kunci), dan/atau orang tertentu. */
-export type Sasaran = { semua?: boolean; kunci?: string[]; orang?: string[] }
+/**
+ * Sasaran pengumuman (digabung/union): semua anggota, grup otomatis (kunci, mis. PELAYAN, DISTRIK:x, TOHONAN:x, LPP:x),
+ * jabatan (kunci berawalan "JABATAN:", mis. JABATAN:Praeses), dan orang tertentu.
+ * `batas` (opsional) mempersempit hasilnya ke grup tertentu, mis. hanya Pendeta Resort di Distrik X.
+ */
+export type Sasaran = { semua?: boolean; kunci?: string[]; orang?: string[]; batas?: string[] }
+const AWALAN_JABATAN = 'JABATAN:'
 /** Lampiran berkas memakai format lampiran pesan aplikasi (berkas terenkripsi di /berkas, kuncinya disimpan di sini). */
 export type Lampiran =
   | { jenis: 'berkas'; id: string; k: string; iv: string; n: string; m: string; u: number; th?: string }
@@ -40,7 +45,8 @@ export class PengumumanService {
   private bersihkanSasaran(s: Sasaran): Sasaran {
     const kunci = [...new Set((s.kunci ?? []).filter((x) => typeof x === 'string' && x.length <= 120))].slice(0, 500)
     const orang = [...new Set((s.orang ?? []).filter((x) => typeof x === 'string' && x.length <= 60))].slice(0, 5000)
-    return { semua: !!s.semua, kunci, orang }
+    const batas = [...new Set((s.batas ?? []).filter((x) => typeof x === 'string' && x.length <= 120))].slice(0, 200)
+    return { semua: !!s.semua, kunci, orang, batas }
   }
 
   private bersihkanLampiran(l: Lampiran[]): Lampiran[] {
@@ -63,11 +69,29 @@ export class PengumumanService {
     })
   }
 
+  private pisah(kunci: string[] = []) {
+    return {
+      grup: kunci.filter((k) => !k.startsWith(AWALAN_JABATAN)),
+      jabatan: kunci.filter((k) => k.startsWith(AWALAN_JABATAN)).map((k) => k.slice(AWALAN_JABATAN.length)),
+    }
+  }
+
+  /** Syarat Prisma untuk satu butir sasaran (grup otomatis atau jabatan). */
+  private syaratButir(k: string): Prisma.AnggotaWhereInput {
+    return k.startsWith(AWALAN_JABATAN) ? { jabatan: { has: k.slice(AWALAN_JABATAN.length) } } : { grupOtomatis: { has: k } }
+  }
+
   /** Syarat Prisma untuk anggota yang termasuk sasaran. */
   private syaratPenerima(s: Sasaran): Prisma.AnggotaWhereInput | null {
-    if (s.semua) return { status: 'AKTIF' }
+    const batas: Prisma.AnggotaWhereInput[] = s.batas?.length ? [{ OR: s.batas.map((k) => this.syaratButir(k)) }] : []
+    const { grup, jabatan } = this.pisah(s.kunci)
+    const kelompok: Prisma.AnggotaWhereInput[] = s.semua ? [{}] : [
+      ...(grup.length ? [{ grupOtomatis: { hasSome: grup } }] : []),
+      ...(jabatan.length ? [{ jabatan: { hasSome: jabatan } }] : []),
+    ]
     const atau: Prisma.AnggotaWhereInput[] = []
-    if (s.kunci?.length) atau.push({ grupOtomatis: { hasSome: s.kunci } })
+    // batas hanya mempersempit kelompok; orang yang dipilih satu per satu selalu ikut
+    if (kelompok.length) atau.push({ AND: [{ OR: kelompok }, ...batas] })
     if (s.orang?.length) atau.push({ id: { in: s.orang } })
     return atau.length ? { status: 'AKTIF', OR: atau } : null
   }
@@ -77,20 +101,64 @@ export class PengumumanService {
     return { jumlah: w ? await this.prisma.anggota.count({ where: w }) : 0 }
   }
 
-  /** Pilihan sasaran: seluruh grup otomatis yang ada (pelayan, distrik, tohonan, LPP, calon, pegawai, unit, ...). */
-  async pilihanSasaran() {
-    const g = await this.prisma.grup.findMany({
-      where: { kunci: { not: null } },
-      select: { kunci: true, nama: true, _count: { select: { anggota: true } } },
-      orderBy: { nama: 'asc' },
-    })
-    return g.map((x) => ({ kunci: x.kunci!, nama: x.nama, jumlah: x._count.anggota, jenis: x.kunci!.split(':')[0] }))
+  /**
+   * Pratinjau penerima sebelum dirilis: jumlah total, rincian per butir sasaran, orang yang dipilih satu per satu,
+   * dan daftar nama penerima (maks. 1000) untuk diperiksa.
+   */
+  async pratinjauPenerima(s0: Sasaran) {
+    const s = this.bersihkanSasaran(s0 ?? {})
+    const w = this.syaratPenerima(s)
+    if (!w) return { jumlah: 0, rincian: [], batas: [], orang: [], penerima: [], terpotong: false }
+    const label = await this.labelKunci([...(s.kunci ?? []), ...(s.batas ?? [])])
+    const batasW: Prisma.AnggotaWhereInput[] = s.batas?.length ? [{ OR: s.batas.map((k) => this.syaratButir(k)) }] : []
+    const rincian = s.semua
+      ? [{ label: 'Semua anggota', jumlah: await this.prisma.anggota.count({ where: { status: 'AKTIF', AND: batasW } }) }]
+      : await Promise.all((s.kunci ?? []).map(async (k) => ({
+        label: label.get(k) ?? k, jumlah: await this.prisma.anggota.count({ where: { status: 'AKTIF', AND: [this.syaratButir(k), ...batasW] } }),
+      })))
+    const [jumlah, orang, penerima] = await Promise.all([
+      this.prisma.anggota.count({ where: w }),
+      s.orang?.length ? this.prisma.anggota.findMany({ where: { id: { in: s.orang } }, select: { id: true, nama: true, status: true }, orderBy: { nama: 'asc' } }) : [],
+      this.prisma.anggota.findMany({ where: w, select: { id: true, nama: true }, orderBy: { nama: 'asc' }, take: 1000 }),
+    ])
+    return {
+      jumlah,
+      rincian,
+      batas: (s.batas ?? []).map((k) => label.get(k) ?? k),
+      orang: orang.map((o) => ({ id: o.id, nama: o.nama, aktif: o.status === 'AKTIF' })),
+      penerima,
+      terpotong: jumlah > penerima.length,
+    }
   }
 
-  private termasuk(s: Sasaran, saya: { id: string; grupOtomatis: string[] }) {
-    if (s.semua) return true
+  private async labelKunci(kunci: string[]) {
+    const g = await this.prisma.grup.findMany({ where: { kunci: { in: kunci.filter((k) => !k.startsWith(AWALAN_JABATAN)) } }, select: { kunci: true, nama: true } })
+    const m = new Map(g.map((x) => [x.kunci!, x.nama]))
+    for (const k of kunci) if (k.startsWith(AWALAN_JABATAN)) m.set(k, k.slice(AWALAN_JABATAN.length))
+    return m
+  }
+
+  /** Pilihan sasaran: seluruh grup otomatis (pelayan, distrik, tohonan, LPP, calon, pegawai, unit, ...) dan seluruh jabatan. */
+  async pilihanSasaran() {
+    const [g, j] = await Promise.all([
+      this.prisma.grup.findMany({
+        where: { kunci: { not: null } },
+        select: { kunci: true, nama: true, _count: { select: { anggota: true } } },
+        orderBy: { nama: 'asc' },
+      }),
+      this.prisma.$queryRaw<{ j: string; n: bigint }[]>`SELECT unnest("jabatan") AS j, count(*) AS n FROM "Anggota" WHERE status = 'AKTIF' GROUP BY 1 ORDER BY 2 DESC, 1`,
+    ])
+    return [
+      ...g.map((x) => ({ kunci: x.kunci!, nama: x.nama, jumlah: x._count.anggota, jenis: x.kunci!.split(':')[0] })),
+      ...j.filter((x) => x.j).map((x) => ({ kunci: AWALAN_JABATAN + x.j, nama: x.j, jumlah: Number(x.n), jenis: 'JABATAN' })),
+    ]
+  }
+
+  private termasuk(s: Sasaran, saya: { id: string; grupOtomatis: string[]; jabatan: string[] }) {
+    const cocok = (k: string) => (k.startsWith(AWALAN_JABATAN) ? saya.jabatan.includes(k.slice(AWALAN_JABATAN.length)) : saya.grupOtomatis.includes(k))
     if (s.orang?.includes(saya.id)) return true
-    return (s.kunci ?? []).some((k) => saya.grupOtomatis.includes(k))
+    if (s.batas?.length && !s.batas.some(cocok)) return false
+    return !!s.semua || (s.kunci ?? []).some(cocok)
   }
 
   private bentuk(x: Prisma.PengumumanGetPayload<{ select: typeof PILIH }>, nama: Map<string, string>, tambahan: Record<string, unknown> = {}) {
@@ -110,7 +178,7 @@ export class PengumumanService {
 
   /** Beranda pengumuman: yang sudah dirilis dan ditujukan kepada saya. */
   async beranda(p: Pengguna, sebelum?: string) {
-    const saya = await this.prisma.anggota.findUnique({ where: { id: p.id }, select: { id: true, grupOtomatis: true } })
+    const saya = await this.prisma.anggota.findUnique({ where: { id: p.id }, select: { id: true, grupOtomatis: true, jabatan: true } })
     if (!saya) return []
     const hasil: Prisma.PengumumanGetPayload<{ select: typeof PILIH }>[] = []
     let batas = sebelum ? new Date(sebelum) : undefined
@@ -164,7 +232,7 @@ export class PengumumanService {
     const peran = await this.kanal.peranDi(x.kanalId, p)
     let boleh = x.pembuatId === p.id || peran.pimpinan
     if (!boleh && x.status === 'RILIS') {
-      const saya = await this.prisma.anggota.findUnique({ where: { id: p.id }, select: { id: true, grupOtomatis: true } })
+      const saya = await this.prisma.anggota.findUnique({ where: { id: p.id }, select: { id: true, grupOtomatis: true, jabatan: true } })
       boleh = !!saya && this.termasuk(x.sasaran as Sasaran, saya)
     }
     if (!boleh) throw new ForbiddenException('Pengumuman ini tidak ditujukan kepada Anda')

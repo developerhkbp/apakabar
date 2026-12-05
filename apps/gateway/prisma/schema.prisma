@@ -36,6 +36,7 @@ model Anggota {
   jenisSumber      String? // PELAYAN | CALON | PEGAWAI — diisi sinkronisasi harian dari superapp
   biro             String[]      @default([]) // kode biro kantor pusat tempat bertugas (dari superapp), mis. "04.02"
   pimpinanBiro     String[]      @default([]) // kode biro yang dipimpin (Kepala Biro / Ketua / Bendahara Umum)
+  jabatan          String[]      @default([]) // jabatan aktif dari superapp (mis. Pendeta Resort, Praeses), untuk sasaran pengumuman
   grupOtomatis     String[]      @default([]) // kunci grup otomatis yang berhak diikuti (dihitung sinkronisasi dari jabatan/tohonan/distrik/LPP)
   fotoSuperapp     String? // alamat foto pelayan di superapp (hanya alamatnya; dipakai bila anggota belum punya foto sendiri)
   status           StatusAnggota @default(DIUNDANG)

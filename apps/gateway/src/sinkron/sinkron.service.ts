@@ -5,7 +5,7 @@ import { GrupOtomatisService } from '../grup/grup-otomatis.service'
 import { KanalService } from '../kanal/kanal.service'
 import { normalisasiNomor } from '../common/nomor'
 
-type SumberPelayan = { id: string; nama: string; hp: string[]; tohonan: string; fotoUrl: string | null; distrik: { id: string; nama: string }[]; kantorPusat: boolean; biro?: string[]; pimpinanBiro?: string[] }
+type SumberPelayan = { id: string; nama: string; hp: string[]; tohonan: string; fotoUrl: string | null; distrik: { id: string; nama: string }[]; kantorPusat: boolean; biro?: string[]; pimpinanBiro?: string[]; jabatan?: string[] }
 type SumberCalon = { id: string; nama: string; hp: string[]; fotoUrl: string | null; pelayanId: string | null; tahapLpp: string | null }
 type SumberPegawai = { id: string; nama: string; hp: string[]; fotoUrl: string | null; unit: { kunci: string; nama: string } | null; biro?: string[]; pimpinanBiro?: string[] }
 type Muatan = { pelayan: SumberPelayan[]; calon: SumberCalon[]; pegawai?: SumberPegawai[] }
@@ -136,7 +136,7 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
     h.pegawai = data.pegawai?.length ?? 0
 
     const semua = await this.prisma.anggota.findMany({
-      select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true },
+      select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true },
     })
     type Baris = (typeof semua)[number]
     const dariPelayan = new Map<string, Baris>()
@@ -154,15 +154,16 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
     /** Kunci grup yang dihitung putaran ini per anggota (dipakai untuk menggabungkan grup pegawai). */
     const kunciPutaran = new Map<string, string[]>()
     /** Biro tempat bertugas & biro yang dipimpin per anggota (gabungan data pelayan dan pegawai). */
-    const biroPutaran = new Map<string, { biro: Set<string>; pimpinan: Set<string> }>()
-    const catatBiro = (id: string, s: { biro?: string[]; pimpinanBiro?: string[] }) => {
-      const b = biroPutaran.get(id) ?? { biro: new Set<string>(), pimpinan: new Set<string>() }
+    const biroPutaran = new Map<string, { biro: Set<string>; pimpinan: Set<string>; jabatan: Set<string> }>()
+    const catatBiro = (id: string, s: { biro?: string[]; pimpinanBiro?: string[]; jabatan?: string[] }) => {
+      const b = biroPutaran.get(id) ?? { biro: new Set<string>(), pimpinan: new Set<string>(), jabatan: new Set<string>() }
       for (const x of s.biro ?? []) b.biro.add(x)
       for (const x of s.pimpinanBiro ?? []) b.pimpinan.add(x)
+      for (const x of s.jabatan ?? []) b.jabatan.add(x)
       biroPutaran.set(id, b)
     }
 
-    const olah = async (s: { id: string; nama: string; hp: string[]; fotoUrl: string | null; biro?: string[]; pimpinanBiro?: string[] }, jenis: 'PELAYAN' | 'CALON', kunciGrup: string[]) => {
+    const olah = async (s: { id: string; nama: string; hp: string[]; fotoUrl: string | null; biro?: string[]; pimpinanBiro?: string[]; jabatan?: string[] }, jenis: 'PELAYAN' | 'CALON', kunciGrup: string[]) => {
       const nomor = s.hp.map((n) => normalisasiNomor(n)).find((n): n is string => !!n) ?? null
       let ada = (jenis === 'PELAYAN' ? dariPelayan.get(s.id) : dariCalon.get(s.id)) ?? null
       if (!ada && nomor) {
@@ -191,7 +192,7 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
             nomorHp: nomor, nama: s.nama || nomor, status: 'DIUNDANG', jenisSumber: jenis, grupOtomatis: kunciGrup, fotoSuperapp: s.fotoUrl,
             ...(jenis === 'PELAYAN' ? { sumberPelayanId: s.id } : { sumberCalonId: s.id }),
           },
-          select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true },
+          select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true },
         })
         dariNomor.set(nomor, baru)
         diproses.add(baru.id)
@@ -260,7 +261,7 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
         if (!nomor) { h.tanpaNomor++; continue }
         const baru = await this.prisma.anggota.create({
           data: { nomorHp: nomor, nama: p.nama || nomor, status: 'DIUNDANG', jenisSumber: 'PEGAWAI', sumberPegawaiId: p.id, grupOtomatis: kunciGrup, fotoSuperapp: p.fotoUrl },
-          select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true },
+          select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true },
         })
         dariNomor.set(nomor, baru)
         diproses.add(baru.id)
@@ -305,13 +306,14 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
     for (const [id, b] of biroPutaran) {
       const biro = [...b.biro]
       const pimpinanBiro = [...b.pimpinan]
+      const jabatan = [...b.jabatan]
       const a = lama.get(id)
-      if (a && SAMA(a.biro, biro) && SAMA(a.pimpinanBiro, pimpinanBiro)) continue
-      if (!a && !biro.length && !pimpinanBiro.length) continue
-      await this.prisma.anggota.update({ where: { id }, data: { biro, pimpinanBiro } })
+      if (a && SAMA(a.biro, biro) && SAMA(a.pimpinanBiro, pimpinanBiro) && SAMA(a.jabatan, jabatan)) continue
+      if (!a && !biro.length && !pimpinanBiro.length && !jabatan.length) continue
+      await this.prisma.anggota.update({ where: { id }, data: { biro, pimpinanBiro, jabatan } })
     }
-    const kosongkan = semua.filter((a) => !biroPutaran.has(a.id) && (a.biro.length || a.pimpinanBiro.length)).map((a) => a.id)
-    if (kosongkan.length) await this.prisma.anggota.updateMany({ where: { id: { in: kosongkan } }, data: { biro: [], pimpinanBiro: [] } })
+    const kosongkan = semua.filter((a) => !biroPutaran.has(a.id) && (a.biro.length || a.pimpinanBiro.length || a.jabatan.length)).map((a) => a.id)
+    if (kosongkan.length) await this.prisma.anggota.updateMany({ where: { id: { in: kosongkan } }, data: { biro: [], pimpinanBiro: [], jabatan: [] } })
 
     const g = await this.otomatis.rekonsiliasi(namaGrup)
     h.grupBaru = g.grupBaru

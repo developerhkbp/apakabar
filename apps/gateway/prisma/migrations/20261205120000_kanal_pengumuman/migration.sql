@@ -1,6 +1,7 @@
 -- Kanal resmi biro, percakapan kanal (grup terenkripsi per pemohon), dan pengumuman.
 ALTER TABLE "Anggota" ADD COLUMN "biro" TEXT[] DEFAULT ARRAY[]::TEXT[];
 ALTER TABLE "Anggota" ADD COLUMN "pimpinanBiro" TEXT[] DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE "Anggota" ADD COLUMN "jabatan" TEXT[] DEFAULT ARRAY[]::TEXT[];
 
 CREATE TABLE "Kanal" (
     "id" TEXT NOT NULL,

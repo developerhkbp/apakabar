@@ -52,6 +52,12 @@ export class PengumumanController {
     return this.svc.hitungPenerima(d.sasaran)
   }
 
+  @Post('pratinjau-penerima')
+  @HttpCode(200)
+  pratinjau(@Body() d: SasaranDto) {
+    return this.svc.pratinjauPenerima(d.sasaran)
+  }
+
   @Get(':id')
   detail(@PenggunaIni() p: Pengguna, @Param('id') id: string) {
     return this.svc.detail(id, p)
