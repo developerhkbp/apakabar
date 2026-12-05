@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
 import { Pengguna } from '../auth/jwt-auth.guard'
 import { KontakService } from '../kontak/kontak.service'
@@ -14,13 +15,13 @@ const MAKS_STATUS_TEMAN = 300
 const JEDA_BUANG_MS = 3600_000
 
 const pilihStatus = {
-  id: true, anggotaId: true, teks: true, suasana: true, dibuatPada: true, kedaluwarsa: true,
+  id: true, anggotaId: true, teks: true, suasana: true, gaya: true, dibuatPada: true, kedaluwarsa: true,
   anggota: { select: { nama: true } },
   _count: { select: { komentar: true } },
 } as const
 
 type BarisStatus = {
-  id: string; anggotaId: string; teks: string; suasana: string | null; dibuatPada: Date; kedaluwarsa: Date
+  id: string; anggotaId: string; teks: string; suasana: string | null; gaya: Prisma.JsonValue | null; dibuatPada: Date; kedaluwarsa: Date
   anggota: { nama: string }; _count: { komentar: number }
 }
 
@@ -82,6 +83,7 @@ export class StatusService implements OnModuleInit, OnModuleDestroy {
       nama: s.anggota.nama,
       teks: s.teks,
       suasana: s.suasana,
+      gaya: s.gaya ?? null,
       dibuatPada: s.dibuatPada.toISOString(),
       kedaluwarsa: s.kedaluwarsa.toISOString(),
       // Komentar hanya terlihat pemilik status; orang lain tidak diberi jumlahnya.
@@ -107,11 +109,26 @@ export class StatusService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Menambah satu status baru (boleh beberapa sekaligus, maksimal MAKS_STATUS_AKTIF yang masih tayang). */
-  async simpan(p: Pengguna, teks: string, suasana?: string) {
+  /** Gaya status yang diizinkan; nilai lain dibuang. */
+  private bersihkanGaya(g?: Record<string, unknown>): Prisma.InputJsonValue | undefined {
+    if (!g || typeof g !== 'object') return undefined
+    const hasil: Record<string, unknown> = {}
+    if (typeof g.latar === 'string' && /^#[0-9a-fA-F]{6}$/.test(g.latar)) hasil.latar = g.latar
+    if (typeof g.huruf === 'string' && ['biasa', 'serif', 'tebal', 'miring', 'mono'].includes(g.huruf)) hasil.huruf = g.huruf
+    const t = g.tautan as Record<string, unknown> | undefined
+    if (t && typeof t === 'object' && typeof t.url === 'string' && /^https?:\/\/\S+$/i.test(t.url) && t.url.length <= 2000) {
+      const teks = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined)
+      const gambar = typeof t.gambar === 'string' && t.gambar.startsWith('data:image/') && t.gambar.length <= 80_000 ? t.gambar : undefined
+      hasil.tautan = { url: t.url, judul: teks(t.judul, 200) ?? t.url, deskripsi: teks(t.deskripsi, 300), situs: teks(t.situs, 100), gambar }
+    }
+    return Object.keys(hasil).length ? (hasil as Prisma.InputJsonValue) : undefined
+  }
+
+  async simpan(p: Pengguna, teks: string, suasana?: string, gaya?: Record<string, unknown>) {
     const aktif = await this.prisma.statusHarian.count({ where: { anggotaId: p.id, kedaluwarsa: { gt: new Date() } } })
     if (aktif >= MAKS_STATUS_AKTIF) throw new ForbiddenException(`Maksimal ${MAKS_STATUS_AKTIF} status aktif. Hapus salah satu dulu.`)
     const s = await this.prisma.statusHarian.create({
-      data: { anggotaId: p.id, teks, suasana: suasana || null, kedaluwarsa: new Date(Date.now() + MASA_BERLAKU_MS) },
+      data: { anggotaId: p.id, teks, suasana: suasana || null, gaya: this.bersihkanGaya(gaya), kedaluwarsa: new Date(Date.now() + MASA_BERLAKU_MS) },
       select: pilihStatus,
     })
     return this.bentuk(s, p.id)

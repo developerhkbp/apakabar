@@ -60,6 +60,7 @@ model StatusHarian {
   anggota     Anggota          @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
   teks        String
   suasana     String? // satu emoji suasana hati
+  gaya        Json? // { latar: '#RRGGBB', huruf: 'biasa'|'serif'|'tebal'|'miring'|'mono', tautan?: { url, judul, deskripsi?, situs?, gambar? } }
   dibuatPada  DateTime         @default(now())
   kedaluwarsa DateTime
   komentar    StatusKomentar[]

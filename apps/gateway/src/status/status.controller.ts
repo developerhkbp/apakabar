@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common'
 import { Transform } from 'class-transformer'
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
+import { IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
 import { JwtAuthGuard, Pengguna, PenggunaIni } from '../auth/jwt-auth.guard'
 import { StatusService } from './status.service'
 
@@ -17,6 +17,10 @@ class StatusDto {
   @IsString()
   @MaxLength(16, { message: 'Suasana tidak valid' })
   suasana?: string
+
+  @IsOptional()
+  @IsObject()
+  gaya?: Record<string, unknown>
 }
 
 class KomentarDto {
@@ -40,7 +44,7 @@ export class StatusController {
   @Post()
   @HttpCode(200)
   simpan(@PenggunaIni() p: Pengguna, @Body() d: StatusDto) {
-    return this.status.simpan(p, d.teks, d.suasana)
+    return this.status.simpan(p, d.teks, d.suasana, d.gaya)
   }
 
   @Delete()
