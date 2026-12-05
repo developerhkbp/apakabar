@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Alert, Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { IkonCentang } from '../ikon'
 import { ABU, GARIS, HIJAU, HIJAU_TUA, MERAH, s, TEKS, waktuDaftar } from '../gaya'
 import type { Lampiran } from '../konten'
@@ -608,6 +609,7 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
   const nama = useMemo(() => new Map(anggota.map(a => [a.id, a.nama])), [anggota])
   const namaKunci = useMemo(() => new Map((pilihan ?? []).map(p => [p.kunci, p.nama])), [pilihan])
   const P = permukaan()
+  const insets = useSafeAreaInsets()
 
   if (tambahOrang) {
     return <Kontak anggota={anggota.filter(a => !orang.includes(a.id))} kembali={() => setTambahOrang(false)} pilih={a => { setOrang(x => [...x, a.id]); setSemua(false); setTambahOrang(false) }} />
@@ -651,7 +653,7 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
           <Text style={s.subjudul} numberOfLines={1}>{jumlah === null ? 'Menghitung…' : `${jumlah} anggota akan menerima`}</Text>
         </View>
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 + insets.bottom }}>
         <Text style={[s.seksi, { paddingTop: 20 }]}>SIAPA</Text>
         <View style={s.kartu}>
           <BarisPilih bulat judul="Semua anggota ApaKabaR" urai="Pelayan, calon pelayan, dan pegawai" aktif={semua}
@@ -686,7 +688,7 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
       </ScrollView>
 
       {/* bilah bawah: kalimat ringkas + Pakai */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: P.kartu, borderTopWidth: 1, borderTopColor: P.garis, padding: 14, paddingBottom: 22, gap: 10 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: P.kartu, borderTopWidth: 1, borderTopColor: P.garis, padding: 14, paddingBottom: 14 + Math.max(insets.bottom, 8), gap: 10 }}>
         <Text style={{ color: P.teks, fontSize: 14 }} numberOfLines={2}>{kalimat()}</Text>
         <Pressable onPress={() => pakai(sasaran)} disabled={!jumlah}
           style={({ pressed }) => ({ backgroundColor: P.aksen, opacity: !jumlah ? 0.45 : pressed ? 0.85 : 1, borderRadius: 16, paddingVertical: 13, alignItems: 'center' })}>
@@ -717,6 +719,7 @@ function LembarPilihan({ judul, bagian, terpilih, ubah, tutup }: {
   judul: string; bagian: { judul: string; isi: PilihanSasaran[] }[]; terpilih: Set<string>; ubah: (kunci: string) => void; tutup: () => void
 }) {
   const P = permukaan()
+  const insets = useSafeAreaInsets()
   const [cari, setCari] = useState('')
   const q = cari.trim().toLowerCase()
   const total = bagian.reduce((n, b) => n + b.isi.length, 0)
@@ -725,7 +728,7 @@ function LembarPilihan({ judul, bagian, terpilih, ubah, tutup }: {
   return (
     <Modal transparent animationType="slide" visible onRequestClose={tutup} statusBarTranslucent>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={tutup} />
-      <View style={{ backgroundColor: P.kartu, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '78%', paddingBottom: 18 }}>
+      <View style={{ backgroundColor: P.kartu, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '78%', paddingBottom: 18 + insets.bottom }}>
         <View style={{ alignItems: 'center', paddingTop: 8 }}><View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: P.garis }} /></View>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 10, paddingBottom: 6 }}>
           <Text style={{ flex: 1, fontSize: 17, fontWeight: '800', color: P.teks }}>{judul}{n ? ` · ${n} dipilih` : ''}</Text>
