@@ -82,6 +82,12 @@ function segarkanTokenAktif(tokenLama: string): Promise<string> {
   return sedangSegarkan
 }
 
+/** Kemampuan aplikasi ini; dilaporkan ke server agar pengirim tahu fitur apa yang aman dipakai ke perangkat ini. */
+export const FITUR_APLIKASI = ['senyap']
+/** Peserta (lawan bicara / anggota grup) yang aplikasinya belum mendukung `fitur`. */
+export const belumDukung = (t: string, fitur: string, tujuan: { anggotaId?: string; grupId?: string }) =>
+  api<{ belum: { id: string; nama: string }[]; jumlah: number }>('POST', '/perangkat/dukung', { fitur, ...tujuan }, t)
+
 async function api<T>(metode: string, jalur: string, badan?: unknown, token?: string): Promise<T> {
   // Selalu pakai token terbaru walau pemanggil membawa salinan lama.
   const pakai = token && sesiAktif && jalur !== '/auth/refresh' ? sesiAktif.token : token
@@ -458,6 +464,7 @@ export class Obrolan {
     this.muatProfil()
     this.isiUlangPrekey().catch(() => {})
     this.daftarkanPush()
+    api('PUT', '/perangkat/fitur', { fitur: FITUR_APLIKASI }, this.sesi.token).catch(() => {})
     const ws = new WebSocket(`${BASE.replace('http', 'ws')}/ws?token=${this.sesi.token}`)
     this.ws = ws
     ws.onopen = () => this.onKoneksi(true)

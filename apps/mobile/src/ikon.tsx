@@ -87,3 +87,15 @@ export function IkonGrup({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
     </Svg>
   )
 }
+
+/** Mata tertutup bergaris: mode senyap (isi tersembunyi sampai dibuka). */
+export function IkonSenyap({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  const g = dasar(warna, tebal)
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M3 12s3.4-6 9-6c1.6 0 3 .5 4.2 1.2M21 12s-3.4 6-9 6c-1.6 0-3-.5-4.2-1.2" {...g} />
+      <Path d="M9.9 14.1a3 3 0 0 1 4.2-4.2" {...g} />
+      <Path d="M4 20L20 4" {...g} />
+    </Svg>
+  )
+}

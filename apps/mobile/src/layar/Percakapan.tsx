@@ -13,7 +13,7 @@ import { BilahRekam } from '../suara'
 import { TeksBertautan } from '../tautan'
 import { IsiLampiran,Penampil, pilihDokumen, pilihFotoVideo, ukuranTeks, type Terpilih } from '../lampiran'
 import { keadaanKirim, TandaKirim } from '../tanda'
-import { IkonCentang, IkonKamera, IkonKirim, IkonKlip, IkonMik, IkonPapanKetik, IkonSenyum } from '../ikon'
+import { IkonCentang, IkonKamera, IkonSenyap, IkonKirim, IkonKlip, IkonMik, IkonPapanKetik, IkonSenyum } from '../ikon'
 import { TombolKembali } from '../ui'
 import { adalahPenandaSenyap, IsiSenyap, ISI_SENYAP_NYALA, WARNA_SENYAP } from '../senyap'
 
@@ -78,7 +78,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   daftar: Pesan[]
   /** Mengirim ulang pesan yang gagal (ketuk gelembung bertanda ⚠). */
   kirimUlang?: (p: Pesan) => void
-  kirim: (t: string) => Promise<void>
+  /** Mengembalikan false bila pesan tidak jadi dikirim (teks dikembalikan ke kolom ketik). */
+  kirim: (t: string) => Promise<void | false>
   /** Mengenkripsi + mengunggah berkas lalu mengirim pesan berlampiran. Melempar galat bila gagal. */
   kirimLampiran: (teks: string, berkas: Terpilih[], progres: (n: number, total: number) => void) => Promise<void>
   /** Mengunduh + mendekripsi lampiran; mengembalikan jalur berkas lokal. */
@@ -170,7 +171,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
     const t = aksara ? keBatak(teks.trim()) : teks.trim()
     if (progres) return
     if (sunting && simpanSunting) { if (!t) return; setTeks(''); simpanSunting(sunting, t); return }
-    if (!terpilih.length) { if (!t) return; setTeks(''); kirim(t); return }
+    if (!terpilih.length) { if (!t) return; setTeks(''); kirim(t).then(ok => { if (ok === false) setTeks(x => x || t) }); return }
     const berkas = terpilih
     setProgres(`Mengunggah 1 dari ${berkas.length}…`)
     try {
@@ -196,7 +197,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           )}
           <View style={{ flex: 1 }}>
             <Text style={s.judul} numberOfLines={1}>{judul}</Text>
-            {gelap ? <Text style={[s.subjudul, { color: W.aksen }]} numberOfLines={1}>🕶 Mode senyap{subjudul ? ` · ${subjudul}` : ''}</Text>
+            {gelap ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><IkonSenyap warna={W.aksen} ukuran={13} tebal={2.4} /><Text style={[s.subjudul, { color: W.aksen, flexShrink: 1 }]} numberOfLines={1}>Mode senyap{subjudul ? ` · ${subjudul}` : ''}</Text></View>
               : K ? <Text style={s.subjudul} numberOfLines={1}>🏛 KANAL RESMI{subjudul ? ` · ${subjudul}` : ''}</Text>
               : subjudul ? <Text style={s.subjudul} numberOfLines={1}>{subjudul}</Text> : null}
           </View>
@@ -204,7 +205,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
         {senyap?.ubah ? (
           <Pressable onPress={senyap.ubah} hitSlop={8} accessibilityRole="button" accessibilityLabel={senyap.aktif ? 'Matikan mode senyap' : 'Nyalakan mode senyap'}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: senyap.aktif ? 'rgba(124,224,181,0.22)' : pressed ? 'rgba(255,255,255,0.18)' : 'transparent' })}>
-            <Text style={{ fontSize: 20 }}>🕶</Text>
+            <IkonSenyap warna={senyap.aktif ? W.aksen : '#fff'} ukuran={22} />
           </Pressable>
         ) : null}
       </View>
@@ -214,7 +215,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
         {gelap ? (
           <View style={[s.sistem, { backgroundColor: '#11261F' }]}>
             <Text style={[s.sistemTeks, { color: W.aksen }]}>
-              🕶 Mode senyap. Pesan tampil sebagai huruf acak dan baru terbaca setelah diketuk. Isi aslinya musnah dari HP 60 detik setelah dibuka, atau saat aplikasi ditinggalkan. Tidak bisa disalin, diteruskan, atau difavoritkan.
+              Mode senyap. Pesan tampil sebagai huruf acak dan baru terbaca setelah diketuk. Isi aslinya musnah dari HP 60 detik setelah dibuka, atau saat aplikasi ditinggalkan. Tidak bisa disalin, diteruskan, atau difavoritkan.
             </Text>
           </View>
         ) : K && kanal ? (
@@ -263,8 +264,9 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
               const siapa = item.saya ? 'Anda' : (namaPengirim?.(item.dari) ?? judul)
               const nyala = item.teks === ISI_SENYAP_NYALA
               return (
-                <View style={{ alignSelf: 'center', backgroundColor: nyala ? '#11261F' : gelap ? '#1A1F25' : '#E3E8EE', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, marginVertical: 4, maxWidth: '90%' }}>
-                  <Text style={{ fontSize: 12.5, color: nyala ? W.aksen : gelap ? W.redup : '#54656f', textAlign: 'center' }}>🕶 {siapa} {nyala ? 'menyalakan' : 'mematikan'} mode senyap · {jam(item.waktu)}</Text>
+                <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: nyala ? '#11261F' : gelap ? '#1A1F25' : '#E3E8EE', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, marginVertical: 4, maxWidth: '90%' }}>
+                  <IkonSenyap warna={nyala ? W.aksen : gelap ? W.redup : '#54656f'} ukuran={14} tebal={2.2} />
+                  <Text style={{ fontSize: 12.5, color: nyala ? W.aksen : gelap ? W.redup : '#54656f', textAlign: 'center' }}>{siapa} {nyala ? 'menyalakan' : 'mematikan'} mode senyap · {jam(item.waktu)}</Text>
                 </View>
               )
             }

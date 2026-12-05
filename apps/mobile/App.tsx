@@ -7,6 +7,7 @@ import {
   adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, mintaKodeAdmin, muatRiwayat, muatSesi, Obrolan,
   profilAnggota, simpanRiwayat, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
   GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type InfoKanalGrup, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
+  belumDukung,
 } from './src/server'
 import { awalNama, EMAS_TUA, jam, s, setTemaAdmin, waktuDaftar } from './src/gaya'
 import { Menunggu } from './src/layar/Menunggu'
@@ -385,11 +386,15 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     }
   }
   /** Teks dari kolom ketik: langsung tampil; pratinjau tautan (bila ada) disusun sesudah gelembung muncul. */
-  const kirimTeks = async (kunci: string, teks: string) => {
+  const kirimTeks = async (kunci: string, teks: string): Promise<void | false> => {
     const b = balasan && balasan.kunci === kunci && balasan.p.ref ? { r: balasan.p.ref, d: balasan.p.dari, c: cuplikanBalas(balasan.p.teks) } : null
     if (b) setBalasan(null)
     const denganKutipan = (isi: string) => (b ? denganBalasan(isi, b) : isi)
-    if (modeSenyap(pesanRef.current[kunci] ?? [])) { await kirimKe(kunci, jadikanSenyap(denganKutipan(teks))); return }
+    if (modeSenyap(pesanRef.current[kunci] ?? [])) {
+      // peserta baru / perangkat lama: jangan kirim sama sekali daripada terbaca biasa
+      if (!(await semuaDukungSenyap(kunci))) { if (b) setBalasan(balasan); return false }
+      await kirimKe(kunci, jadikanSenyap(denganKutipan(teks))); return
+    }
     await kirimKe(kunci, denganKutipan(teks), false, undefined, cariTautan(teks) ? async () => denganKutipan(await siapkanIsi(teks)) : undefined)
   }
   /** iPhone: layar percakapan dipotret → lawan bicara / anggota grup diberi tahu lewat pesan terenkripsi. */
@@ -690,7 +695,26 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     } catch { /* perangkat tanpa modul biometrik: tetap boleh dibuka */ }
     ubahPesan(kunci, p.id, m => (m.musnah || m.dibukaPada != null ? m : { ...m, dibukaPada: Date.now() }))
   }
-  const ubahSenyap = (kunci: string, aktif: boolean) => {
+  /**
+   * Mode senyap hanya aman bila semua peserta memakai aplikasi yang mendukungnya: aplikasi lama menampilkan
+   * pesan senyap sebagai pesan biasa (isi terbaca utuh dan tidak musnah). Hasil diingat 2 menit per percakapan.
+   */
+  const cekSenyap = useRef<Record<string, number>>({})
+  const semuaDukungSenyap = async (kunci: string) => {
+    if ((cekSenyap.current[kunci] ?? 0) > Date.now()) return true
+    try {
+      const r = await belumDukung(sesi.token, 'senyap', kunci.startsWith('g:') ? { grupId: kunci.slice(2) } : { anggotaId: kunci })
+      if (!r.jumlah) { cekSenyap.current[kunci] = Date.now() + 120_000; return true }
+      const nama = r.belum.slice(0, 5).map(x => x.nama).join(', ') + (r.jumlah > 5 ? `, dan ${r.jumlah - 5} lainnya` : '')
+      Alert.alert('Mode senyap belum bisa dipakai',
+        `${nama} masih memakai versi ApaKabaR lama. Di versi itu pesan senyap tampil sebagai pesan biasa dan tidak musnah. Minta ${r.jumlah > 1 ? 'mereka' : 'dia'} memperbarui aplikasi lebih dulu.`)
+    } catch {
+      Alert.alert('Mode senyap', 'Tidak dapat memeriksa versi aplikasi peserta. Periksa koneksi lalu coba lagi.')
+    }
+    return false
+  }
+  const ubahSenyap = async (kunci: string, aktif: boolean) => {
+    if (!aktif && !(await semuaDukungSenyap(kunci))) return
     Alert.alert(aktif ? 'Matikan mode senyap?' : 'Nyalakan mode senyap?',
       aktif ? 'Pesan berikutnya kembali seperti biasa dan tersimpan di riwayat.'
         : 'Semua peserta akan diberi tahu. Pesan berikutnya tampil acak, harus diketuk untuk dibaca, dan isi aslinya musnah dari setiap HP 60 detik setelah dibuka.',
@@ -886,7 +910,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         belumBaca={id => belumBaca[kunciGrup(id)] ?? 0}
         terakhir={id => {
           const p = (pesan[kunciGrup(id)] ?? []).slice(-1)[0]
-          return p ? { waktu: p.waktu, cuplikan: p.dihapus ? 'Pesan ini dihapus' : `${p.saya ? 'Anda: ' : ''}${p.senyap ? '🕶 Pesan senyap' : ringkas(p.teks)}` } : null
+          return p ? { waktu: p.waktu, cuplikan: p.dihapus ? 'Pesan ini dihapus' : `${p.saya ? 'Anda: ' : ''}${p.senyap ? 'Pesan senyap' : ringkas(p.teks)}` } : null
         }}
       />
     )
@@ -1220,7 +1244,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       else if (grupIni) pengirim = `${(anggota.find(a => a.id === terakhir.dari)?.nama ?? 'Anggota').split(' ')[0]}: `
     }
     const cuplikan = n > 0 && !terakhir ? (n > 1 ? `${n} pesan baru` : 'Pesan baru')
-      : terakhir ? (terakhir.dihapus ? 'Pesan ini dihapus' : `${pengirim}${terakhir.senyap ? '🕶 Pesan senyap' : ringkas(terakhir.teks)}`) : 'Ketuk untuk mulai mengobrol'
+      : terakhir ? (terakhir.dihapus ? 'Pesan ini dihapus' : `${pengirim}${terakhir.senyap ? 'Pesan senyap' : ringkas(terakhir.teks)}`) : 'Ketuk untuk mulai mengobrol'
     // Pesan terakhir saya yang masih diproses: tampilkan putaran/jam kecil di depan cuplikan
     const tahap = terakhir ? keadaanKirim(terakhir) : null
     return (
@@ -1350,7 +1374,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         <TabKanal token={sesi.token} header={null} belumBacaKanal={belumBacaKanal} buka={k => setLayar({ j: 'kanal', id: k.id, nama: k.nama })}
           terakhir={id => {
             const p = (pesan[kunciGrup(id)] ?? []).slice(-1)[0]
-            return p ? { waktu: p.waktu, cuplikan: p.dihapus ? 'Pesan ini dihapus' : `${p.saya ? 'Anda: ' : ''}${p.senyap ? '🕶 Pesan senyap' : ringkas(p.teks)}` } : null
+            return p ? { waktu: p.waktu, cuplikan: p.dihapus ? 'Pesan ini dihapus' : `${p.saya ? 'Anda: ' : ''}${p.senyap ? 'Pesan senyap' : ringkas(p.teks)}` } : null
           }} />
       ) : tab === 'profil' ? (
         <TabProfil

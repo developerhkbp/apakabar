@@ -6,7 +6,7 @@ import { HIJAU_TUA } from '../gaya'
 
 /** Bilah berdasar biru HKBP (sewarna header); ikon putih. */
 const DASAR = HIJAU_TUA
-const PUDAR = 'rgba(255,255,255,0.68)'
+const PUDAR = '#B9CDE2' // biru sangat muda: lembut di mata, tetap terbaca di atas biru tua
 
 export type Tab = 'obrolan' | 'pengumuman' | 'kanal' | 'profil'
 
