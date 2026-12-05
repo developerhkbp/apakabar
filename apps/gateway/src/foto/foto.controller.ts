@@ -40,6 +40,12 @@ export class FotoController {
     this.kirim(res, g?.foto)
   }
 
+  @Get('kanal/:id')
+  async kanal(@Param('id') id: string, @Res() res: Response) {
+    const k = await this.prisma.kanal.findUnique({ where: { id }, select: { foto: true } })
+    this.kirim(res, k?.foto)
+  }
+
   private kirim(res: Response, foto?: Uint8Array | null) {
     if (!foto) throw new NotFoundException('Tidak ada foto')
     res.setHeader('Content-Type', 'image/jpeg')

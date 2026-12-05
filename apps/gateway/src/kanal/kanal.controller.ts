@@ -1,11 +1,17 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common'
-import { IsBoolean } from 'class-validator'
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator'
 import { JwtAuthGuard, Pengguna, PenggunaIni } from '../auth/jwt-auth.guard'
+import { fotoDariBase64 } from '../foto/foto'
 import { KanalService } from './kanal.service'
 
 class AturDto {
   @IsBoolean({ message: 'Nilai aktif wajib benar/salah' })
   aktif: boolean
+}
+
+class FotoDto {
+  @IsOptional() @IsString() @MaxLength(100000)
+  data?: string | null
 }
 
 @Controller('kanal')
@@ -37,6 +43,11 @@ export class KanalController {
   @Get(':id/percakapan')
   percakapan(@PenggunaIni() p: Pengguna, @Param('id') id: string) {
     return this.kanal.percakapan(id, p)
+  }
+
+  @Put(':id/foto')
+  ubahFoto(@PenggunaIni() p: Pengguna, @Param('id') id: string, @Body() d: FotoDto) {
+    return this.kanal.ubahFoto(id, p, fotoDariBase64(d.data))
   }
 
   @Put(':id/petugas/:anggotaId')

@@ -8,6 +8,7 @@ type KanalBaris = {
   id: string
   kode: string
   nama: string
+  fotoV: number
   deskripsi: string | null
   aktif: boolean
   pimpinanTambahan: string[]
@@ -15,7 +16,7 @@ type KanalBaris = {
   dikecualikan: string[]
 }
 
-const PILIH_KANAL = { id: true, kode: true, nama: true, deskripsi: true, aktif: true, pimpinanTambahan: true, petugasTambahan: true, dikecualikan: true } as const
+const PILIH_KANAL = { id: true, kode: true, nama: true, deskripsi: true, aktif: true, pimpinanTambahan: true, petugasTambahan: true, dikecualikan: true, fotoV: true } as const
 
 /**
  * Kanal resmi biro. Setiap orang yang menghubungi kanal mendapat satu percakapan pribadi (grup terenkripsi ujung ke ujung)
@@ -75,6 +76,7 @@ export class KanalService {
         kode: k.kode,
         nama: k.nama,
         deskripsi: k.deskripsi,
+        fotoV: k.fotoV,
         tersedia: h.tersedia,
         jumlahPetugas: h.petugas.size,
         sayaPetugas: h.petugas.has(p.id),
@@ -90,7 +92,7 @@ export class KanalService {
     const k = await this.ambil(id)
     const h = await this.hitung(k)
     const dasar = {
-      id: k.id, kode: k.kode, nama: k.nama, deskripsi: k.deskripsi, tersedia: h.tersedia,
+      id: k.id, kode: k.kode, nama: k.nama, deskripsi: k.deskripsi, fotoV: k.fotoV, tersedia: h.tersedia,
       sayaPetugas: h.petugas.has(p.id), sayaPimpinan: h.pimpinan.has(p.id), bolehKelola: this.bolehKelola(p, h.pimpinan),
       jumlahPetugas: h.petugas.size,
     }
@@ -117,6 +119,15 @@ export class KanalService {
         }))
         .sort((a, b) => Number(b.pimpinan) - Number(a.pimpinan) || a.nama.localeCompare(b.nama)),
     }
+  }
+
+  /** Logo kanal (JPEG yang sudah diperkecil di perangkat); null = kembali ke inisial. Hanya pimpinan biro / admin utama. */
+  async ubahFoto(id: string, p: Pengguna, foto: Uint8Array<ArrayBuffer> | null) {
+    const k = await this.ambil(id)
+    const h = await this.hitung(k)
+    if (!this.bolehKelola(p, h.pimpinan)) throw new ForbiddenException('Hanya pimpinan biro yang dapat mengganti logo kanal')
+    const r = await this.prisma.kanal.update({ where: { id }, data: { foto, fotoV: { increment: 1 } }, select: { fotoV: true } })
+    return { fotoV: r.fotoV }
   }
 
   /** Memulai (atau membuka kembali) percakapan pribadi dengan kanal. */
@@ -149,7 +160,7 @@ export class KanalService {
   async saya(p: Pengguna) {
     const g = await this.prisma.grup.findMany({
       where: { kanalId: { not: null }, anggota: { some: { anggotaId: p.id } } },
-      select: { id: true, idDistribusi: true, pemohonId: true, dibuatPada: true, kanal: { select: { id: true, nama: true, kode: true, pimpinanTambahan: true } }, _count: { select: { anggota: true } } },
+      select: { id: true, idDistribusi: true, pemohonId: true, dibuatPada: true, kanal: { select: { id: true, nama: true, kode: true, pimpinanTambahan: true, fotoV: true } }, _count: { select: { anggota: true } } },
     })
     const sayaAnggota = await this.prisma.anggota.findUnique({ where: { id: p.id }, select: { pimpinanBiro: true } })
     // Hanya kepala biro (pimpinan kanal) yang melihat petugas mana yang membalas; petugas lain & pemohon melihat nama kanal.
@@ -164,6 +175,7 @@ export class KanalService {
       idDistribusi: x.idDistribusi,
       kanalId: x.kanal!.id,
       kanalNama: x.kanal!.nama,
+      kanalFotoV: x.kanal!.fotoV,
       sayaPemohon: x.pemohonId === p.id,
       sayaPimpinan: x.pemohonId !== p.id && pimpinanDi(x.kanal!),
       pemohon: orang.get(x.pemohonId!) ?? { id: x.pemohonId, nama: 'Anggota', fotoV: 0 },

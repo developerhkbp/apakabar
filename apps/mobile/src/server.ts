@@ -38,7 +38,7 @@ export type Riwayat = Record<string, Pesan[]>
 export type PeranGrup = 'ANGGOTA' | 'ADMIN_GRUP'
 /** Percakapan kanal resmi biro: grup terenkripsi pribadi antara satu pemohon dan petugas kanal. */
 /** sayaPimpinan = kepala biro: satu-satunya yang melihat petugas mana yang membalas. */
-export type InfoKanalGrup = { id: string; nama: string; sayaPemohon: boolean; sayaPimpinan?: boolean; pemohon: { id: string; nama: string; fotoV?: number } }
+export type InfoKanalGrup = { id: string; nama: string; fotoV?: number; sayaPemohon: boolean; sayaPimpinan?: boolean; pemohon: { id: string; nama: string; fotoV?: number } }
 export type RingkasGrup = { id: string; nama: string; idDistribusi: string; jumlah: number; peranSaya: PeranGrup; fotoV?: number; kanal?: InfoKanalGrup }
 export type DetailGrup = {
   id: string
@@ -280,13 +280,13 @@ export const adminTambah = (t: string, nomorHp: string, nama: string) => api<Ang
 export const daftarGrup = (t: string) => api<RingkasGrup[]>('GET', '/grup', undefined, t)
 // ── Kanal resmi biro ───────────────────────────────────────────────────────────
 export type Kanal = {
-  id: string; kode: string; nama: string; deskripsi: string | null; tersedia: boolean; jumlahPetugas: number
+  id: string; kode: string; nama: string; deskripsi: string | null; fotoV?: number; tersedia: boolean; jumlahPetugas: number
   sayaPetugas: boolean; sayaPimpinan: boolean; percakapanSaya: string | null
 }
 export type PetugasKanal = { id: string; nama: string; fotoV?: number; pimpinan: boolean; dariBiro: boolean; bertugas: boolean; dikecualikan: boolean }
 export type DetailKanal = Omit<Kanal, 'percakapanSaya'> & { bolehKelola: boolean; petugas: PetugasKanal[] | null }
 export type PercakapanKanalSaya = {
-  grupId: string; idDistribusi: string; kanalId: string; kanalNama: string; sayaPemohon: boolean; sayaPimpinan?: boolean; jumlah?: number
+  grupId: string; idDistribusi: string; kanalId: string; kanalNama: string; kanalFotoV?: number; sayaPemohon: boolean; sayaPimpinan?: boolean; jumlah?: number
   pemohon: { id: string; nama: string; fotoV?: number }; dibuatPada: string
 }
 export type PercakapanMasuk = { grupId: string; pemohon: { id: string; nama: string; fotoV?: number }; dibuatPada: string }
@@ -295,6 +295,8 @@ export const detailKanal = (t: string, id: string) => api<DetailKanal>('GET', `/
 export const mulaiKanal = (t: string, id: string) => api<{ grupId: string }>('POST', `/kanal/${id}/mulai`, undefined, t)
 export const percakapanKanal = (t: string, id: string) => api<PercakapanMasuk[]>('GET', `/kanal/${id}/percakapan`, undefined, t)
 export const aturPetugasKanal = (t: string, id: string, anggotaId: string, aktif: boolean) => api<DetailKanal>('PUT', `/kanal/${id}/petugas/${anggotaId}`, { aktif }, t)
+/** Logo kanal (base64 JPEG dari pilihFoto); null = kembali ke inisial biro. */
+export const ubahFotoKanal = (t: string, id: string, data: string | null) => api<{ fotoV: number }>('PUT', `/kanal/${id}/foto`, { data }, t)
 export const aturPimpinanKanal = (t: string, id: string, anggotaId: string, aktif: boolean) => api<DetailKanal>('PUT', `/kanal/${id}/pimpinan/${anggotaId}`, { aktif }, t)
 /** Nama percakapan kanal: pemohon melihat nama biro; petugas melihat nama pemohon dan birornya. */
 export const namaPercakapanKanal = (k: PercakapanKanalSaya) => (k.sayaPemohon ? k.kanalNama : `${k.pemohon.nama} · ${k.kanalNama}`)
@@ -305,7 +307,7 @@ export async function daftarGrupLengkap(t: string): Promise<RingkasGrup[]> {
     ...g,
     ...k.map(x => ({
       id: x.grupId, nama: namaPercakapanKanal(x), idDistribusi: x.idDistribusi, jumlah: x.jumlah ?? 2, peranSaya: 'ANGGOTA' as PeranGrup,
-      kanal: { id: x.kanalId, nama: x.kanalNama, sayaPemohon: x.sayaPemohon, sayaPimpinan: x.sayaPimpinan, pemohon: x.pemohon },
+      kanal: { id: x.kanalId, nama: x.kanalNama, fotoV: x.kanalFotoV, sayaPemohon: x.sayaPemohon, sayaPimpinan: x.sayaPimpinan, pemohon: x.pemohon },
     })),
   ]
 }
@@ -332,7 +334,7 @@ export type PratinjauPenerima = {
 }
 export const pratinjauPenerima = (t: string, sasaran: SasaranPengumuman) => api<PratinjauPenerima>('POST', '/pengumuman/pratinjau-penerima', { sasaran }, t)
 export type Pengumuman = {
-  id: string; kanalId: string; kanalNama: string; status: StatusPengumuman; judul: string; isi: string
+  id: string; kanalId: string; kanalNama: string; kanalFotoV?: number; status: StatusPengumuman; judul: string; isi: string
   lampiran: LampiranPengumuman[]; sasaran: SasaranPengumuman; catatan: string | null
   pembuat: { id: string; nama: string }; dirilisPada: string | null; dibuatPada: string; diubahPada: string
   bolehSunting?: boolean; bolehRilis?: boolean; jumlahPenerima?: number

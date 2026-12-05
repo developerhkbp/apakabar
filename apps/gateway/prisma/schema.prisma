@@ -163,6 +163,8 @@ model Kanal {
   pimpinanTambahan String[]     @default([]) // ditetapkan admin utama bila superapp tidak punya data pimpinan
   petugasTambahan  String[]     @default([]) // ditambahkan pimpinan dari luar biro
   dikecualikan     String[]     @default([]) // dikeluarkan pimpinan dari tugas kanal
+  foto             Bytes? // logo kanal (JPEG kecil), diganti pimpinan biro
+  fotoV            Int          @default(0)
   dibuatPada       DateTime     @default(now())
   diubahPada       DateTime     @updatedAt
   percakapan       Grup[]

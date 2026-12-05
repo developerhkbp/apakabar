@@ -921,8 +921,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       <Percakapan
         jumlahPenerima={Math.max(1, g.jumlah - 1)}
         tarik={tarik}
-        fotoPengirim={id => (kn && disamarkan(kn, id) ? <LambangKanal nama={kn.nama} ukuran={28} /> : <Avatar jenis="anggota" id={id} v={anggota.find(a => a.id === id)?.fotoV} nama={namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'} ukuran={28} />)}
-        avatar={kn ? (kn.sayaPemohon ? <LambangKanal nama={kn.nama} ukuran={36} /> : <Avatar jenis="anggota" id={kn.pemohon.id} v={kn.pemohon.fotoV} nama={kn.pemohon.nama} ukuran={36} />) : <Avatar jenis="grup" id={g.id} v={grup.find(x => x.id === g.id)?.fotoV} nama={g.nama} ukuran={36} />}
+        fotoPengirim={id => (kn && disamarkan(kn, id) ? <LambangKanal nama={kn.nama} id={kn.id} v={kn.fotoV} ukuran={28} /> : <Avatar jenis="anggota" id={id} v={anggota.find(a => a.id === id)?.fotoV} nama={namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'} ukuran={28} />)}
+        avatar={kn ? (kn.sayaPemohon ? <LambangKanal nama={kn.nama} id={kn.id} v={kn.fotoV} ukuran={36} /> : <Avatar jenis="anggota" id={kn.pemohon.id} v={kn.pemohon.fotoV} nama={kn.pemohon.nama} ukuran={36} />) : <Avatar jenis="grup" id={g.id} v={grup.find(x => x.id === g.id)?.fotoV} nama={g.nama} ukuran={36} />}
         judul={g.nama}
         kanal={kn ? { nama: kn.nama, sayaPemohon: kn.sayaPemohon } : undefined}
         saya={sesi.id}
@@ -1509,7 +1509,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         windowSize={7}
         renderItem={({ item }) => {
           if (item.t === 'seksi') return <Text style={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6, fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 }}>{item.label}</Text>
-          if (item.t === 'grup') return barisObrolan(item.g.nama, kunciGrup(item.g.id), true, () => setLayar({ j: 'grup', grup: item.g }), item.g.kanal ? (item.g.kanal.sayaPemohon ? <LambangKanal nama={item.g.kanal.nama} ukuran={48} /> : <Avatar jenis="anggota" id={item.g.kanal.pemohon.id} v={item.g.kanal.pemohon.fotoV} nama={item.g.kanal.pemohon.nama} />) : <Avatar jenis="grup" id={item.g.id} v={item.g.fotoV} nama={item.g.nama} />, undefined, item.g.jumlah)
+          if (item.t === 'grup') return barisObrolan(item.g.nama, kunciGrup(item.g.id), true, () => setLayar({ j: 'grup', grup: item.g }), item.g.kanal ? (item.g.kanal.sayaPemohon ? <LambangKanal nama={item.g.kanal.nama} id={item.g.kanal.id} v={item.g.kanal.fotoV} ukuran={48} /> : <Avatar jenis="anggota" id={item.g.kanal.pemohon.id} v={item.g.kanal.pemohon.fotoV} nama={item.g.kanal.pemohon.nama} />) : <Avatar jenis="grup" id={item.g.id} v={item.g.fotoV} nama={item.g.nama} />, undefined, item.g.jumlah)
           return barisObrolan(item.a.nama, item.a.id, false, () => setLayar({ j: 'orang', anggota: item.a }), <Avatar jenis="anggota" id={item.a.id} v={item.a.fotoV} nama={item.a.nama} />, item.a.id)
         }}
       />

@@ -135,7 +135,7 @@ function KartuPengumuman({ p, onPress, ambil, tampilStatus }: { p: Pengumuman; o
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ marginHorizontal: 12, marginVertical: 5, borderRadius: 20, backgroundColor: pressed ? '#F6F9FC' : permukaan().kartu, borderWidth: 1, borderColor: '#EBEFF3', padding: 14, gap: 8 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <LambangKanal nama={p.kanalNama} ukuran={34} />
+        <LambangKanal nama={p.kanalNama} id={p.kanalId} v={p.kanalFotoV} ukuran={34} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '700', color: permukaan().aksenTua, fontSize: 13 }} numberOfLines={1}>{p.kanalNama}</Text>
           <Text style={{ fontSize: 12, color: ABU }}>{p.status === 'RILIS' ? tanggal(p.dirilisPada) : `Diubah ${tanggal(p.diubahPada)} · ${p.pembuat.nama}`}</Text>
@@ -192,7 +192,7 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
       {!p ? (galat ? <Text style={s.kosong}>{galat}</Text> : <ActivityIndicator style={{ marginTop: 40 }} color={HIJAU_TUA} />) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <LambangKanal nama={p.kanalNama} ukuran={40} />
+            <LambangKanal nama={p.kanalNama} id={p.kanalId} v={p.kanalFotoV} ukuran={40} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '700', color: permukaan().aksenTua }}>{p.kanalNama}</Text>
               <Text style={{ fontSize: 12.5, color: ABU }}>{p.status === 'RILIS' ? `Dirilis ${tanggal(p.dirilisPada)}` : `Oleh ${p.pembuat.nama} · diubah ${tanggal(p.diubahPada)}`}</Text>
@@ -276,7 +276,7 @@ function PratinjauRilis({ token, p, ambil, batal, rilis }: { token: string; p: P
         <Text style={{ fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 }}>ISI PENGUMUMAN</Text>
         <View style={{ backgroundColor: permukaan().kartu, borderRadius: 18, borderWidth: 1, borderColor: '#EBEFF3', padding: 14, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <LambangKanal nama={p.kanalNama} ukuran={34} />
+            <LambangKanal nama={p.kanalNama} id={p.kanalId} v={p.kanalFotoV} ukuran={34} />
             <Text style={{ fontWeight: '700', color: permukaan().aksenTua, flex: 1 }}>{p.kanalNama}</Text>
           </View>
           <IsiTampil p={p} ambil={ambil} buka={setLihat} />

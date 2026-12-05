@@ -1,18 +1,29 @@
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Switch, Text, View, type RefreshControlProps } from 'react-native'
-import { Avatar } from '../avatar'
+import { ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, Switch, Text, View, type RefreshControlProps } from 'react-native'
+import { Avatar, pilihFoto } from '../avatar'
 import { ABU, GARIS, HIJAU, HIJAU_TUA, s, TEKS, waktuDaftar } from '../gaya'
 import {
-  aturPetugasKanal, daftarKanal, detailKanal, mulaiKanal, percakapanKanal,
+  aturPetugasKanal, BASE, daftarKanal, tokenSekarang, ubahFotoKanal, detailKanal, mulaiKanal, percakapanKanal,
   type Anggota, type DetailKanal, type Kanal, type PercakapanMasuk, type PetugasKanal,
 } from '../server'
 import { TombolKembali } from '../ui'
 import { Kontak } from './Kontak'
 import { warna as permukaan } from '../gaya'
 
-/** Lambang kanal: inisial biro di petak biru (tanpa foto). */
-export function LambangKanal({ nama, ukuran = 46, redup }: { nama: string; ukuran?: number; redup?: boolean }) {
+/** Lambang kanal: logo yang diunggah pimpinan biro, atau inisial biro di petak biru bila belum ada. */
+export function LambangKanal({ nama, id, v, ukuran = 46, redup }: { nama: string; id?: string; v?: number; ukuran?: number; redup?: boolean }) {
+  const [galat, setGalat] = useState(false)
+  useEffect(() => setGalat(false), [id, v])
+  if (id && v && !galat) {
+    return (
+      <Image
+        source={{ uri: `${BASE}/foto/kanal/${id}?v=${v}`, headers: { Authorization: `Bearer ${tokenSekarang()}` } }}
+        style={{ width: ukuran, height: ukuran, borderRadius: ukuran * 0.3, backgroundColor: '#DFE5E7', opacity: redup ? 0.5 : 1 }}
+        onError={() => setGalat(true)}
+      />
+    )
+  }
   const inisial = nama.replace(/^(Biro|Unit Usaha|Kategorial)\s+/i, '').replace(/^Kategorial\s+/i, '').split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase()
   return (
     <View style={{ width: ukuran, height: ukuran, borderRadius: ukuran * 0.3, backgroundColor: redup ? '#C9D3DD' : HIJAU_TUA, alignItems: 'center', justifyContent: 'center' }}>
@@ -51,7 +62,7 @@ export function TabKanal({ token, buka, belumBacaKanal, header, terakhir }: {
         onPress={() => buka(k)}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, marginHorizontal: 12, marginVertical: 4, borderRadius: 20, backgroundColor: pressed ? '#F3F7FB' : permukaan().kartu, borderWidth: 1, borderColor: n ? '#CFE3F8' : '#EBEFF3', opacity: k.tersedia ? 1 : 0.6 })}
       >
-        <LambangKanal nama={k.nama} redup={!k.tersedia} />
+        <LambangKanal nama={k.nama} id={k.id} v={k.fotoV} redup={!k.tersedia} />
         <View style={{ flex: 1 }}>
           <Text style={[s.nama, { fontWeight: n ? '800' : '700' }]} numberOfLines={2}>{k.nama}</Text>
           <Text style={[s.cuplikan, { marginTop: 3 }]} numberOfLines={1}>
@@ -115,6 +126,27 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
   }, [token, kanalId])
   useEffect(() => { muat() }, [muat])
 
+  const [gantiLogo, setGantiLogo] = useState(false)
+  /** Pimpinan biro / admin utama: pilih gambar baru, atau kembalikan ke inisial biro. */
+  const ubahLogo = () => {
+    const simpan = async (ambil: () => Promise<string | null | undefined>) => {
+      setGantiLogo(true)
+      try {
+        const data = await ambil()
+        if (data === undefined) return
+        const r = await ubahFotoKanal(token, kanalId, data)
+        setD(x => (x ? { ...x, fotoV: data ? r.fotoV : 0 } : x))
+      } catch (e) { Alert.alert('Logo kanal', (e as Error).message) } finally { setGantiLogo(false) }
+    }
+    const pilih = () => simpan(async () => (await pilihFoto()) ?? undefined)
+    if (!d?.fotoV) return pilih()
+    Alert.alert('Logo kanal', undefined, [
+      { text: 'Pilih gambar baru', onPress: pilih },
+      { text: 'Pakai inisial biro', style: 'destructive', onPress: () => simpan(async () => null) },
+      { text: 'Batal', style: 'cancel' },
+    ])
+  }
+
   const hubungi = async () => {
     setSibuk(true)
     try {
@@ -177,7 +209,10 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} refreshControl={tarik}>
         <View style={{ alignItems: 'center', paddingTop: 22, paddingHorizontal: 24, gap: 10 }}>
-          <LambangKanal nama={d?.nama ?? namaAwal} ukuran={72} redup={d ? !d.tersedia : false} />
+          <Pressable disabled={!d?.bolehKelola || gantiLogo} onPress={ubahLogo} style={{ alignItems: 'center', gap: 6 }}>
+            <LambangKanal nama={d?.nama ?? namaAwal} id={kanalId} v={d?.fotoV} ukuran={72} redup={d ? !d.tersedia : false} />
+            {d?.bolehKelola ? (gantiLogo ? <ActivityIndicator color={HIJAU_TUA} /> : <Text style={{ color: HIJAU_TUA, fontWeight: '700', fontSize: 13 }}>Ganti logo</Text>) : null}
+          </Pressable>
           {d?.deskripsi ? <Text style={{ color: permukaan().teks, textAlign: 'center', lineHeight: 20 }}>{d.deskripsi}</Text> : null}
           {galat ? <Text style={s.galat}>{galat}</Text> : null}
           {!d && !galat ? <ActivityIndicator color={HIJAU_TUA} /> : null}

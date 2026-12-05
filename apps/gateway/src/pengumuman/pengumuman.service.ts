@@ -22,7 +22,7 @@ export type IsiPengumuman = { kanalId: string; judul: string; isi: string; lampi
 
 const PILIH = {
   id: true, kanalId: true, pembuatId: true, status: true, judul: true, isi: true, lampiran: true, sasaran: true, catatan: true,
-  dirilisOleh: true, dirilisPada: true, dibuatPada: true, diubahPada: true, kanal: { select: { nama: true } },
+  dirilisOleh: true, dirilisPada: true, dibuatPada: true, diubahPada: true, kanal: { select: { nama: true, fotoV: true } },
 } as const
 
 const BISA_DISUNTING: StatusPengumuman[] = ['DRAFT', 'USULAN', 'DITOLAK']
@@ -163,7 +163,7 @@ export class PengumumanService {
 
   private bentuk(x: Prisma.PengumumanGetPayload<{ select: typeof PILIH }>, nama: Map<string, string>, tambahan: Record<string, unknown> = {}) {
     return {
-      id: x.id, kanalId: x.kanalId, kanalNama: x.kanal.nama, status: x.status, judul: x.judul, isi: x.isi,
+      id: x.id, kanalId: x.kanalId, kanalNama: x.kanal.nama, kanalFotoV: x.kanal.fotoV, status: x.status, judul: x.judul, isi: x.isi,
       lampiran: x.lampiran as Lampiran[], sasaran: x.sasaran as Sasaran, catatan: x.catatan,
       pembuat: { id: x.pembuatId, nama: nama.get(x.pembuatId) ?? 'Anggota' },
       dirilisPada: x.dirilisPada, dibuatPada: x.dibuatPada, diubahPada: x.diubahPada,
