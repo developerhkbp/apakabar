@@ -1394,8 +1394,11 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         ) : (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 40 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-              <Logo ukuran={30} />
-              <Wordmark tinggi={30} varian={adalahAdmin ? 'putih' : 'terang'} />
+              {/* logo sedikit lebih besar dan rapat ke wordmark */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Logo ukuran={36} />
+                <Wordmark tinggi={30} varian={adalahAdmin ? 'putih' : 'terang'} />
+              </View>
               {adalahAdmin ? (
                 <View style={{ backgroundColor: permukaan().kartu, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
                   <Text style={{ color: EMAS_TUA, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 }}>{peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN'}</Text>
