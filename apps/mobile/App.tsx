@@ -6,7 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import {
   adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, muatRiwayat, muatSesi, Obrolan,
   profilAnggota, simpanRiwayat, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
-  GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
+  GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type InfoKanalGrup, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
 } from './src/server'
 import { awalNama, EMAS_TUA, jam, s, setTemaAdmin, waktuDaftar } from './src/gaya'
 import { Menunggu } from './src/layar/Menunggu'
@@ -667,16 +667,21 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }
   const tandaAir = `${sesi.nama} · ${jam(Date.now())}`
 
-  /** Bagi pemohon di percakapan kanal: kanal tempat petugas membalas (petugas tampil atas nama kanal, bukan perorangan). */
+  /**
+   * Percakapan kanal yang petugasnya tampil atas nama kanal bagi saya: semua kecuali kepala biro.
+   * Pemohon melihat semua petugas sebagai kanal; petugas biasa tetap melihat nama pemohon.
+   */
   const kanalSamaran = (kunci: string) => {
     if (!kunci.startsWith('g:')) return null
     const kn = grup.find(x => kunciGrup(x.id) === kunci)?.kanal
-    return kn?.sayaPemohon ? kn : null
+    return kn && !kn.sayaPimpinan ? kn : null
   }
+  const disamarkan = (kn: InfoKanalGrup | null | undefined, id: string) =>
+    !!kn && !kn.sayaPimpinan && id !== sesi.id && (kn.sayaPemohon || id !== kn.pemohon.id)
   /** Pengirim asli sebuah pesan (id + nama) untuk dibawa saat diteruskan. */
   const asalPesan = (p: Pesan, kunci?: string) => {
     const kn = kunci && !p.saya ? kanalSamaran(kunci) : null
-    if (kn) return { d: `kanal:${kn.id}`, n: kn.nama }
+    if (kn && disamarkan(kn, p.dari)) return { d: `kanal:${kn.id}`, n: kn.nama }
     return { d: p.saya ? sesi.id : p.dari, n: p.saya ? sesi.nama : namaAnggota.get(p.dari) ?? namaGrup[p.dari] ?? 'Anggota' }
   }
   const gantiFavorit = (kunci: string, p: Pesan) =>
@@ -783,7 +788,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       <Percakapan
         jumlahPenerima={Math.max(1, g.jumlah - 1)}
         tarik={tarik}
-        fotoPengirim={id => (kn?.sayaPemohon ? <LambangKanal nama={kn.nama} ukuran={28} /> : <Avatar jenis="anggota" id={id} v={anggota.find(a => a.id === id)?.fotoV} nama={namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'} ukuran={28} />)}
+        fotoPengirim={id => (kn && disamarkan(kn, id) ? <LambangKanal nama={kn.nama} ukuran={28} /> : <Avatar jenis="anggota" id={id} v={anggota.find(a => a.id === id)?.fotoV} nama={namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'} ukuran={28} />)}
         avatar={kn ? (kn.sayaPemohon ? <LambangKanal nama={kn.nama} ukuran={36} /> : <Avatar jenis="anggota" id={kn.pemohon.id} v={kn.pemohon.fotoV} nama={kn.pemohon.nama} ukuran={36} />) : <Avatar jenis="grup" id={g.id} v={grup.find(x => x.id === g.id)?.fotoV} nama={g.nama} ukuran={36} />}
         judul={g.nama}
         saya={sesi.id}
@@ -801,7 +806,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           const isi = bungkusLampiran(teks, await unggahSemua(u => obrolan.current!.unggahBerkas(u), berkas, progres))
           await kirimKe(k, denganBalas(k, isi))
         }}
-        namaPengirim={id => (kn?.sayaPemohon && id !== sesi.id ? kn.nama : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
+        namaPengirim={id => (kn && disamarkan(kn, id) ? kn.nama : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
         tekanLama={p => {
           // Server memeriksa ulang wewenangnya; di sini hanya menentukan apakah pilihan ditampilkan.
           const berwenang = (p.saya || adalahAdmin || g.peranSaya === 'ADMIN_GRUP') && !!p.ref
@@ -815,7 +820,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         batalSunting={() => setSunting(null)}
         simpanSunting={(p, t) => simpanUbah(k, p, t)}
         batalBalas={() => setBalasan(null)}
-        namaBalas={id => (id === sesi.id ? 'Anda' : kn?.sayaPemohon ? kn.nama : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
+        namaBalas={id => (id === sesi.id ? 'Anda' : kn && disamarkan(kn, id) ? kn.nama : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
       />
       </PengamanLayar>
       {menuPesan ? <MenuPesan item={menuPesan} reaksi={menuReaksi ?? undefined} tutup={() => { setMenuPesan(null); setMenuReaksi(null) }} /> : null}

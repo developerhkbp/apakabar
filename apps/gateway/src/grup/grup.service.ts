@@ -81,13 +81,19 @@ export class GrupService {
     const g = await this.prisma.grup.findUnique({
       where: { id: grupId },
       select: {
-        id: true, nama: true, idDistribusi: true, fotoV: true, pemohonId: true, kanal: { select: { nama: true } },
+        id: true, nama: true, idDistribusi: true, fotoV: true, pemohonId: true, kanal: { select: { nama: true, kode: true, pimpinanTambahan: true } },
         anggota: { where: { anggota: { status: 'AKTIF' } }, select: { peran: true, anggota: { select: { id: true, nama: true, fotoV: true } } } },
       },
     })
     if (!g) throw new NotFoundException('Grup tidak ditemukan')
-    // Percakapan kanal: pemohon hanya melihat kanalnya; siapa petugas yang ada di dalamnya tidak dibuka.
-    const samar = g.kanal && g.pemohonId === p.id ? g.kanal.nama : null
+    // Percakapan kanal: petugas tampil atas nama kanal. Hanya kepala biro (pimpinan kanal) yang melihat nama petugas;
+    // petugas lain tetap melihat nama pemohon, sedangkan pemohon hanya melihat kanalnya.
+    let samar: string | null = null
+    if (g.kanal && g.pemohonId !== p.id) {
+      const a = await this.prisma.anggota.findUnique({ where: { id: p.id }, select: { pimpinanBiro: true } })
+      const pimpinan = g.kanal.pimpinanTambahan.includes(p.id) || !!a?.pimpinanBiro.includes(g.kanal.kode)
+      if (!pimpinan) samar = g.kanal.nama
+    } else if (g.kanal) samar = g.kanal.nama
     const saya = g.anggota.find((a) => a.anggota.id === p.id)
     if (!saya && !this.adalahAdminAplikasi(p)) throw new ForbiddenException('Anda bukan anggota grup ini')
     return {
@@ -97,7 +103,7 @@ export class GrupService {
       fotoV: g.fotoV,
       peranSaya: saya?.peran ?? null,
       anggota: g.anggota
-        .map((a) => (samar && a.anggota.id !== p.id
+        .map((a) => (samar && a.anggota.id !== p.id && a.anggota.id !== g.pemohonId
           ? { id: a.anggota.id, nama: samar, fotoV: 0, peran: a.peran }
           : { id: a.anggota.id, nama: a.anggota.nama, fotoV: a.anggota.fotoV, peran: a.peran }))
         .sort((a, b) => a.nama.localeCompare(b.nama)),

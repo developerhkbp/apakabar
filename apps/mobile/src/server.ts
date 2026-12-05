@@ -35,7 +35,8 @@ export type Riwayat = Record<string, Pesan[]>
 
 export type PeranGrup = 'ANGGOTA' | 'ADMIN_GRUP'
 /** Percakapan kanal resmi biro: grup terenkripsi pribadi antara satu pemohon dan petugas kanal. */
-export type InfoKanalGrup = { id: string; nama: string; sayaPemohon: boolean; pemohon: { id: string; nama: string; fotoV?: number } }
+/** sayaPimpinan = kepala biro: satu-satunya yang melihat petugas mana yang membalas. */
+export type InfoKanalGrup = { id: string; nama: string; sayaPemohon: boolean; sayaPimpinan?: boolean; pemohon: { id: string; nama: string; fotoV?: number } }
 export type RingkasGrup = { id: string; nama: string; idDistribusi: string; jumlah: number; peranSaya: PeranGrup; fotoV?: number; kanal?: InfoKanalGrup }
 export type DetailGrup = {
   id: string
@@ -264,7 +265,7 @@ export type Kanal = {
 export type PetugasKanal = { id: string; nama: string; fotoV?: number; pimpinan: boolean; dariBiro: boolean; bertugas: boolean; dikecualikan: boolean }
 export type DetailKanal = Omit<Kanal, 'percakapanSaya'> & { bolehKelola: boolean; petugas: PetugasKanal[] | null }
 export type PercakapanKanalSaya = {
-  grupId: string; idDistribusi: string; kanalId: string; kanalNama: string; sayaPemohon: boolean; jumlah?: number
+  grupId: string; idDistribusi: string; kanalId: string; kanalNama: string; sayaPemohon: boolean; sayaPimpinan?: boolean; jumlah?: number
   pemohon: { id: string; nama: string; fotoV?: number }; dibuatPada: string
 }
 export type PercakapanMasuk = { grupId: string; pemohon: { id: string; nama: string; fotoV?: number }; dibuatPada: string }
@@ -283,7 +284,7 @@ export async function daftarGrupLengkap(t: string): Promise<RingkasGrup[]> {
     ...g,
     ...k.map(x => ({
       id: x.grupId, nama: namaPercakapanKanal(x), idDistribusi: x.idDistribusi, jumlah: x.jumlah ?? 2, peranSaya: 'ANGGOTA' as PeranGrup,
-      kanal: { id: x.kanalId, nama: x.kanalNama, sayaPemohon: x.sayaPemohon, pemohon: x.pemohon },
+      kanal: { id: x.kanalId, nama: x.kanalNama, sayaPemohon: x.sayaPemohon, sayaPimpinan: x.sayaPimpinan, pemohon: x.pemohon },
     })),
   ]
 }

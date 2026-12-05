@@ -149,8 +149,11 @@ export class KanalService {
   async saya(p: Pengguna) {
     const g = await this.prisma.grup.findMany({
       where: { kanalId: { not: null }, anggota: { some: { anggotaId: p.id } } },
-      select: { id: true, idDistribusi: true, pemohonId: true, dibuatPada: true, kanal: { select: { id: true, nama: true } }, _count: { select: { anggota: true } } },
+      select: { id: true, idDistribusi: true, pemohonId: true, dibuatPada: true, kanal: { select: { id: true, nama: true, kode: true, pimpinanTambahan: true } }, _count: { select: { anggota: true } } },
     })
+    const sayaAnggota = await this.prisma.anggota.findUnique({ where: { id: p.id }, select: { pimpinanBiro: true } })
+    // Hanya kepala biro (pimpinan kanal) yang melihat petugas mana yang membalas; petugas lain & pemohon melihat nama kanal.
+    const pimpinanDi = (k: { kode: string; pimpinanTambahan: string[] }) => k.pimpinanTambahan.includes(p.id) || !!sayaAnggota?.pimpinanBiro.includes(k.kode)
     const pemohon = await this.prisma.anggota.findMany({
       where: { id: { in: g.map((x) => x.pemohonId!).filter(Boolean) } },
       select: { id: true, nama: true, fotoV: true },
@@ -162,6 +165,7 @@ export class KanalService {
       kanalId: x.kanal!.id,
       kanalNama: x.kanal!.nama,
       sayaPemohon: x.pemohonId === p.id,
+      sayaPimpinan: x.pemohonId !== p.id && pimpinanDi(x.kanal!),
       pemohon: orang.get(x.pemohonId!) ?? { id: x.pemohonId, nama: 'Anggota', fotoV: 0 },
       dibuatPada: x.dibuatPada,
       jumlah: x._count.anggota,
