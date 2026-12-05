@@ -9,7 +9,7 @@ import {
   GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type InfoKanalGrup, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
   belumDukung,
 } from './src/server'
-import { awalNama, EMAS_TUA, jam, s, setTemaAdmin, waktuDaftar } from './src/gaya'
+import { awalNama, EMAS_TUA, jam, s, setTemaAdmin, waktuDaftar, warna } from './src/gaya'
 import { Menunggu } from './src/layar/Menunggu'
 import { Admin } from './src/layar/Admin'
 import { BuatGrup, InfoGrup } from './src/layar/Grup'
@@ -28,7 +28,7 @@ import { BarisPermintaan, BilahIzin } from './src/layar/Izin'
 import { BarisStatus, DetailStatus, KartuStatusSaya } from './src/layar/Status'
 import { Teruskan } from './src/layar/Teruskan'
 import { PengamanLayar } from './src/pengaman'
-import { HiasanTema, muatTema, simpanTema, TEMA, temaAktif, type Tema } from './src/tema'
+import { HiasanLatar, HiasanTema, muatTema, simpanTema, TEMA, temaAktif, type Tema } from './src/tema'
 import { GerbangBiometrik } from './src/biometrik'
 import { LambangKanal, LayarKanal, TabKanal } from './src/layar/Kanal'
 import { EditorPengumuman, KelolaPengumuman, LayarPengumuman, TabPengumuman } from './src/layar/Pengumuman'
@@ -717,7 +717,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     if (!aktif && !(await semuaDukungSenyap(kunci))) return
     Alert.alert(aktif ? 'Matikan mode senyap?' : 'Nyalakan mode senyap?',
       aktif ? 'Pesan berikutnya kembali seperti biasa dan tersimpan di riwayat.'
-        : 'Semua peserta akan diberi tahu. Pesan berikutnya tampil acak, harus diketuk untuk dibaca, dan isi aslinya musnah dari setiap HP 60 detik setelah dibuka.',
+        : 'Semua peserta akan diberi tahu. Pesan berikutnya tampil acak, harus diketuk untuk dibaca, dan isi aslinya musnah dari setiap HP setelah waktu bacanya habis (minimal 60 detik, lebih lama untuk pesan panjang).',
       [{ text: 'Batal', style: 'cancel' }, { text: aktif ? 'Matikan' : 'Nyalakan', onPress: () => { kirimKe(kunci, aktif ? ISI_SENYAP_PADAM : ISI_SENYAP_NYALA) } }])
   }
   const tandaAir = `${sesi.nama} · ${jam(Date.now())}`
@@ -1195,6 +1195,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
 
   // Beranda hanya memuat obrolan yang sudah berjalan, yang terbaru di atas. Anggota lain (bisa ribuan)
   // tidak ditampilkan semua: dicari lewat kolom cari, atau dipilih dari "Obrolan baru".
+  const P = warna()
   const q = cari.trim().toLowerCase()
   const terakhirWaktu = (kunci: string) => (pesan[kunci] ?? []).slice(-1)[0]?.waktu ?? 0
   type Baris = { t: 'seksi'; label: string } | { t: 'grup'; g: RingkasGrup } | { t: 'orang'; a: Anggota }
@@ -1248,7 +1249,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     // Pesan terakhir saya yang masih diproses: tampilkan putaran/jam kecil di depan cuplikan
     const tahap = terakhir ? keadaanKirim(terakhir) : null
     return (
-      <View style={{ borderRadius: 20, marginHorizontal: 12, marginVertical: 4, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: n > 0 ? '#CFE3F8' : '#EBEFF3' }}>
+      <View style={{ borderRadius: 20, marginHorizontal: 12, marginVertical: 4, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: n > 0 ? P.garisAktif : P.garis }}>
         <BarisGeser
           aksi={aksi}
           terbuka={geserBuka === kunci}
@@ -1260,7 +1261,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
             <View>
               {avatar}
               {grupIni ? (
-                <View style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: '#1976D2', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: P.aksen, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
                   <IkonGrup ukuran={12} tebal={2.4} />
                 </View>
               ) : null}
@@ -1269,13 +1270,13 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[s.nama, { flexShrink: 1, fontWeight: n > 0 ? '800' : '700' }]} numberOfLines={1}>{judul}</Text>
                 {grupIni ? (
-                  <View style={{ backgroundColor: '#E3EEF9', borderRadius: 7, paddingHorizontal: 6, paddingVertical: 1 }}>
-                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#0B4F8A', letterSpacing: 0.4 }}>GRUP{jumlah ? ` · ${jumlah}` : ''}</Text>
+                  <View style={{ backgroundColor: P.aksenMuda, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 1 }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: P.aksenTua, letterSpacing: 0.4 }}>GRUP{jumlah ? ` · ${jumlah}` : ''}</Text>
                   </View>
                 ) : null}
                 <View style={{ flex: 1 }} />
                 {diblokir ? <Text style={{ fontSize: 11, color: '#F57C00', fontWeight: '700' }}>DIBLOKIR</Text> : null}
-                {terakhir ? <Text style={{ fontSize: 12, color: n > 0 ? '#1976D2' : '#8696A0', fontWeight: n > 0 ? '700' : '400' }}>{waktuDaftar(terakhir.waktu)}</Text> : null}
+                {terakhir ? <Text style={{ fontSize: 12, color: n > 0 ? P.aksen : '#8696A0', fontWeight: n > 0 ? '700' : '400' }}>{waktuDaftar(terakhir.waktu)}</Text> : null}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
                 {tahap === 'mengirim' ? <PutaranKecil /> : tahap === 'menunggu' ? <JamKecil /> : null}
@@ -1362,6 +1363,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         )}
       </View>
       <View style={{ flex: 1 }}>
+      <HiasanLatar tema={tema} />
       {tab === 'pengumuman' ? (
         <TabPengumuman
           token={sesi.token}
@@ -1402,7 +1404,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
             {data.length ? (
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 18, marginTop: 12, marginBottom: 6 }}>
                 <Text style={{ fontSize: 17, fontWeight: '800', color: '#111B21' }}>Obrolan</Text>
-                {totalBelumBaca ? <Text style={{ fontSize: 12.5, color: '#1976D2', fontWeight: '700' }}>{totalBelumBaca} belum dibaca</Text> : null}
+                {totalBelumBaca ? <Text style={{ fontSize: 12.5, color: P.aksen, fontWeight: '700' }}>{totalBelumBaca} belum dibaca</Text> : null}
               </View>
             ) : null}
             {berjalanSemua.length ? (
@@ -1413,10 +1415,10 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
                   const n = k === 'semua' ? 0 : berjalanSemua.filter(x => x.b.t === (k === 'grup' ? 'grup' : 'orang')).reduce((t, x) => t + belumBacaBaris(x), 0)
                   return (
                     <Pressable key={k} onPress={() => setPilahan(k)} accessibilityRole="tab" accessibilityState={{ selected: aktif }}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 32, borderRadius: 16, backgroundColor: aktif ? '#1976D2' : '#fff', borderWidth: 1, borderColor: aktif ? '#1976D2' : '#DCE3EA' }}>
-                      {k === 'grup' ? <IkonGrup ukuran={14} warna={aktif ? '#fff' : '#0B4F8A'} /> : null}
-                      <Text style={{ fontSize: 13.5, fontWeight: '700', color: aktif ? '#fff' : '#0B4F8A' }}>{label}</Text>
-                      {n ? <View style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: aktif ? '#fff' : '#1976D2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 11, fontWeight: '800', color: aktif ? '#1976D2' : '#fff' }}>{n}</Text></View> : null}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 32, borderRadius: 16, backgroundColor: aktif ? P.aksen : '#fff', borderWidth: 1, borderColor: aktif ? P.aksen : P.garis }}>
+                      {k === 'grup' ? <IkonGrup ukuran={14} warna={aktif ? '#fff' : P.aksenTua} /> : null}
+                      <Text style={{ fontSize: 13.5, fontWeight: '700', color: aktif ? '#fff' : P.aksenTua }}>{label}</Text>
+                      {n ? <View style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: aktif ? '#fff' : P.aksen, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 11, fontWeight: '800', color: aktif ? P.aksen : '#fff' }}>{n}</Text></View> : null}
                     </Pressable>
                   )
                 })}
@@ -1425,7 +1427,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           </>
         )}
         ListEmptyComponent={q ? <Text style={s.kosong}>Tidak ada yang cocok dengan “{cari.trim()}”.</Text> : berjalanSemua.length ? <Text style={s.kosong}>{pilahan === 'grup' ? 'Belum ada obrolan grup.' : 'Belum ada obrolan pribadi.'}</Text> : (
-          <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: '#fff', borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#EBEFF3' }}>
+          <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: '#fff', borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: P.garis }}>
             <Text style={{ fontSize: 16, fontWeight: '800', color: '#111B21' }}>Belum ada obrolan</Text>
             <Text style={{ fontSize: 13.5, color: '#667781', textAlign: 'center', lineHeight: 19 }}>Ketuk tombol Pesan baru di tengah bawah untuk mulai mengobrol.</Text>
           </View>
@@ -1487,6 +1489,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
 function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, buka, keluar }: {
   sesi: Sesi; fotoSaya: number; peran: string; menunggu: number; jumlahFavorit: number; buka: (l: Layar) => void; keluar: () => void
 }) {
+  const P = warna()
   const admin = peran !== 'USER'
   const baris = (label: string, onPress: () => void, opsi?: { lencana?: number; warna?: string; urai?: string }) => (
     <Pressable key={label} onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 15, paddingHorizontal: 16, backgroundColor: pressed ? '#F3F7FB' : '#fff', borderBottomWidth: 1, borderBottomColor: '#EEF1F4' })}>
@@ -1504,12 +1507,12 @@ function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, buka, kelua
         <Avatar jenis="anggota" id={sesi.id} v={fotoSaya} nama={sesi.nama} ukuran={92} />
         <Text style={{ fontSize: 20, fontWeight: '800', color: '#111B21', textAlign: 'center', paddingHorizontal: 20 }}>{sesi.nama}</Text>
         {admin ? <Text style={{ color: EMAS_TUA, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN'}</Text> : null}
-        <Text style={{ color: '#1976D2', fontWeight: '700' }}>Lihat & ubah profil</Text>
+        <Text style={{ color: P.aksen, fontWeight: '700' }}>Lihat & ubah profil</Text>
       </Pressable>
       {/* Balanjo: rincian balanjo bulanan & tunjangan hari raya (belum tersedia) */}
       <Pressable
         onPress={() => Alert.alert('Balanjo segera hadir', 'Rincian balanjo bulanan dan tunjangan hari raya Anda akan dapat dilihat di sini.')}
-        style={({ pressed }) => ({ marginHorizontal: 12, marginBottom: 14, borderRadius: 20, padding: 16, backgroundColor: pressed ? '#0A4478' : '#0B4F8A', overflow: 'hidden' })}
+        style={({ pressed }) => ({ marginHorizontal: 12, marginBottom: 14, borderRadius: 20, padding: 16, backgroundColor: P.header, opacity: pressed ? 0.9 : 1, overflow: 'hidden' })}
         accessibilityRole="button"
         accessibilityLabel="Balanjo, segera hadir"
       >
@@ -1521,21 +1524,21 @@ function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, buka, kelua
             <Text style={{ color: '#3A2E00', fontSize: 11, fontWeight: '800', letterSpacing: 0.4 }}>SEGERA HADIR</Text>
           </View>
         </View>
-        <Text style={{ color: '#CFE3F8', fontSize: 13.5, marginTop: 6, lineHeight: 19 }}>Rincian balanjo bulanan dan tunjangan hari raya (THR) Anda.</Text>
+        <Text style={{ color: P.garisAktif, fontSize: 13.5, marginTop: 6, lineHeight: 19 }}>Rincian balanjo bulanan dan tunjangan hari raya (THR) Anda.</Text>
       </Pressable>
-      <View style={{ marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
+      <View style={{ marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: P.garis }}>
         {baris('Status & foto saya', () => buka({ j: 'profil', jenis: 'saya', balik: { j: 'daftar' } }))}
         {baris(`Pesan berbintang${jumlahFavorit ? ` (${jumlahFavorit})` : ''}`, () => buka({ j: 'favorit' }))}
         {baris('Pengaturan', () => buka({ j: 'pengaturan' }))}
       </View>
       {admin ? (
-        <View style={{ marginHorizontal: 12, marginTop: 14, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
+        <View style={{ marginHorizontal: 12, marginTop: 14, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: P.garis }}>
           {baris('Kelola anggota', () => buka({ j: 'admin' }), { lencana: menunggu, urai: menunggu ? `${menunggu} permohonan menunggu` : undefined })}
           {baris('Grup baru', () => buka({ j: 'buatGrup' }))}
           {peran === 'ADMIN_UTAMA' ? baris('Lacak kebocoran dokumen', () => buka({ j: 'lacak' }), { urai: 'Siapa mengunduh berkas apa' }) : null}
         </View>
       ) : null}
-      <View style={{ marginHorizontal: 12, marginTop: 14, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
+      <View style={{ marginHorizontal: 12, marginTop: 14, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: P.garis }}>
         {baris('Keluar', keluar, { warna: '#E53935' })}
       </View>
     </ScrollViewProfil>

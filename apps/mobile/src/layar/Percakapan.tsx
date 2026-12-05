@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ActivityIndicator, Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View, type RefreshControlProps } from 'react-native'
 import type { Pesan } from '../server'
-import { awalNama, jam, labelHari, sehari, s } from '../gaya'
+import { awalNama, jam, labelHari, sehari, s, warna } from '../gaya'
+import { HiasanLatar, temaAktif } from '../tema'
 import { buka, ringkas, type Lampiran } from '../konten'
 import { GeserPesan } from '../geser'
 import { BilahRekam } from '../suara'
@@ -107,7 +108,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   const W = WARNA_SENYAP
   // warna khas kanal resmi (mode senyap tidak berlaku di kanal)
   const K = kanal && !gelap ? { header: '#0F5F55', latar: '#E3F0EC', bilah: '#D5E9E3', garis: '#9CCBBE', teks: '#0F5F55' } : null
-  const dasarAlat = senyap?.aktif ? '#1F7A5C' : K ? K.header : '#1976D2'
+  const P = warna()
+  const dasarAlat = senyap?.aktif ? '#1F7A5C' : K ? K.header : P.aksen
   const daftarRef = useRef<FlatList<Baris>>(null)
   const [papan, setPapan] = useState(false)
   useEffect(() => {
@@ -211,11 +213,12 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
       </View>
       {/* Deretan kabar disembunyikan saat papan ketik terbuka, dan selama mode senyap (fokus pada percakapan). */}
       {papan || gelap ? null : bilahAtas}
-      <View style={{ flex: 1, backgroundColor: gelap ? W.ruang : K ? K.latar : '#E6EDF5' }}>
+      <View style={{ flex: 1, backgroundColor: gelap ? W.ruang : K ? K.latar : P.ruang }}>
+        {gelap || K ? null : <HiasanLatar tema={temaAktif()} />}
         {gelap ? (
           <View style={[s.sistem, { backgroundColor: '#11261F' }]}>
             <Text style={[s.sistemTeks, { color: W.aksen }]}>
-              Mode senyap. Pesan tampil sebagai huruf acak dan baru terbaca setelah diketuk. Isi aslinya musnah dari HP 60 detik setelah dibuka, atau saat aplikasi ditinggalkan. Tidak bisa disalin, diteruskan, atau difavoritkan.
+              Mode senyap. Pesan tampil sebagai huruf acak dan baru terbaca setelah diketuk. Isi aslinya musnah dari HP setelah waktu baca habis (minimal 60 detik, lebih lama untuk pesan panjang), atau saat aplikasi ditinggalkan. Tidak bisa disalin, diteruskan, atau difavoritkan.
             </Text>
           </View>
         ) : K && kanal ? (
@@ -294,9 +297,9 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
                     {k.balas ? (
                       <Pressable
                         onPress={() => lompat(k.balas!.r, k.balas!.d)}
-                        style={{ backgroundColor: 'rgba(0,0,0,0.06)', borderLeftWidth: 4, borderLeftColor: '#1976D2', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5, marginBottom: 4, minWidth: 140 }}
+                        style={{ backgroundColor: 'rgba(0,0,0,0.06)', borderLeftWidth: 4, borderLeftColor: P.aksen, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5, marginBottom: 4, minWidth: 140 }}
                       >
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#1976D2' }} numberOfLines={1}>{namaBalas ? namaBalas(k.balas.d) : 'Pesan'}</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: P.aksen }} numberOfLines={1}>{namaBalas ? namaBalas(k.balas.d) : 'Pesan'}</Text>
                         <Text style={{ fontSize: 13, color: '#54656f' }} numberOfLines={2}>{k.balas.c || 'Pesan'}</Text>
                       </Pressable>
                     ) : null}
@@ -417,9 +420,9 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
       ) : null}
       {balasan ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: '#E3E6E8' }}>
-          <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: '#1976D2' }} />
+          <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: P.aksen }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#1976D2' }} numberOfLines={1}>Membalas {namaBalas ? namaBalas(balasan.dari) : ''}</Text>
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: P.aksen }} numberOfLines={1}>Membalas {namaBalas ? namaBalas(balasan.dari) : ''}</Text>
             <Text style={{ fontSize: 13.5, color: '#54656f' }} numberOfLines={1}>{ringkas(balasan.teks) || 'Pesan'}</Text>
           </View>
           <Pressable onPress={batalBalas} hitSlop={10} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#EEF0F1', alignItems: 'center', justifyContent: 'center' }}>
@@ -428,7 +431,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
         </View>
       ) : null}
       {aksara && !sunting ? <PratinjauAksara teks={teks} /> : null}
-      <View style={{ backgroundColor: gelap ? W.bilah : K ? K.bilah : '#EEF2F7', borderTopWidth: K ? 1 : 0, borderTopColor: K?.garis, paddingTop: 8, paddingBottom: papan ? 4 : Math.max(insets.bottom, 6), gap: 4 }}>
+      <View style={{ backgroundColor: gelap ? W.bilah : K ? K.bilah : P.bilahKetik, borderTopWidth: K ? 1 : 0, borderTopColor: K?.garis, paddingTop: 8, paddingBottom: papan ? 4 : Math.max(insets.bottom, 6), gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8 }}>
           <View style={{ flex: 1, backgroundColor: gelap ? W.kolom : '#fff', borderRadius: 24, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', elevation: 1 }}>
             <TextInput

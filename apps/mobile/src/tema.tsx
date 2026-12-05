@@ -1,14 +1,36 @@
-import { View } from 'react-native'
+import { Text, View } from 'react-native'
 import Signal from '../modules/signal-protocol/src'
-import { setTemaWarna } from './gaya'
+import { PALET_STANDAR, setTemaWarna, type Palet } from './gaya'
 
 export type Tema = 'standar' | 'hitam' | 'adven' | 'natal'
 
-export const TEMA: Record<Tema, { nama: string; urai: string; header: string; subjudul: string; latar: string; contoh: string[] }> = {
-  standar: { nama: 'Standar', urai: 'Biru HKBP', header: '#0B4F8A', subjudul: '#CFE3F7', latar: '#F2F5F9', contoh: ['#0B4F8A', '#42A5F5'] },
-  hitam: { nama: 'Hitam', urai: 'Elegan dan tenang', header: '#14181C', subjudul: '#B8C2CC', latar: '#ECEFF2', contoh: ['#14181C', '#5F6B76'] },
-  adven: { nama: 'Adven', urai: 'Ungu, empat lilin Adven', header: '#4A1F6E', subjudul: '#E3D3F2', latar: '#F5F1F9', contoh: ['#4A1F6E', '#E7A5C9'] },
-  natal: { nama: 'Natal', urai: 'Merah, hijau, dan bintang', header: '#8E1B22', subjudul: '#F6D9DA', latar: '#FBF4F2', contoh: ['#8E1B22', '#1E6B3C'] },
+type InfoTema = Palet & { nama: string; urai: string; contoh: string[] }
+
+/** Setiap tema mewarnai seluruh aplikasi, bukan hanya header. */
+export const TEMA: Record<Tema, InfoTema> = {
+  standar: { ...PALET_STANDAR, nama: 'Standar', urai: 'Biru HKBP', contoh: ['#0B4F8A', '#42A5F5'] },
+  hitam: {
+    nama: 'Hitam', urai: 'Elegan dan tenang', contoh: ['#14181C', '#5F6B76'],
+    header: '#14181C', subjudul: '#B8C2CC', latar: '#ECEFF2',
+    aksen: '#2F3A45', aksenTua: '#14181C', aksenMuda: '#E1E5E9',
+    gelembung: '#DCE1E6', ruang: '#E4E8EB', bilahKetik: '#EDEFF1', garis: '#E0E4E8', garisAktif: '#C5CDD5',
+    bilah: '#14181C', bilahPudar: '#9AA6B2',
+  },
+  adven: {
+    nama: 'Adven', urai: 'Ungu, empat lilin Adven', contoh: ['#4A1F6E', '#E7A5C9'],
+    header: '#4A1F6E', subjudul: '#E3D3F2', latar: '#F5F1F9',
+    aksen: '#6E3FA0', aksenTua: '#4A1F6E', aksenMuda: '#EEE4F7',
+    gelembung: '#E7DAF4', ruang: '#EDE6F4', bilahKetik: '#F2ECF8', garis: '#E8DFF1', garisAktif: '#D5C2EA',
+    bilah: '#4A1F6E', bilahPudar: '#CDB8E3',
+  },
+  natal: {
+    nama: 'Natal', urai: 'Lampu, salju, merah, hijau, dan bintang', contoh: ['#B3141E', '#1E6B3C', '#F5C518'],
+    header: '#B3141E', subjudul: '#FFE3E5', latar: '#FFF7F2',
+    aksen: '#C62828', aksenTua: '#8E1B22', aksenMuda: '#FDE4E4',
+    // gelembung keluar hijau muda, header merah, bilah bawah hijau: suasana Natal di seluruh aplikasi
+    gelembung: '#D9F0DF', ruang: '#F8EEE8', bilahKetik: '#FBF0EA', garis: '#F1E1DA', garisAktif: '#F3B9BC',
+    bilah: '#1E6B3C', bilahPudar: '#BFE3CB',
+  },
 }
 
 let aktif: Tema = 'standar'
@@ -17,8 +39,7 @@ export const temaAktif = () => aktif
 /** Memasang warna tema ke gaya bersama (header, subjudul, latar layar). */
 export function pasangTema(t: Tema) {
   aktif = TEMA[t] ? t : 'standar'
-  const w = TEMA[aktif]
-  setTemaWarna(w.header, w.subjudul, w.latar)
+  setTemaWarna(TEMA[aktif])
 }
 
 export async function muatTema(): Promise<Tema> {
@@ -70,22 +91,62 @@ export function HiasanTema({ tema }: { tema: Tema }) {
     )
   }
   if (tema === 'natal') {
-    const salju = [[18, 10, 4], [60, 30, 3], [110, 6, 5], [160, 26, 3], [210, 12, 4], [250, 34, 3], [300, 8, 3]]
+    const salju = [[14, 4, 3], [44, 26, 2], [78, 10, 4], [112, 30, 2], [140, 2, 3], [176, 22, 3], [205, 8, 2], [236, 28, 4], [268, 4, 3], [300, 20, 2]]
+    const lampu = ['#FF4D4D', '#FFD54A', '#4CD07D', '#5AB8FF', '#FFFFFF']
     return (
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
         {salju.map(([x, y, r], i) => (
-          <View key={i} style={{ position: 'absolute', left: `${(x / 320) * 100}%`, top: 34 + y, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+          <View key={i} style={{ position: 'absolute', left: `${(x / 320) * 100}%`, top: 26 + y, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: 'rgba(255,255,255,0.55)' }} />
         ))}
-        {/* bintang Betlehem */}
-        <View style={{ position: 'absolute', right: 152, top: 44, width: 14, height: 14, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ position: 'absolute', width: 14, height: 3, borderRadius: 2, backgroundColor: '#F5C518' }} />
-          <View style={{ position: 'absolute', width: 3, height: 14, borderRadius: 2, backgroundColor: '#F5C518' }} />
-          <View style={{ position: 'absolute', width: 10, height: 2, borderRadius: 1, backgroundColor: '#F5C518', transform: [{ rotate: '45deg' }] }} />
-          <View style={{ position: 'absolute', width: 10, height: 2, borderRadius: 1, backgroundColor: '#F5C518', transform: [{ rotate: '-45deg' }] }} />
+        <Bintang kanan={150} atas={34} />
+        {/* untaian lampu Natal di tepi bawah header */}
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 2, height: 16 }}>
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 4, height: 1.5, backgroundColor: '#2E7D4F' }} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+            {Array.from({ length: 16 }, (_, i) => (
+              <View key={i} style={{ alignItems: 'center', marginTop: i % 2 ? 4 : 2 }}>
+                <View style={{ width: 4, height: 3, backgroundColor: '#2E7D4F', borderRadius: 1 }} />
+                <View style={{ width: 7, height: 9, borderRadius: 4, backgroundColor: lampu[i % lampu.length], shadowColor: lampu[i % lampu.length], shadowOpacity: 0.9, shadowRadius: 4, elevation: 3 }} />
+              </View>
+            ))}
+          </View>
         </View>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: '#1E6B3C' }} />
       </View>
     )
   }
   return null
+}
+
+/** Bintang Betlehem berkilau (delapan sinar + inti bercahaya). */
+function Bintang({ kanan, atas, ukuran = 18 }: { kanan: number; atas: number; ukuran?: number }) {
+  const u = ukuran
+  return (
+    <View style={{ position: 'absolute', right: kanan, top: atas, width: u * 2, height: u * 2, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', width: u * 1.6, height: u * 1.6, borderRadius: u, backgroundColor: 'rgba(255,213,74,0.22)' }} />
+      <View style={{ position: 'absolute', width: u * 1.5, height: 3, borderRadius: 2, backgroundColor: '#FFD54A' }} />
+      <View style={{ position: 'absolute', width: 3, height: u * 1.9, borderRadius: 2, backgroundColor: '#FFD54A' }} />
+      <View style={{ position: 'absolute', width: u, height: 2, borderRadius: 1, backgroundColor: '#FFE88A', transform: [{ rotate: '45deg' }] }} />
+      <View style={{ position: 'absolute', width: u, height: 2, borderRadius: 1, backgroundColor: '#FFE88A', transform: [{ rotate: '-45deg' }] }} />
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFF6CC' }} />
+    </View>
+  )
+}
+
+/**
+ * Hiasan latar badan aplikasi (di belakang daftar obrolan dan percakapan). Natal: kepingan salju dan bintang kecil
+ * yang samar; tema lain tanpa hiasan. Tidak dapat diketuk.
+ */
+export function HiasanLatar({ tema }: { tema: Tema }) {
+  if (tema !== 'natal') return null
+  const titik: [number, number, string, number][] = [
+    [6, 8, '❄', 18], [78, 4, '✦', 12], [40, 16, '❄', 13], [88, 22, '❄', 20], [18, 34, '✦', 10], [62, 38, '❄', 16],
+    [92, 48, '✦', 11], [8, 56, '❄', 21], [46, 62, '❄', 12], [74, 70, '✦', 13], [24, 78, '❄', 17], [86, 86, '❄', 14], [52, 92, '✦', 10],
+  ]
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' }}>
+      {titik.map(([x, y, c, u], i) => (
+        <Text key={i} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, fontSize: u, color: c === '✦' ? '#E8B931' : i % 2 ? '#E7B7B2' : '#A9D3B5', opacity: 0.55 }}>{c}</Text>
+      ))}
+    </View>
+  )
 }

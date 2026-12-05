@@ -2,11 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Svg, { Path, Rect } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { HIJAU_TUA } from '../gaya'
-
-/** Bilah berdasar biru HKBP (sewarna header); ikon putih. */
-const DASAR = HIJAU_TUA
-const PUDAR = '#B9CDE2' // biru sangat muda: lembut di mata, tetap terbaca di atas biru tua
+import { warna as warnaTema } from '../gaya'
 
 export type Tab = 'obrolan' | 'pengumuman' | 'kanal' | 'profil'
 
@@ -67,6 +63,7 @@ function jalurAtas(w: number, cx: number) {
 
 /** Tombol "Pesan baru": lingkaran putih bertanda + biru yang duduk di lekukan bilah biru. */
 function TombolTengah({ tekan }: { tekan: () => void }) {
+  const P = warnaTema()
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
       <Pressable
@@ -77,13 +74,13 @@ function TombolTengah({ tekan }: { tekan: () => void }) {
         style={({ pressed }) => ({
           // pusat tombol tepat di garis atas bilah, menyisakan celah merata di dalam lekukan
           marginTop: -(6 + TOMBOL / 2), width: TOMBOL, height: TOMBOL, borderRadius: TOMBOL / 2,
-          backgroundColor: pressed ? '#E3EEF9' : '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#1976D2',
+          backgroundColor: pressed ? '#E3EEF9' : '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: P.aksen,
           elevation: 6, shadowColor: '#06284A', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
           transform: [{ scale: pressed ? 0.94 : 1 }],
         })}
       >
-        <View style={{ position: 'absolute', width: 22, height: 3.5, borderRadius: 2, backgroundColor: DASAR }} />
-        <View style={{ position: 'absolute', width: 3.5, height: 22, borderRadius: 2, backgroundColor: DASAR }} />
+        <View style={{ position: 'absolute', width: 22, height: 3.5, borderRadius: 2, backgroundColor: P.bilah }} />
+        <View style={{ position: 'absolute', width: 3.5, height: 22, borderRadius: 2, backgroundColor: P.bilah }} />
       </Pressable>
     </View>
   )
@@ -91,6 +88,10 @@ function TombolTengah({ tekan }: { tekan: () => void }) {
 
 export function BilahTab({ aktif, pilih, lencana, pesanBaru }: { aktif: Tab; pilih: (t: Tab) => void; lencana?: Partial<Record<Tab, number>>; pesanBaru?: () => void }) {
   const insets = useSafeAreaInsets()
+  // Bilah berdasar warna tema (biru HKBP pada tema standar); ikon putih, tab tak aktif warna muda padat.
+  const P = warnaTema()
+  const DASAR = P.bilah
+  const PUDAR = P.bilahPudar
   const daftar = Object.keys(LABEL) as Tab[]
   const [ukuran, setUkuran] = useState({ w: 0, h: 0 })
   const atas = ukuran.w ? jalurAtas(ukuran.w, ukuran.w / 2) : ''

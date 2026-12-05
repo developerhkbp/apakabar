@@ -124,10 +124,45 @@ export const s = StyleSheet.create({
   dihapusTeks: { fontSize: 14, fontStyle: 'italic', color: ABU },
 })
 
+/** Palet tema: header sampai badan aplikasi (tombol, kartu, gelembung pesan, kolom ketik, bilah bawah). */
+export type Palet = {
+  header: string; subjudul: string; latar: string
+  aksen: string; aksenTua: string; aksenMuda: string
+  gelembung: string; ruang: string; bilahKetik: string
+  garis: string; garisAktif: string
+  bilah: string; bilahPudar: string
+}
+export const PALET_STANDAR: Palet = {
+  header: HIJAU_TUA, subjudul: '#CFE3F7', latar: LATAR,
+  aksen: '#1976D2', aksenTua: HIJAU_TUA, aksenMuda: '#E3EEF9',
+  gelembung: GELEMBUNG_KELUAR, ruang: LATAR_OBROLAN, bilahKetik: '#EEF2F7',
+  garis: '#EBEFF3', garisAktif: '#CFE3F8',
+  bilah: HIJAU_TUA, bilahPudar: '#B9CDE2',
+}
+let palet: Palet = PALET_STANDAR
+/** Warna tema yang sedang aktif; dibaca saat menggambar. */
+export const warna = () => palet
+
 let warnaTema = { header: HIJAU_TUA, subjudul: '#CFE3F7', latar: LATAR }
 let adminAktif = false
 function terapkanTema() {
-  const b = s as { header: object; subjudul: object; root: object }
+  const b = s as unknown as Record<string, object>
+  const p = palet
+  b.keluar = { ...s.keluar, backgroundColor: p.gelembung }
+  b.lencana = { ...s.lencana, backgroundColor: p.aksen }
+  b.tombol = { ...s.tombol, backgroundColor: p.aksen }
+  b.tombolTepi = { ...s.tombolTepi, borderColor: p.aksen }
+  b.tombolTepiTeks = { ...s.tombolTepiTeks, color: p.aksenTua }
+  b.pengirim = { ...s.pengirim, color: p.aksenTua }
+  b.tabTeksAktif = { ...s.tabTeksAktif, color: p.aksenTua }
+  b.aksi = { ...s.aksi, borderColor: p.aksen }
+  b.aksiTeks = { ...s.aksiTeks, color: p.aksenTua }
+  b.aksiPenuh = { ...s.aksiPenuh, backgroundColor: p.aksen }
+  b.centangAktif = { ...s.centangAktif, backgroundColor: p.aksen, borderColor: p.aksen }
+  b.lencanaPeran = { ...s.lencanaPeran, backgroundColor: p.aksenMuda }
+  b.lencanaPeranTeks = { ...s.lencanaPeranTeks, color: p.aksenTua }
+  b.avatarTeks = { ...s.avatarTeks, color: p.aksenTua }
+  b.avatar = { ...s.avatar, backgroundColor: p.aksenMuda }
   // Header emas penanda admin hanya pada tema standar; tema lain tetap memakai warnanya (lencana ADMIN tetap tampil).
   const emas = adminAktif && warnaTema.header === HIJAU_TUA
   b.header = { ...s.header, backgroundColor: emas ? EMAS_TUA : warnaTema.header }
@@ -136,8 +171,9 @@ function terapkanTema() {
 }
 
 /** Warna tema aplikasi (Standar, Hitam, Adven, Natal). */
-export function setTemaWarna(header: string, subjudul: string, latar: string) {
-  warnaTema = { header, subjudul, latar }
+export function setTemaWarna(p: Palet) {
+  palet = p
+  warnaTema = { header: p.header, subjudul: p.subjudul, latar: p.latar }
   terapkanTema()
 }
 
