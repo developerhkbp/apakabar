@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ActivityIndicator, Alert, AppState, BackHandler, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
-  adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, muatRiwayat, muatSesi, Obrolan,
+  adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, mintaKodeAdmin, muatRiwayat, muatSesi, Obrolan,
   profilAnggota, simpanRiwayat, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
   GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type InfoKanalGrup, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
 } from './src/server'
@@ -93,6 +93,7 @@ function Masuk({ onMasuk }: { onMasuk: (x: Sesi) => void }) {
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState('')
   const [info, setInfo] = useState('')
+  const [lewatAdmin, setLewatAdmin] = useState(false)
 
   const jalan = async (fn: () => Promise<void>) => {
     setSibuk(true)
@@ -105,14 +106,16 @@ function Masuk({ onMasuk }: { onMasuk: (x: Sesi) => void }) {
       <StatusBar style="dark" />
       <View style={s.masukIsi}>
         <View style={{ alignItems: 'center', marginBottom: 20, gap: 10 }}><Logo ukuran={88} /><Wordmark tinggi={40} varian="gelap" /></View>
-        <Text style={s.masukJudul}>Masukkan nomor WhatsApp Anda</Text>
+        <Text style={s.masukJudul}>Masukkan nomor HP Anda</Text>
         <Text style={s.masukUrai}>
           {tahap === 'nomor'
-            ? 'Kode verifikasi akan dikirim ke nomor WhatsApp Anda.'
-            : 'Masukkan kode 6 digit yang dikirim ke WhatsApp Anda.'}
+            ? 'Kode masuk 6 digit dikirim lewat WhatsApp. Tidak memakai WhatsApp? Minta kode ke admin.'
+            : lewatAdmin
+              ? 'Masukkan kode 6 digit yang disampaikan admin ApaKabaR kepada Anda.'
+              : 'Masukkan kode 6 digit yang dikirim ke WhatsApp Anda.'}
         </Text>
         {tahap === 'nomor' ? (
-          <TextInput style={s.input} value={nomor} onChangeText={setNomor} placeholder="Nomor WhatsApp, mis. 0812xxxxxxx" keyboardType="phone-pad" autoFocus />
+          <TextInput style={s.input} value={nomor} onChangeText={setNomor} placeholder="Nomor HP, mis. 0812xxxxxxx" keyboardType="phone-pad" autoFocus />
         ) : (
           <TextInput style={[s.input, { letterSpacing: 8, textAlign: 'center' }]} value={kode} onChangeText={setKode} placeholder="------" keyboardType="number-pad" maxLength={6} autoFocus />
         )}
@@ -131,8 +134,27 @@ function Masuk({ onMasuk }: { onMasuk: (x: Sesi) => void }) {
             }
           })}
         >
-          {sibuk ? <ActivityIndicator color="#fff" /> : <Text style={s.tombolTeks}>{tahap === 'nomor' ? 'Berikutnya' : 'Verifikasi'}</Text>}
+          {sibuk ? <ActivityIndicator color="#fff" /> : <Text style={s.tombolTeks}>{tahap === 'nomor' ? 'Kirim kode lewat WhatsApp' : 'Verifikasi'}</Text>}
         </Pressable>
+        {tahap === 'nomor' ? (
+          // Jalur tanpa aplikasi lain: admin utama menerbitkan kode dan menyampaikannya lewat telepon/tatap muka.
+          <Pressable
+            disabled={sibuk}
+            onPress={() => jalan(async () => {
+              const r = await mintaKodeAdmin(nomor)
+              setLewatAdmin(true)
+              setInfo(r.pesan)
+              setTahap('kode')
+            })}
+            style={({ pressed }) => ({ marginTop: 12, paddingVertical: 13, borderRadius: 24, alignItems: 'center', borderWidth: 1.5, borderColor: '#0B4F8A', backgroundColor: pressed ? '#E3EEF9' : 'transparent', opacity: sibuk ? 0.5 : 1 })}
+          >
+            <Text style={{ color: '#0B4F8A', fontSize: 15, fontWeight: '700' }}>Minta kode ke admin (tanpa WhatsApp)</Text>
+          </Pressable>
+        ) : (
+          <Pressable onPress={() => { setTahap('nomor'); setKode(''); setInfo(''); setGalat(''); setLewatAdmin(false) }} hitSlop={8} style={{ marginTop: 14, alignSelf: 'center' }}>
+            <Text style={{ color: '#0B4F8A', fontSize: 14, fontWeight: '600' }}>Ganti nomor atau cara masuk</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   )

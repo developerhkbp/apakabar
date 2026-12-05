@@ -29,6 +29,7 @@ export class PushService implements OnModuleDestroy {
 
   constructor(private readonly prisma: PrismaService, private readonly redis: RedisService, peristiwa: PeristiwaService) {
     peristiwa.on('anggota-menunggu', () => { this.kabariAdminMenunggu().catch((e) => this.log.warn(`Push admin gagal: ${(e as Error).message}`)) })
+    peristiwa.on('permintaan-kode', () => { this.kabariPermintaanKode().catch((e) => this.log.warn(`Push admin utama gagal: ${(e as Error).message}`)) })
     const jalur = process.env.FIREBASE_KEY_PATH
     if (!jalur) {
       this.log.warn('FIREBASE_KEY_PATH kosong — push Android dinonaktifkan')
@@ -67,6 +68,20 @@ export class PushService implements OnModuleDestroy {
     })
     for (const p of admin) {
       const berlaku = await this.kirim(p.pushToken!, { isi: 'Ada anggota menunggu persetujuan', tag: 'menunggu-persetujuan', tujuan: 'persetujuan' })
+      if (!berlaku) await this.hapusToken(p.anggotaId, p.pushToken!)
+    }
+  }
+
+  /** Kabari admin utama: ada pengguna tanpa WhatsApp yang meminta kode masuk. Dibatasi sekali per menit. */
+  async kabariPermintaanKode() {
+    if (!this.aktif) return
+    if ((await this.redis.tambahHitung('push-permintaan-kode', 60)) > 1) return
+    const admin = await this.prisma.perangkat.findMany({
+      where: { pushToken: { not: null }, anggota: { status: 'AKTIF', peran: 'ADMIN_UTAMA' } },
+      select: { anggotaId: true, pushToken: true },
+    })
+    for (const p of admin) {
+      const berlaku = await this.kirim(p.pushToken!, { isi: 'Ada permintaan kode masuk', tag: 'permintaan-kode', tujuan: 'persetujuan' })
       if (!berlaku) await this.hapusToken(p.anggotaId, p.pushToken!)
     }
   }

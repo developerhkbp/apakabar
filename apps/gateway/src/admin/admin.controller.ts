@@ -9,6 +9,7 @@ import { GrupOtomatisService } from '../grup/grup-otomatis.service'
 import { SinkronService } from '../sinkron/sinkron.service'
 import { KontakService } from '../kontak/kontak.service'
 import { AkunService } from '../akun/akun.service'
+import { AuthService } from '../auth/auth.service'
 
 type StatusAnggota = 'DIUNDANG' | 'MENUNGGU' | 'AKTIF' | 'DITANGGUHKAN'
 const STATUS: StatusAnggota[] = ['DIUNDANG', 'MENUNGGU', 'AKTIF', 'DITANGGUHKAN']
@@ -57,7 +58,39 @@ export class AdminController {
     private readonly sinkron: SinkronService,
     private readonly kontak: KontakService,
     private readonly akun: AkunService,
+    private readonly auth: AuthService,
   ) {}
+
+  private pastikanUtama(p: Pengguna) {
+    if (p.peran !== 'ADMIN_UTAMA') throw new ForbiddenException('Hanya admin utama yang dapat menerbitkan kode masuk')
+  }
+
+  /** Permintaan kode masuk (pengguna tanpa WhatsApp) yang belum dilayani, 24 jam terakhir. */
+  @Get('permintaan-kode')
+  async permintaanKode(@PenggunaIni() p: Pengguna) {
+    this.pastikanUtama(p)
+    return this.prisma.permintaanKode.findMany({
+      where: { diterbitkanPada: null, dibuatPada: { gt: new Date(Date.now() - 24 * 3600_000) } },
+      select: { id: true, dibuatPada: true, anggota: { select: { id: true, nama: true, nomorHp: true, status: true } } },
+      orderBy: { dibuatPada: 'asc' },
+      take: 100,
+    })
+  }
+
+  @Post('permintaan-kode/:id/terbitkan')
+  @HttpCode(200)
+  terbitkanKode(@PenggunaIni() p: Pengguna, @Param('id') id: string) {
+    this.pastikanUtama(p)
+    return this.auth.terbitkanKodeAdmin(id, p.id)
+  }
+
+  @Delete('permintaan-kode/:id')
+  @HttpCode(200)
+  async tolakKode(@PenggunaIni() p: Pengguna, @Param('id') id: string) {
+    this.pastikanUtama(p)
+    await this.prisma.permintaanKode.deleteMany({ where: { id, diterbitkanPada: null } })
+    return { ok: true }
+  }
 
   /** Anggota yang baru aktif langsung dimasukkan ke grup otomatis yang berhak diikutinya. */
   private selaraskanGrup() {

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, Image, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import {
   adminAturWajibIzin, adminBlokir, adminBukaBlokir, adminDaftar, adminDetail, adminKeluarkan, adminPengaturan, adminRingkasan, adminSetujui, adminSetujuiBanyak,
-  adminTambah, adminUbah, adminUbahPeran, type AnggotaAdmin, type DetailAnggotaAdmin, type Sesi, type StatusAnggota,
+  adminTambah, adminUbah, adminUbahPeran, adminPermintaanKode, adminTerbitkanKode, adminTolakKode, type PermintaanKode, type AnggotaAdmin, type DetailAnggotaAdmin, type Sesi, type StatusAnggota,
 } from '../server'
 import { awalNama, HIJAU, HIJAU_TUA, LATAR, MERAH, s } from '../gaya'
 import { BarisGeser, type AksiGeser } from './BarisGeser'
@@ -159,6 +159,7 @@ export function Admin({ sesi, kembali }: { sesi: Sesi; kembali: () => void }) {
       </View>
       {diubah ? <FormUbah key={diubah.id} token={sesi.token} a={diubah} batal={() => setDiubah(null)} selesai={() => { setDiubah(null); muat(1) }} /> : null}
       {formTambah ? <FormTambah token={sesi.token} selesai={() => { setFormTambah(false); setTab('AKTIF'); muat(1) }} /> : null}
+      {utama ? <DaftarPermintaanKode token={sesi.token} /> : null}
       {utama && wajibIzin !== null ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', borderRadius: 18, marginHorizontal: 12, marginTop: 12 }}>
           <View style={{ flex: 1 }}>
@@ -341,6 +342,64 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
           {sp && sp.status !== 'AKTIF' ? <Text style={{ color: '#C62828', marginTop: 12 }}>Status di superapp: {sp.status}</Text> : null}
         </View>
       </ScrollView>
+    </View>
+  )
+}
+
+const tampilHp = (n: string) => (n.startsWith('62') ? '0' + n.slice(2) : n)
+
+/**
+ * Permintaan kode masuk dari pengguna yang tidak memakai WhatsApp (khusus admin utama). Kode yang diterbitkan
+ * hanya tampil sekali di sini; sampaikan langsung kepada orangnya (telepon atau tatap muka), jangan diteruskan.
+ */
+function DaftarPermintaanKode({ token }: { token: string }) {
+  const [daftar, setDaftar] = useState<PermintaanKode[]>([])
+  const [sibuk, setSibuk] = useState<string | null>(null)
+  const muat = useCallback(() => { adminPermintaanKode(token).then(setDaftar).catch(() => {}) }, [token])
+  useEffect(() => { muat() }, [muat])
+  if (!daftar.length) return null
+  const terbitkan = (p: PermintaanKode) => Alert.alert(
+    'Terbitkan kode masuk?',
+    `Untuk ${p.anggota.nama} (${tampilHp(p.anggota.nomorHp)}). Pastikan Anda sudah memastikan orangnya, misalnya dengan menelepon nomor tersebut.`,
+    [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Terbitkan', onPress: async () => {
+          setSibuk(p.id)
+          try {
+            const k = await adminTerbitkanKode(token, p.id)
+            const sampai = new Date(k.kedaluwarsa).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            Alert.alert(`Kode untuk ${k.nama}`, `${k.kode.slice(0, 3)} ${k.kode.slice(3)}\n\nBerlaku sampai pukul ${sampai}. Sampaikan langsung kepada orangnya. Kode ini tidak dapat ditampilkan lagi.`)
+            muat()
+          } catch (e) { Alert.alert('Gagal', (e as Error).message) } finally { setSibuk(null) }
+        },
+      },
+    ],
+  )
+  const tolak = (p: PermintaanKode) => Alert.alert('Tolak permintaan?', `${p.anggota.nama} tidak akan menerima kode.`, [
+    { text: 'Batal', style: 'cancel' },
+    { text: 'Tolak', style: 'destructive', onPress: () => { adminTolakKode(token, p.id).then(muat).catch(e => Alert.alert('Gagal', (e as Error).message)) } },
+  ])
+  return (
+    <View style={{ backgroundColor: '#FFF8E6', borderRadius: 18, marginHorizontal: 12, marginTop: 12, padding: 14, gap: 10, borderWidth: 1, borderColor: '#F1D9A0' }}>
+      <Text style={{ fontSize: 14, fontWeight: '800', color: '#7A5A00' }}>Permintaan kode masuk ({daftar.length})</Text>
+      <Text style={{ fontSize: 12, color: '#7A5A00', lineHeight: 17 }}>Dari anggota yang tidak memakai WhatsApp. Terbitkan kode lalu sampaikan langsung kepada orangnya.</Text>
+      {daftar.map(p => (
+        <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, padding: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#111B21' }} numberOfLines={1}>{p.anggota.nama}</Text>
+            <Text style={{ fontSize: 12.5, color: '#667781' }}>{tampilHp(p.anggota.nomorHp)} · {new Date(p.dibuatPada).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</Text>
+          </View>
+          {sibuk === p.id ? <ActivityIndicator color={HIJAU_TUA} /> : (
+            <>
+              <Pressable onPress={() => tolak(p)} hitSlop={6}><Text style={{ color: MERAH, fontWeight: '700', fontSize: 13 }}>Tolak</Text></Pressable>
+              <Pressable onPress={() => terbitkan(p)} style={{ backgroundColor: HIJAU_TUA, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 }}>
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>Terbitkan kode</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      ))}
     </View>
   )
 }

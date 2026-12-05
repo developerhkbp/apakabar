@@ -1,5 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from 'crypto'
-import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { PrismaService } from '../prisma/prisma.service'
 import { RedisService } from '../redis/redis.service'
@@ -10,6 +10,8 @@ import { PeristiwaService } from '../common/peristiwa.service'
 import { BERLAKU_INTEGRITAS_MS, IntegritasService, MODE_INTEGRITAS, type BuktiIntegritas } from '../integritas/integritas.service'
 
 const TTL_OTP_MS = 5 * 60 * 1000
+/** Kode dari admin disampaikan lewat telepon/tatap muka: diberi waktu lebih longgar. */
+const TTL_KODE_ADMIN_MS = 15 * 60 * 1000
 const JEDA_OTP_MS = parseInt(process.env.OTP_JEDA_DETIK ?? '60', 10) * 1000
 const MAKS_PERCOBAAN = 5
 const MAKS_OTP_PER_JAM = parseInt(process.env.OTP_MAKS_PER_JAM ?? '5', 10)
@@ -116,6 +118,50 @@ export class AuthService {
     }
     if (this.pengirim.gema) generik.kodeDev = kode
     return generik
+  }
+
+  /**
+   * Pengguna tanpa WhatsApp meminta kode masuk lewat admin. Admin utama dikabari dan menerbitkan kode
+   * yang disampaikan langsung. Satu permintaan terbuka per anggota (permintaan ulang tidak menggandakan).
+   * Akun admin tidak boleh lewat jalur ini, agar admin tidak dapat menerbitkan kode untuk akun admin lain.
+   */
+  async mintaKodeAdmin(nomorMentah: string, ip?: string) {
+    if (ip && (await this.redis.tambahHitung(`otp-ip:${ip}`, 3600)) > MAKS_OTP_PER_IP_JAM) {
+      throw new HttpException('Terlalu banyak permintaan dari jaringan ini. Coba lagi nanti', HttpStatus.TOO_MANY_REQUESTS)
+    }
+    const nomorHp = normalisasiNomor(nomorMentah)
+    if (!nomorHp) throw new BadRequestException('Format nomor HP tidak valid')
+    const anggota = await this.prisma.anggota.findUnique({ where: { nomorHp }, select: { id: true, status: true, peran: true } })
+    if (!anggota || anggota.status === 'DITANGGUHKAN') throw new ForbiddenException('Maaf, Anda tidak terdaftar.')
+    if (anggota.peran !== 'USER') throw new ForbiddenException('Akun admin hanya dapat masuk dengan kode WhatsApp.')
+    const terbuka = await this.prisma.permintaanKode.findFirst({
+      where: { anggotaId: anggota.id, diterbitkanPada: null, dibuatPada: { gt: new Date(Date.now() - 24 * 3600_000) } },
+      select: { id: true },
+    })
+    if (!terbuka) {
+      await this.prisma.permintaanKode.create({ data: { anggotaId: anggota.id, ip }, select: { id: true } })
+      this.peristiwa.emit('permintaan-kode')
+    }
+    return { pesan: 'Permintaan dikirim ke admin ApaKabaR. Admin akan menyampaikan kode masuk 6 digit kepada Anda.' }
+  }
+
+  /** Menerbitkan kode masuk untuk satu permintaan (dipanggil admin utama). Kode asli hanya dikembalikan sekali. */
+  async terbitkanKodeAdmin(permintaanId: string, adminId: string) {
+    const p = await this.prisma.permintaanKode.findUnique({
+      where: { id: permintaanId },
+      select: { id: true, diterbitkanPada: true, anggota: { select: { nomorHp: true, nama: true, status: true, peran: true } } },
+    })
+    if (!p) throw new NotFoundException('Permintaan tidak ditemukan')
+    if (p.diterbitkanPada) throw new BadRequestException('Kode untuk permintaan ini sudah diterbitkan')
+    if (p.anggota.status === 'DITANGGUHKAN' || p.anggota.peran !== 'USER') throw new ForbiddenException('Kode tidak dapat diterbitkan untuk akun ini')
+    const kode = String(randomInt(0, 1_000_000)).padStart(6, '0')
+    const kedaluwarsa = new Date(Date.now() + TTL_KODE_ADMIN_MS)
+    await this.prisma.$transaction([
+      this.prisma.otpPermintaan.create({ data: { nomorHp: p.anggota.nomorHp, hashKode: this.hash(p.anggota.nomorHp, kode), kedaluwarsa } }),
+      this.prisma.permintaanKode.update({ where: { id: p.id }, data: { diterbitkanPada: new Date(), diterbitkanOleh: adminId } }),
+    ])
+    this.log.log(`Kode masuk diterbitkan admin ${adminId} untuk permintaan ${p.id}`)
+    return { kode, kedaluwarsa, nama: p.anggota.nama }
   }
 
   async verifikasiOtp(nomorMentah: string, kode: string, paket: PaketPerangkatDto, bukti?: BuktiIntegritas) {

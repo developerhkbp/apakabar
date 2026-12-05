@@ -115,6 +115,9 @@ async function apiMentah<T>(metode: string, jalur: string, badan?: unknown, toke
 
 export const mintaOtp = (nomorHp: string) =>
   api<{ pesan: string; kodeDev?: string }>('POST', '/auth/otp/minta', { nomorHp })
+/** Tanpa WhatsApp: kode masuk diterbitkan admin dan disampaikan langsung. */
+export const mintaKodeAdmin = (nomorHp: string) =>
+  api<{ pesan: string }>('POST', '/auth/otp/minta-admin', { nomorHp })
 
 type Token = { aksesToken: string; refreshToken: string }
 
@@ -249,6 +252,10 @@ export const adminDaftar = (t: string, status?: StatusAnggota, q?: string, halam
     undefined,
     t,
   )
+export type PermintaanKode = { id: string; dibuatPada: string; anggota: { id: string; nama: string; nomorHp: string; status: StatusAnggota } }
+export const adminPermintaanKode = (t: string) => api<PermintaanKode[]>('GET', '/admin/permintaan-kode', undefined, t)
+export const adminTerbitkanKode = (t: string, id: string) => api<{ kode: string; kedaluwarsa: string; nama: string }>('POST', `/admin/permintaan-kode/${id}/terbitkan`, undefined, t)
+export const adminTolakKode = (t: string, id: string) => api('DELETE', `/admin/permintaan-kode/${id}`, undefined, t)
 export const adminSetujui = (t: string, id: string) => api('POST', `/admin/anggota/${id}/setujui`, undefined, t)
 export const adminSetujuiBanyak = (t: string, ids: string[]) => api<{ disetujui: number }>('POST', '/admin/anggota/setujui', { ids }, t)
 export const adminBlokir = (t: string, id: string) => api('POST', `/admin/anggota/${id}/blokir`, undefined, t)

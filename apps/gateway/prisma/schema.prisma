@@ -51,6 +51,7 @@ model Anggota {
   statusHarian     StatusHarian[]
   komentarStatus   StatusKomentar[]
   jejakBerkas      JejakBerkas[]
+  permintaanKode   PermintaanKode[]
 }
 
 // Status harian ("Apa kabar Anda hari ini?"). Satu status aktif per anggota, berlaku 24 jam, tampil untuk teman
@@ -306,4 +307,19 @@ model JejakBerkas {
   @@index([berkasId])
   @@index([anggotaId, dibuatPada])
   @@index([dibuatPada])
+}
+
+// Permintaan kode masuk lewat admin (pengguna tanpa WhatsApp). Admin utama menerbitkan kode 6 digit yang
+// disampaikan langsung (telepon/tatap muka); kodenya disimpan sebagai OtpPermintaan biasa (hash), bukan di sini.
+model PermintaanKode {
+  id              String    @id @default(cuid())
+  anggotaId       String
+  anggota         Anggota   @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
+  ip              String?
+  dibuatPada      DateTime  @default(now())
+  diterbitkanPada DateTime?
+  diterbitkanOleh String? // id admin utama yang menerbitkan (jejak audit)
+
+  @@index([diterbitkanPada, dibuatPada])
+  @@index([anggotaId, dibuatPada])
 }

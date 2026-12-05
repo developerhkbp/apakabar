@@ -13,6 +13,13 @@ export class AuthController {
     return this.auth.mintaOtp(dto.nomorHp, ip)
   }
 
+  /** Tanpa WhatsApp: minta kode masuk lewat admin. */
+  @Post('otp/minta-admin')
+  @HttpCode(200)
+  mintaAdmin(@Body() dto: MintaOtpDto, @Ip() ip: string) {
+    return this.auth.mintaKodeAdmin(dto.nomorHp, ip)
+  }
+
   @Post('otp/verifikasi')
   @HttpCode(200)
   verifikasi(@Body() dto: VerifikasiOtpDto) {
