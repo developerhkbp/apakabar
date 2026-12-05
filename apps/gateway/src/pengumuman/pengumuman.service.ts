@@ -223,7 +223,7 @@ export class PengumumanService {
 
   private async ambil(id: string) {
     const x = await this.prisma.pengumuman.findUnique({ where: { id }, select: PILIH })
-    if (!x) throw new NotFoundException('Pengumuman tidak ditemukan')
+    if (!x) throw new NotFoundException('Boaboa tidak ditemukan')
     return x
   }
 
@@ -235,7 +235,7 @@ export class PengumumanService {
       const saya = await this.prisma.anggota.findUnique({ where: { id: p.id }, select: { id: true, grupOtomatis: true, jabatan: true } })
       boleh = !!saya && this.termasuk(x.sasaran as Sasaran, saya)
     }
-    if (!boleh) throw new ForbiddenException('Pengumuman ini tidak ditujukan kepada Anda')
+    if (!boleh) throw new ForbiddenException('Boaboa ini tidak ditujukan kepada Anda')
     const nama = await this.namaOrang([x.pembuatId])
     return this.bentuk(x, nama, {
       bolehSunting: BISA_DISUNTING.includes(x.status) && (peran.pimpinan || (x.pembuatId === p.id && x.status !== 'USULAN')),
@@ -245,7 +245,7 @@ export class PengumumanService {
 
   async buat(p: Pengguna, d: IsiPengumuman) {
     const peran = await this.kanal.peranDi(d.kanalId, p)
-    if (!peran.petugas && !peran.pimpinan) throw new ForbiddenException('Hanya petugas biro yang dapat membuat pengumuman untuk kanal ini')
+    if (!peran.petugas && !peran.pimpinan) throw new ForbiddenException('Hanya petugas biro yang dapat membuat boaboa untuk kanal ini')
     const x = await this.prisma.pengumuman.create({
       data: {
         kanalId: d.kanalId, pembuatId: p.id, judul: d.judul.trim(), isi: d.isi ?? '',
@@ -260,9 +260,9 @@ export class PengumumanService {
   async ubah(id: string, p: Pengguna, d: Omit<IsiPengumuman, 'kanalId'>) {
     const x = await this.ambil(id)
     const peran = await this.kanal.peranDi(x.kanalId, p)
-    if (!BISA_DISUNTING.includes(x.status)) throw new BadRequestException('Pengumuman yang sudah dirilis tidak dapat diubah')
+    if (!BISA_DISUNTING.includes(x.status)) throw new BadRequestException('Boaboa yang sudah dirilis tidak dapat diubah')
     // pembuat menyunting draft/ditolak; usulan yang sudah diajukan hanya disunting pimpinan
-    if (!peran.pimpinan && !(x.pembuatId === p.id && x.status !== 'USULAN')) throw new ForbiddenException('Anda tidak dapat menyunting pengumuman ini')
+    if (!peran.pimpinan && !(x.pembuatId === p.id && x.status !== 'USULAN')) throw new ForbiddenException('Anda tidak dapat menyunting boaboa ini')
     await this.prisma.pengumuman.update({
       where: { id },
       data: {
@@ -278,7 +278,7 @@ export class PengumumanService {
   async ajukan(id: string, p: Pengguna) {
     const x = await this.ambil(id)
     if (x.pembuatId !== p.id) throw new ForbiddenException('Hanya pembuat yang dapat mengajukan')
-    if (x.status !== 'DRAFT' && x.status !== 'DITOLAK') throw new BadRequestException('Pengumuman ini tidak dalam status draft')
+    if (x.status !== 'DRAFT' && x.status !== 'DITOLAK') throw new BadRequestException('Boaboa ini tidak dalam status draft')
     await this.prisma.pengumuman.update({ where: { id }, data: { status: 'USULAN', catatan: null } })
     return this.detail(id, p)
   }
@@ -302,10 +302,10 @@ export class PengumumanService {
   async rilis(id: string, p: Pengguna) {
     const x = await this.ambil(id)
     const peran = await this.kanal.peranDi(x.kanalId, p)
-    if (!peran.pimpinan) throw new ForbiddenException('Hanya pimpinan biro yang dapat merilis pengumuman')
-    if (x.status === 'RILIS') throw new BadRequestException('Pengumuman sudah dirilis')
+    if (!peran.pimpinan) throw new ForbiddenException('Hanya pimpinan biro yang dapat merilis boaboa')
+    if (x.status === 'RILIS') throw new BadRequestException('Boaboa sudah dirilis')
     const w = this.syaratPenerima(x.sasaran as Sasaran)
-    if (!w) throw new BadRequestException('Pilih sasaran pengumuman terlebih dahulu')
+    if (!w) throw new BadRequestException('Pilih sasaran boaboa terlebih dahulu')
     if (!x.judul.trim()) throw new BadRequestException('Judul wajib diisi')
     await this.prisma.pengumuman.update({ where: { id }, data: { status: 'RILIS', dirilisOleh: p.id, dirilisPada: new Date(), catatan: null } })
     const penerima = (await this.prisma.anggota.findMany({ where: w, select: { id: true } })).map((a) => a.id)
@@ -318,7 +318,7 @@ export class PengumumanService {
     const x = await this.ambil(id)
     const peran = await this.kanal.peranDi(x.kanalId, p)
     const bolehPembuat = x.pembuatId === p.id && x.status !== 'RILIS'
-    if (!bolehPembuat && !peran.pimpinan) throw new ForbiddenException('Anda tidak dapat menghapus pengumuman ini')
+    if (!bolehPembuat && !peran.pimpinan) throw new ForbiddenException('Anda tidak dapat menghapus boaboa ini')
     await this.prisma.pengumuman.delete({ where: { id } })
     return { ok: true }
   }

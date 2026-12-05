@@ -1,3 +1,4 @@
+import { IkonBoaboa } from '../ikon'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Svg, { Path, Rect } from 'react-native-svg'
@@ -16,16 +17,7 @@ function Ikon({ tab, warna }: { tab: Tab; warna: string }) {
       </View>
     )
   }
-  if (tab === 'pengumuman') {
-    // toa: badan trapesium + gagang
-    return (
-      <View style={{ width: 24, height: 22, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ width: 6, height: 8, borderRadius: 2, borderWidth: 2, borderColor: warna }} />
-        <View style={{ width: 0, height: 0, borderTopWidth: 8, borderBottomWidth: 8, borderLeftWidth: 0, borderRightWidth: 12, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: warna, transform: [{ scaleX: -1 }], marginLeft: -1 }} />
-        <View style={{ width: 2.5, height: 16, borderRadius: 1.5, backgroundColor: warna, marginLeft: 1 }} />
-      </View>
-    )
-  }
+  if (tab === 'pengumuman') return <IkonBoaboa warna={warna} ukuran={25} />
   if (tab === 'kanal') {
     // gedung kantor: atap segitiga + tiga tiang
     return (
@@ -46,7 +38,7 @@ function Ikon({ tab, warna }: { tab: Tab; warna: string }) {
   )
 }
 
-const LABEL: Record<Tab, string> = { obrolan: 'Obrolan', pengumuman: 'Pengumuman', kanal: 'Channel', profil: 'Profil' }
+const LABEL: Record<Tab, string> = { obrolan: 'Obrolan', pengumuman: 'Boaboa', kanal: 'Channel', profil: 'Profil' }
 
 /** Tinggi ruang transparan di atas bilah, tempat tombol tengah menonjol. */
 const TONJOL = 34

@@ -236,6 +236,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const [balasan, setBalasan] = useState<{ kunci: string; p: Pesan } | null>(null)
   /** Pesan saya yang sedang diubah isinya di percakapan `kunci`. */
   const [sunting, setSunting] = useState<{ kunci: string; p: Pesan } | null>(null)
+  /** Percakapan yang sudah lolos biometrik untuk pesan senyap; batal saat keluar dari percakapan atau aplikasi ditinggalkan. */
+  const senyapTerverifikasi = useRef<string | null>(null)
   const [cari, setCari] = useState('')
   const [pilahan, setPilahan] = useState<'semua' | 'pribadi' | 'grup'>('semua')
   /** Kolom cari di beranda terlipat; baru muncul setelah ikon cari diketuk. */
@@ -612,6 +614,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
 
   // Izin kirim pesan dengan lawan bicara di percakapan yang terbuka.
   const idOrang = layar.j === 'orang' ? layar.anggota.id : null
+  // keluar dari percakapan (atau pindah ke percakapan lain) → biometrik pesan senyap diminta lagi
+  const kunciChatTerbuka = layar.j === 'orang' ? layar.anggota.id : layar.j === 'grup' ? kunciGrup(layar.grup.id) : null
+  useEffect(() => { if (senyapTerverifikasi.current !== kunciChatTerbuka) senyapTerverifikasi.current = null }, [kunciChatTerbuka])
   useEffect(() => { if (idOrang) muatIzin(idOrang) }, [idOrang, muatIzin])
 
   /** Reaksi emoji pada satu pesan (ketuk emoji yang sama lagi = cabut). Dikirim sebagai pesan terenkripsi biasa, tidak tampil sebagai pesan. */
@@ -701,7 +706,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }, [dimuat, adaTerbuka, jalankanPemusnah])
   // Aplikasi ditinggalkan → semua isi senyap yang sedang terbuka langsung dimusnahkan.
   useEffect(() => {
-    const l = AppState.addEventListener('change', st => { if (st === 'background') jalankanPemusnah(true) })
+    const l = AppState.addEventListener('change', st => { if (st === 'background') { senyapTerverifikasi.current = null; jalankanPemusnah(true) } })
     return () => l.remove()
   }, [jalankanPemusnah])
   /**
@@ -716,12 +721,26 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     return false
   }
   /** Ketuk pesan senyap: wajib lolos biometrik, lalu isi asli terlihat selama waktu bacanya. */
+  /**
+   * Buka pesan senyap. Biometrik cukup sekali selama percakapan itu masih terbuka (diulang setelah keluar dari
+   * percakapan atau aplikasi ditinggalkan). Membuka satu pesan teks sekaligus membuka pesan senyap masuk di bawahnya.
+   */
   const bukaSenyap = async (kunci: string, p: Pesan) => {
-    if (!(await wajibBiometrik(p.halaman ? 'membuka dokumen senyap' : 'membaca pesan senyap'))) return false
-    try {
-      if (!(await verifikasiBiometrik(p.halaman ? 'Buka dokumen senyap' : 'Buka pesan senyap'))) return false
-    } catch { return false }
-    ubahPesan(kunci, p.id, m => (m.musnah || m.dibukaPada != null ? m : { ...m, dibukaPada: Date.now() }))
+    if (senyapTerverifikasi.current !== kunci) {
+      if (!(await wajibBiometrik(p.halaman ? 'membuka dokumen senyap' : 'membaca pesan senyap'))) return false
+      try {
+        if (!(await verifikasiBiometrik(p.halaman ? 'Buka dokumen senyap' : 'Buka pesan senyap'))) return false
+      } catch { return false }
+      senyapTerverifikasi.current = kunci
+    }
+    const kini = Date.now()
+    setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(m => {
+      if (m.musnah || m.dibukaPada != null) return m
+      if (m.id === p.id) return { ...m, dibukaPada: kini }
+      // pesan teks senyap yang masuk setelahnya ikut terbuka (dokumen tetap dibuka satu per satu di penampilnya)
+      if (!p.halaman && m.senyap && !m.saya && !m.halaman && m.waktu >= p.waktu) return { ...m, dibukaPada: kini }
+      return m
+    }) }))
     return true
   }
   /**

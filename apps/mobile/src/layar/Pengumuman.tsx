@@ -111,7 +111,7 @@ export function TabPengumuman({ token, header, buka, kelola, ambil }: {
         <Pressable onPress={kelola} style={({ pressed }) => ({ marginHorizontal: 12, marginTop: 10, marginBottom: 4, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#DCEBFA' : '#E8F2FC', borderWidth: 1, borderColor: '#CFE3F8' })}>
           <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: HIJAU_TUA, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 22, fontWeight: '700', marginTop: -2 }}>+</Text></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '800', color: permukaan().aksenTua }}>Buat & kelola pengumuman</Text>
+            <Text style={{ fontWeight: '800', color: permukaan().aksenTua }}>Buat & kelola boaboa</Text>
             <Text style={{ fontSize: 12.5, color: '#3B5A78' }}>Draft, usulan, dan persetujuan biro Anda</Text>
           </View>
         </Pressable>
@@ -120,8 +120,8 @@ export function TabPengumuman({ token, header, buka, kelola, ambil }: {
       {galat ? <Text style={s.kosong}>{galat}</Text> : null}
       {daftar && !daftar.length ? (
         <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: permukaan().kartu, borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#EBEFF3' }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: permukaan().teks }}>Belum ada pengumuman</Text>
-          <Text style={{ fontSize: 13.5, color: ABU, textAlign: 'center', lineHeight: 19 }}>Pengumuman resmi dari biro-biro HKBP akan muncul di sini.</Text>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: permukaan().teks }}>Belum ada boaboa</Text>
+          <Text style={{ fontSize: 13.5, color: ABU, textAlign: 'center', lineHeight: 19 }}>Boaboa resmi dari biro-biro HKBP akan muncul di sini.</Text>
         </View>
       ) : null}
       {(daftar ?? []).map(p => <KartuPengumuman key={p.id} p={p} onPress={() => buka(p.id)} ambil={ambil} />)}
@@ -165,14 +165,14 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
     try {
       const r = await aksiPengumuman(token, id, aksi, catatan)
       setP(r)
-      if (aksi === 'rilis') Alert.alert('Pengumuman dirilis', `Dikirim kepada ${r.jumlahPenerima ?? 0} anggota.`)
+      if (aksi === 'rilis') Alert.alert('Boaboa dirilis', `Dikirim kepada ${r.jumlahPenerima ?? 0} anggota.`)
     } catch (e) { Alert.alert('Gagal', (e as Error).message) } finally { setSibuk(false) }
   }
   const konfirmasiRilis = () => setTinjau(true)
   const tolak = () => Alert.prompt
     ? Alert.prompt('Kembalikan usulan', 'Tulis catatan untuk pembuat (opsional).', c => jalankan('tolak', c ?? ''))
     : Alert.alert('Kembalikan usulan?', 'Usulan dikembalikan ke pembuat untuk diperbaiki.', [{ text: 'Batal', style: 'cancel' }, { text: 'Kembalikan', style: 'destructive', onPress: () => jalankan('tolak') }])
-  const hapus = () => Alert.alert('Hapus pengumuman?', 'Tindakan ini tidak dapat dibatalkan.', [
+  const hapus = () => Alert.alert('Hapus boaboa?', 'Tindakan ini tidak dapat dibatalkan.', [
     { text: 'Batal', style: 'cancel' },
     { text: 'Hapus', style: 'destructive', onPress: async () => { try { await hapusPengumuman(token, id); kembali() } catch (e) { Alert.alert('Gagal', (e as Error).message) } } },
   ])
@@ -185,7 +185,7 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
       <View style={[s.header, s.barisHeader]}>
         <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
-          <Text style={s.judul} numberOfLines={1}>Pengumuman</Text>
+          <Text style={s.judul} numberOfLines={1}>Boaboa</Text>
           <Text style={s.subjudul} numberOfLines={1}>{p?.kanalNama ?? ''}</Text>
         </View>
       </View>
@@ -305,7 +305,7 @@ function PratinjauRilis({ token, p, ambil, batal, rilis }: { token: string; p: P
             </Lipat>
           </>
         ) : null}
-        <Text style={{ color: ABU, fontSize: 12.5, lineHeight: 18 }}>Setelah dirilis, semua penerima mendapat notifikasi dan pengumuman tidak dapat diubah lagi.</Text>
+        <Text style={{ color: ABU, fontSize: 12.5, lineHeight: 18 }}>Setelah dirilis, semua penerima mendapat notifikasi dan boaboa tidak dapat diubah lagi.</Text>
         <TombolAksi label={d ? `Rilis ke ${d.jumlah} anggota` : 'Rilis'} utama onPress={() => (d && d.jumlah > 0 ? rilis() : Alert.alert('Belum ada penerima', 'Pilih penerima terlebih dahulu.'))} />
         <TombolAksi label="Kembali" onPress={batal} />
       </ScrollView>
@@ -354,7 +354,7 @@ export function KelolaPengumuman({ token, kembali, buka, buat, ambil }: {
   const pilihKanal = () => {
     const k = d?.kanal ?? []
     if (k.length === 1) return buat(k[0])
-    Alert.alert('Pengumuman dari biro mana?', undefined, [...k.slice(0, 8).map(x => ({ text: x.nama, onPress: () => buat(x) })), { text: 'Batal', style: 'cancel' as const }])
+    Alert.alert('Boaboa dari biro mana?', undefined, [...k.slice(0, 8).map(x => ({ text: x.nama, onPress: () => buat(x) })), { text: 'Batal', style: 'cancel' as const }])
   }
   const kelompok: { label: string; isi: Pengumuman[] }[] = d ? [
     { label: 'MENUNGGU PERSETUJUAN', isi: d.pengumuman.filter(p => p.status === 'USULAN') },
@@ -367,7 +367,7 @@ export function KelolaPengumuman({ token, kembali, buka, buat, ambil }: {
       <View style={[s.header, s.barisHeader]}>
         <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
-          <Text style={s.judul}>Kelola pengumuman</Text>
+          <Text style={s.judul}>Kelola boaboa</Text>
           <Text style={s.subjudul} numberOfLines={1}>{d ? d.kanal.map(k => k.nama).join(', ') : ''}</Text>
         </View>
       </View>
@@ -448,7 +448,7 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
     setSibuk('Merilis…')
     try {
       const x = await aksiPengumuman(token, p.id, 'rilis')
-      Alert.alert('Pengumuman dirilis', `Dikirim kepada ${x.jumlahPenerima ?? 0} anggota.`)
+      Alert.alert('Boaboa dirilis', `Dikirim kepada ${x.jumlahPenerima ?? 0} anggota.`)
       selesai(x.id)
     } catch (e) { Alert.alert('Gagal merilis', (e as Error).message) } finally { setSibuk('') }
   }
@@ -464,7 +464,7 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
       <View style={[s.header, s.barisHeader]}>
         <TombolKembali onPress={() => Alert.alert('Tutup editor?', 'Perubahan yang belum disimpan akan hilang.', [{ text: 'Batal', style: 'cancel' }, { text: 'Tutup', style: 'destructive', onPress: kembali }])} />
         <View style={{ flex: 1 }}>
-          <Text style={s.judul}>{awal ? 'Sunting pengumuman' : 'Pengumuman baru'}</Text>
+          <Text style={s.judul}>{awal ? 'Sunting boaboa' : 'Boaboa baru'}</Text>
           <Text style={s.subjudul} numberOfLines={1}>{kanal.nama}</Text>
         </View>
       </View>
@@ -491,7 +491,7 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
             value={isi}
             onChangeText={setIsi}
             onSelectionChange={e => setPilih(e.nativeEvent.selection)}
-            placeholder={'Isi pengumuman…\n\nGunakan tombol di atas untuk huruf tebal, miring, judul, daftar, kutipan, dan tautan.'}
+            placeholder={'Isi boaboa…\n\nGunakan tombol di atas untuk huruf tebal, miring, judul, daftar, kutipan, dan tautan.'}
             multiline
           />
         </View>

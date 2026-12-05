@@ -140,3 +140,13 @@ export function IkonSampah({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
     </Svg>
   )
 }
+
+/** Pengeras suara dengan gelombang: ikon tab Boaboa. */
+export function IkonBoaboa({ warna = '#fff', ukuran = 24, tebal = 2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M3.5 10.2v3.6c0 .6.5 1.1 1.1 1.1H7l7.2 4.3c.4.2.8 0 .8-.4V5.2c0-.4-.4-.6-.8-.4L7 9.1H4.6c-.6 0-1.1.5-1.1 1.1z" {...dasar(warna, tebal)} />
+      <Path d="M7.6 15.2l1.3 4.1M18.2 9.6a3.6 3.6 0 0 1 0 4.8M20.6 7.2a7 7 0 0 1 0 9.6" {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}

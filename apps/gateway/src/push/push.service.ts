@@ -105,7 +105,7 @@ export class PushService implements OnModuleDestroy {
       where: { anggotaId: { in: penerimaIds }, pushToken: { not: null } },
       select: { anggotaId: true, pushToken: true },
     })
-    const isi = `Pengumuman: ${judul}`.slice(0, 160)
+    const isi = `Boaboa: ${judul}`.slice(0, 160)
     for (let i = 0; i < perangkat.length; i += 50) {
       await Promise.all(
         perangkat.slice(i, i + 50).map(async (p) => {
