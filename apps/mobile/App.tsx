@@ -716,7 +716,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const wajibBiometrik = async (aksi: string) => {
     if (await biometrikAktif()) return true
     Alert.alert('Kunci biometrik belum aktif',
-      `Untuk ${aksi}, nyalakan dulu "Kunci dengan biometrik" di Pengaturan. Mode senyap selalu memakai sidik jari atau wajah Anda.`,
+      `Untuk ${aksi}, nyalakan dulu "Kunci dengan biometrik" di Pengaturan. Mode senyap selalu memakai sidik jari atau wajah Anda, atau PIN/pola/kata sandi layar bila HP tanpa biometrik.`,
       [{ text: 'Nanti', style: 'cancel' }, { text: 'Buka Pengaturan', onPress: () => setLayar({ j: 'pengaturan' }) }])
     return false
   }

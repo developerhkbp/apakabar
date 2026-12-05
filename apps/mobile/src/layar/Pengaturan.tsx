@@ -147,7 +147,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 18 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, color: permukaan().teks, fontWeight: '500' }}>Kunci dengan biometrik</Text>
-              <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>Minta sidik jari atau pengenalan wajah setiap kali ApaKabaR dibuka, atau kembali setelah ditinggal lebih dari 30 detik.</Text>
+              <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>Minta sidik jari, wajah, atau PIN/pola/kata sandi layar HP setiap kali ApaKabaR dibuka, atau kembali setelah ditinggal lebih dari 30 detik.</Text>
             </View>
             {sibukBio ? <ActivityIndicator color="#1976D2" /> : <Switch value={biometrik} onValueChange={ubahBiometrik} trackColor={{ true: '#42A5F5' }} />}
           </View>

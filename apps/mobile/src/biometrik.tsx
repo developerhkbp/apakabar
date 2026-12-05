@@ -15,17 +15,21 @@ export async function biometrikAktif() {
   return (await Signal.baca(KUNCI).catch(() => null)) === '1'
 }
 
-/** Apakah perangkat punya sidik jari/Face ID yang sudah didaftarkan. */
+/**
+ * Apakah perangkat dapat memverifikasi pemiliknya: sidik jari/wajah, atau bila tidak ada, PIN/pola/kata sandi layar HP.
+ * Pada HP tanpa biometrik, verifikasi otomatis memakai kunci layar HP (disableDeviceFallback: false).
+ */
 export async function biometrikTersedia(): Promise<{ ada: boolean; alasan?: string; nama: string }> {
-  const [perangkat, terdaftar, jenis] = await Promise.all([
-    LocalAuthentication.hasHardwareAsync(),
-    LocalAuthentication.isEnrolledAsync(),
+  const [tingkat, jenis] = await Promise.all([
+    LocalAuthentication.getEnrolledLevelAsync(),
     LocalAuthentication.supportedAuthenticationTypesAsync(),
   ])
-  const nama = jenis.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION) ? 'pengenalan wajah' : 'sidik jari'
-  if (!perangkat) return { ada: false, alasan: 'Perangkat ini tidak memiliki sensor biometrik.', nama }
-  if (!terdaftar) return { ada: false, alasan: `Belum ada ${nama} yang didaftarkan di pengaturan perangkat.`, nama }
-  return { ada: true, nama }
+  const S = LocalAuthentication.SecurityLevel
+  if (tingkat === S.NONE) {
+    return { ada: false, nama: 'kunci layar', alasan: 'HP ini belum memakai kunci layar. Atur dulu sidik jari, PIN, pola, atau kata sandi layar di pengaturan HP.' }
+  }
+  if (tingkat === S.SECRET) return { ada: true, nama: 'PIN, pola, atau kata sandi layar' }
+  return { ada: true, nama: jenis.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION) ? 'pengenalan wajah' : 'sidik jari' }
 }
 
 export async function verifikasiBiometrik(pesan = 'Buka ApaKabaR') {
