@@ -67,7 +67,13 @@
         }
       ],
       "expo-video",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "ApaKabaR memakai Face ID untuk membuka kunci aplikasi."
+        }
+      ]
     ],
     "extra": {
       "eas": {

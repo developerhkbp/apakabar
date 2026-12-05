@@ -24,6 +24,8 @@ import { BarisPermintaan, BilahIzin } from './src/layar/Izin'
 import { BarisStatus, DetailStatus, KartuStatusSaya } from './src/layar/Status'
 import { Teruskan } from './src/layar/Teruskan'
 import { PengamanLayar } from './src/pengaman'
+import { HiasanTema, muatTema, simpanTema, TEMA, temaAktif, type Tema } from './src/tema'
+import { GerbangBiometrik } from './src/biometrik'
 import { LambangKanal, LayarKanal, TabKanal } from './src/layar/Kanal'
 import { EditorPengumuman, KelolaPengumuman, LayarPengumuman, TabPengumuman } from './src/layar/Pengumuman'
 import { BilahTab, type Tab } from './src/layar/BilahTab'
@@ -74,6 +76,7 @@ function AppInti() {
   return (
     <View style={{ flex: 1 }}>
       {isi}
+      {sesi && sesi.status !== 'MENUNGGU' ? <GerbangBiometrik /> : null}
       <PelindungRekam />
     </View>
   )
@@ -152,7 +155,6 @@ type Layar =
   | { j: 'kelolaPengumuman' }
   | { j: 'editorPengumuman'; kanal: { id: string; nama: string; sayaPimpinan: boolean }; awal?: Pengumuman; balik: Layar }
 
-const LATAR_BERANDA = '#F2F5F9'
 
 /** Ikon kaca pembesar untuk kolom cari (digambar dengan View, tanpa emoji). */
 function IkonCari({ warna = '#8696A0' }: { warna?: string }) {
@@ -181,6 +183,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const [belumBaca, setBelumBaca] = useState<Record<string, number>>({})
   const [layar, setLayar] = useState<Layar>({ j: 'daftar' })
   const [tab, setTab] = useState<Tab>('obrolan')
+  const [tema, setTema] = useState<Tema>(temaAktif())
+  useEffect(() => { muatTema().then(setTema) }, [])
   const [menu, setMenu] = useState(false)
   const [online, setOnline] = useState<Record<string, boolean>>({})
   const [menuPesan, setMenuPesan] = useState<ItemMenu[] | null>(null)
@@ -973,7 +977,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }
 
   if (layar.j === 'pengaturan') {
-    return <Pengaturan tarik={tarik} sesi={sesiSaya} fotoV={fotoSaya} bukaProfil={() => setLayar({ j: 'profil', jenis: 'saya', balik: layar })} kembali={() => setLayar({ j: 'daftar' })} keluar={onKeluar} />
+    return <Pengaturan tema={tema} ubahTema={t => { simpanTema(t); setTema(t) }} tarik={tarik} sesi={sesiSaya} fotoV={fotoSaya} bukaProfil={() => setLayar({ j: 'profil', jenis: 'saya', balik: layar })} kembali={() => setLayar({ j: 'daftar' })} keluar={onKeluar} />
   }
 
   if (layar.j === 'kontak') {
@@ -1153,10 +1157,11 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const totalBelumBaca = berjalan.reduce((n, x) => n + (belumBaca[x.b.t === 'grup' ? kunciGrup(x.b.g.id) : x.b.t === 'orang' ? x.b.a.id : ''] ?? 0), 0)
 
   return (
-    <View style={[s.root, { backgroundColor: LATAR_BERANDA }]}>
+    <View style={[s.root, { backgroundColor: TEMA[tema].latar }]}>
       <StatusBar style="light" />
       {/* Header ringkas satu baris; kolom cari baru muncul setelah ikon kaca pembesar diketuk */}
       <View style={[s.header, { paddingBottom: 12, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }]}>
+        <HiasanTema tema={tema} />
         {cariBuka ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 40 }}>
             <TombolKembali onPress={tutupCari} />

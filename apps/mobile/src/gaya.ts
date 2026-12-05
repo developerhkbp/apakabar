@@ -124,9 +124,25 @@ export const s = StyleSheet.create({
   dihapusTeks: { fontSize: 14, fontStyle: 'italic', color: ABU },
 })
 
+let warnaTema = { header: HIJAU_TUA, subjudul: '#CFE3F7', latar: LATAR }
+let adminAktif = false
+function terapkanTema() {
+  const b = s as { header: object; subjudul: object; root: object }
+  // Header emas penanda admin hanya pada tema standar; tema lain tetap memakai warnanya (lencana ADMIN tetap tampil).
+  const emas = adminAktif && warnaTema.header === HIJAU_TUA
+  b.header = { ...s.header, backgroundColor: emas ? EMAS_TUA : warnaTema.header }
+  b.subjudul = { ...s.subjudul, color: emas ? '#FFF1C7' : warnaTema.subjudul }
+  b.root = { ...s.root, backgroundColor: warnaTema.latar }
+}
+
+/** Warna tema aplikasi (Standar, Hitam, Adven, Natal). */
+export function setTemaWarna(header: string, subjudul: string, latar: string) {
+  warnaTema = { header, subjudul, latar }
+  terapkanTema()
+}
+
 /** Admin memakai header berwarna emas agar langsung terlihat; dipanggil saat peran berubah. */
 export function setTemaAdmin(admin: boolean) {
-  const b = s as { header: object; subjudul: object }
-  b.header = { ...s.header, backgroundColor: admin ? EMAS_TUA : HIJAU_TUA }
-  b.subjudul = { ...s.subjudul, color: admin ? '#FFF1C7' : '#CFE3F7' }
+  adminAktif = admin
+  terapkanTema()
 }

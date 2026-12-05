@@ -1,6 +1,8 @@
 import { StatusBar } from 'expo-status-bar'
 import { useState, type ReactElement } from 'react'
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Text, View, type RefreshControlProps } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Switch, Text, View, type RefreshControlProps } from 'react-native'
+import { aturBiometrik, useBiometrikAktif } from '../biometrik'
+import { HiasanTema, TEMA, type Tema } from '../tema'
 import app from '../../app.json'
 import { BASE, type Sesi } from '../server'
 import { Avatar } from '../avatar'
@@ -33,7 +35,19 @@ const Seksi = ({ t }: { t: string }) => (
   <Text style={s.seksi}>{t}</Text>
 )
 
-export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik }: { sesi: Sesi; fotoV?: number; bukaProfil: () => void; kembali: () => void; keluar: () => void; tarik?: ReactElement<RefreshControlProps> }) {
+export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, tema, ubahTema }: {
+  sesi: Sesi; fotoV?: number; bukaProfil: () => void; kembali: () => void; keluar: () => void; tarik?: ReactElement<RefreshControlProps>
+  tema: Tema; ubahTema: (t: Tema) => void
+}) {
+  const biometrik = useBiometrikAktif()
+  const [sibukBio, setSibukBio] = useState(false)
+  const ubahBiometrik = async (v: boolean) => {
+    setSibukBio(true)
+    try {
+      const galat = await aturBiometrik(v)
+      if (galat) Alert.alert('Kunci biometrik', galat)
+    } catch (e) { Alert.alert('Kunci biometrik', (e as Error).message) } finally { setSibukBio(false) }
+  }
   const [tentang, setTentang] = useState(false)
   const [mengecek, setMengecek] = useState(false)
   const cekPembaruan = async () => {
@@ -103,8 +117,38 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik }: 
             </View>
           </Pressable>
         </View>
+        <Seksi t="TEMA APLIKASI" />
+        <View style={[s.kartu, { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 12 }]}>
+          {(Object.keys(TEMA) as Tema[]).map(t => {
+            const w = TEMA[t]
+            const on = t === tema
+            return (
+              <Pressable key={t} onPress={() => ubahTema(t)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Tema ${w.nama}`}
+                style={{ width: '47%', flexGrow: 1, borderRadius: 16, overflow: 'hidden', borderWidth: on ? 2.5 : 1, borderColor: on ? w.header : '#E6EBF0', backgroundColor: '#fff' }}>
+                <View style={{ height: 58, backgroundColor: w.header, overflow: 'hidden' }}>
+                  <HiasanTema tema={t} />
+                  <View style={{ position: 'absolute', left: 10, bottom: 8, width: 44, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.75)' }} />
+                </View>
+                <View style={{ height: 18, backgroundColor: w.latar, flexDirection: 'row', gap: 4, alignItems: 'center', paddingHorizontal: 10 }}>
+                  {w.contoh.map(c => <View key={c} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c }} />)}
+                </View>
+                <View style={{ padding: 10, paddingTop: 6 }}>
+                  <Text style={{ fontWeight: '800', color: '#1B2733' }}>{w.nama}{on ? '  ✓' : ''}</Text>
+                  <Text style={{ fontSize: 12, color: '#667781' }}>{w.urai}</Text>
+                </View>
+              </Pressable>
+            )
+          })}
+        </View>
         <Seksi t="KEAMANAN" />
         <View style={s.kartu}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 18 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, color: '#1B2733', fontWeight: '500' }}>Kunci dengan biometrik</Text>
+              <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>Minta sidik jari atau pengenalan wajah setiap kali ApaKabaR dibuka, atau kembali setelah ditinggal lebih dari 30 detik.</Text>
+            </View>
+            {sibukBio ? <ActivityIndicator color="#1976D2" /> : <Switch value={biometrik} onValueChange={ubahBiometrik} trackColor={{ true: '#42A5F5' }} />}
+          </View>
           <Baris judul="Enkripsi ujung ke ujung" isi="Semua pesan dilindungi Protokol Signal. Hanya Anda dan lawan bicara yang dapat membacanya." />
           {Platform.OS === 'ios' ? (
             <>
