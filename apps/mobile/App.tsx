@@ -6,7 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import {
   adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, muatRiwayat, muatSesi, Obrolan,
   profilAnggota, simpanRiwayat, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
-  GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
+  GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
 } from './src/server'
 import { awalNama, EMAS_TUA, s, setTemaAdmin, waktuDaftar } from './src/gaya'
 import { Menunggu } from './src/layar/Menunggu'
@@ -257,7 +257,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     if (!milik.length) return
     setArsip(lama => {
       const ada = new Set(lama.map(a => a.id))
-      const baru = milik.filter(m => !ada.has(m.id)).map(({ id, teks, suasana, dibuatPada }) => ({ id, teks, suasana, dibuatPada }))
+      const baru = milik.filter(m => !ada.has(m.id)).map(({ id, teks, suasana, gaya, dibuatPada }) => ({ id, teks, suasana, gaya, dibuatPada }))
       if (!baru.length) return lama
       const hasil = [...baru, ...lama].sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada)).slice(0, 300)
       simpanArsipStatus(hasil)
@@ -265,7 +265,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     })
   }, [statusList, arsipSiap])
   const hapusArsip = (id: string) => setArsip(lama => { const hasil = lama.filter(a => a.id !== id); simpanArsipStatus(hasil); return hasil })
-  const tambahStatus = async (teks: string, suasana?: string) => { await simpanStatus(sesi.token, teks, suasana); muatStatus() }
+  const tambahStatus = async (teks: string, suasana?: string, gaya?: GayaStatus) => { await simpanStatus(sesi.token, teks, suasana, gaya); muatStatus() }
   // Permintaan izin pesan & daftar blokir: dimuat saat masuk, saat aplikasi aktif, tiap menit, dan saat ada kabar dari server.
   const muatKontak = useCallback(() => ringkasanKontak(sesi.token).then(setKontak).catch(() => {}), [sesi.token])
   const muatIzin = useCallback((id: string) => statusKontak(sesi.token, id).then(st => setIzin(x => ({ ...x, [id]: st }))).catch(() => {}), [sesi.token])

@@ -626,15 +626,19 @@ export type ProfilAnggota = {
 }
 export const profilAnggota = (token: string, id: string) => api<ProfilAnggota>('GET', `/anggota/${id}/profil`, undefined, token)
 /** Status harian "Apa kabar Anda hari ini?" — berlaku 24 jam, tampil untuk orang satu grup (kecuali grup Pelayan); status admin utama terlihat semua orang. Tidak E2EE. */
+export type HurufStatus = 'biasa' | 'serif' | 'tebal' | 'miring' | 'mono'
+export type TautanStatus = { url: string; judul: string; deskripsi?: string; situs?: string; gambar?: string }
+/** Gaya status ala WhatsApp: warna latar, jenis huruf, dan pratinjau tautan. */
+export type GayaStatus = { latar?: string; huruf?: HurufStatus; tautan?: TautanStatus }
 export type StatusHarian = {
-  id: string; anggotaId: string; nama: string; teks: string; suasana: string | null
+  id: string; anggotaId: string; nama: string; teks: string; suasana: string | null; gaya?: GayaStatus | null
   dibuatPada: string; kedaluwarsa: string; jumlahKomentar: number; saya: boolean
 }
 export type KomentarStatus = { id: string; anggotaId: string; nama: string; teks: string; dibuatPada: string }
 export const daftarStatus = (token: string) => api<StatusHarian[]>('GET', '/status', undefined, token)
-export const simpanStatus = (token: string, teks: string, suasana?: string) => api<StatusHarian>('POST', '/status', { teks, suasana }, token)
+export const simpanStatus = (token: string, teks: string, suasana?: string, gaya?: GayaStatus) => api<StatusHarian>('POST', '/status', { teks, suasana, gaya }, token)
 /** Salinan status milik sendiri di HP (brankas terenkripsi): tetap ada setelah status 24 jam berakhir di server. */
-export type ArsipStatus = { id: string; teks: string; suasana: string | null; dibuatPada: string }
+export type ArsipStatus = { id: string; teks: string; suasana: string | null; gaya?: GayaStatus | null; dibuatPada: string }
 export async function muatArsipStatus(): Promise<ArsipStatus[]> {
   try {
     const t = await Signal.baca('status-saya')
