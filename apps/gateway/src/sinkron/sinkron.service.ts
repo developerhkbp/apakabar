@@ -29,11 +29,6 @@ export type HasilSinkron = {
 }
 
 const JAM_DEFAULT = 4 // WIB
-/**
- * Grup unit kerja hanya untuk kantor distrik/resort/huria (superapp menamainya "Kantor …"). Biro, badan, lembaga,
- * dan unit kantor pusat lain tidak dibuatkan grup: mereka dilayani lewat kanal resmi.
- */
-const unitBergrup = (nama: string) => /^kantor /i.test(nama) && !/^kantor (pusat|ephorus|sekretar)/i.test(nama)
 const SAMA = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|')
 
 /**
@@ -236,13 +231,12 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
       await olah(c, 'CALON', ['CALON', ...(c.tahapLpp ? [`LPP:${c.tahapLpp}`] : [])])
     }
 
-    // Pegawai: grup "Pegawai HKBP" + grup unit tempat bekerja. Pegawai yang juga pelayan/calon (nomor sama) tetap satu
-    // anggota; grup pegawainya ditambahkan ke grup yang sudah dihitung dari data pelayannya.
+    // Pegawai: hanya grup "Pegawai HKBP". Unit kerja (kantor distrik, biro, badan, lembaga) tidak dibuatkan grup;
+    // mereka dilayani lewat kanal resmi. Grup UNIT: lama dihapus saat rekonsiliasi. Pegawai yang juga pelayan/calon
+    // (nomor sama) tetap satu anggota; grup pegawainya ditambahkan ke grup yang sudah dihitung dari data pelayannya.
     const tambahan = new Map<string, string[]>()
     for (const p of data.pegawai ?? []) {
-      const unit = p.unit && unitBergrup(p.unit.nama) ? p.unit : null
-      const kunciGrup = ['PEGAWAI', ...(unit ? [unit.kunci] : [])]
-      if (unit) namaGrup.set(unit.kunci, unit.nama)
+      const kunciGrup = ['PEGAWAI']
       const nomor = p.hp.map((n) => normalisasiNomor(n)).find((n): n is string => !!n) ?? null
       let ada = dariPegawai.get(p.id) ?? null
       if (!ada && nomor) {
