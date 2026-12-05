@@ -1360,6 +1360,23 @@ function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, buka, kelua
         {admin ? <Text style={{ color: EMAS_TUA, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN'}</Text> : null}
         <Text style={{ color: '#1976D2', fontWeight: '700' }}>Lihat & ubah profil</Text>
       </Pressable>
+      {/* Balanjo: rincian balanjo bulanan & tunjangan hari raya (belum tersedia) */}
+      <Pressable
+        onPress={() => Alert.alert('Balanjo segera hadir', 'Rincian balanjo bulanan dan tunjangan hari raya Anda akan dapat dilihat di sini.')}
+        style={({ pressed }) => ({ marginHorizontal: 12, marginBottom: 14, borderRadius: 20, padding: 16, backgroundColor: pressed ? '#0A4478' : '#0B4F8A', overflow: 'hidden' })}
+        accessibilityRole="button"
+        accessibilityLabel="Balanjo, segera hadir"
+      >
+        <View style={{ position: 'absolute', right: -30, top: -30, width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+        <View style={{ position: 'absolute', right: 30, bottom: -46, width: 90, height: 90, borderRadius: 45, backgroundColor: 'rgba(255,255,255,0.06)' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: '#fff', fontSize: 19, fontWeight: '800', letterSpacing: 0.3 }}>Balanjo</Text>
+          <View style={{ backgroundColor: '#F5C518', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}>
+            <Text style={{ color: '#3A2E00', fontSize: 11, fontWeight: '800', letterSpacing: 0.4 }}>SEGERA HADIR</Text>
+          </View>
+        </View>
+        <Text style={{ color: '#CFE3F8', fontSize: 13.5, marginTop: 6, lineHeight: 19 }}>Rincian balanjo bulanan dan tunjangan hari raya (THR) Anda.</Text>
+      </Pressable>
       <View style={{ marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
         {baris('Status & foto saya', () => buka({ j: 'profil', jenis: 'saya', balik: { j: 'daftar' } }))}
         {baris(`Pesan berbintang${jumlahFavorit ? ` (${jumlahFavorit})` : ''}`, () => buka({ j: 'favorit' }))}
