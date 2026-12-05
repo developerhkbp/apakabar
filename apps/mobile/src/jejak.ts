@@ -47,11 +47,16 @@ async function tandaiPdf(uri: string, l: Lampiran, label: string, kode: string) 
     while (font.widthOfTextAtSize(teks, uk) > width - 24 && uk > 4) uk -= 0.5
     hal.drawRectangle({ x: 0, y: 0, width, height: uk + 8, color: rgb(1, 1, 1), opacity: 0.9 })
     hal.drawText(teks, { x: 12, y: 4.5, size: uk, font, color: rgb(0.2, 0.2, 0.2) })
-    // tanda air miring samar, tiga baris
+    // tanda air miring samar, tiga baris — ukuran dan letak dihitung agar seluruh teks (termasuk kode di ujungnya)
+    // tetap berada di dalam halaman, tidak terpotong tepi kanan/atas
+    const cos = Math.cos(Math.PI / 6), sin = Math.sin(Math.PI / 6)
+    const tepi = Math.min(width, height) * 0.05
     let besar = Math.min(width, height) / 30
-    while (tebal.widthOfTextAtSize(teks, besar) > Math.hypot(width, height) * 0.9 && besar > 6) besar -= 0.5
-    for (const posisi of [0.18, 0.45, 0.72]) {
-      hal.drawText(teks, { x: width * 0.06, y: height * posisi, size: besar, font: tebal, color: rgb(0.45, 0.45, 0.45), opacity: 0.16, rotate: degrees(30) })
+    while (besar > 6 && (tebal.widthOfTextAtSize(teks, besar) * cos > width - 2 * tepi || tebal.widthOfTextAtSize(teks, besar) * sin > height * 0.6)) besar -= 0.5
+    const naik = tebal.widthOfTextAtSize(teks, besar) * sin
+    const ruang = Math.max(0, height - naik - 2 * tepi - (uk + 8))
+    for (const posisi of [0.1, 0.5, 0.9]) {
+      hal.drawText(teks, { x: tepi, y: uk + 8 + tepi + ruang * posisi, size: besar, font: tebal, color: rgb(0.45, 0.45, 0.45), opacity: 0.16, rotate: degrees(30) })
     }
   }
   doc.setSubject(teks)
