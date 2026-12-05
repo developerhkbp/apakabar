@@ -32,25 +32,25 @@ const K: Bagian[] = [
   { poli: '33,57 43,45 64,84 48,84' },
 ]
 const A: Bagian[] = [
-  { jalur: 'M74 52 C78 47.5 83 46 88.5 46 C95 46 99 49.5 99 56 V84', tebal: 11 },
-  { jalur: 'M99 61 H87 C79.5 61 74.5 64.5 74.5 69.5 C74.5 74.5 78.5 78 84.5 78 C91 78 96 75 99 70', tebal: 11 },
-  { jalur: 'M168.5 52 C172.5 47.5 177.5 46 183.0 46 C189.5 46 193.5 49.5 193.5 56 V84', tebal: 11 },
-  { jalur: 'M193.5 61 H181.5 C174.0 61 169.0 64.5 169.0 69.5 C169.0 74.5 173.0 78 179.0 78 C185.5 78 190.5 75 193.5 70', tebal: 11 },
+  { jalur: 'M69 52C73 47.5 78 46 83.5 46C90 46 94 49.5 94 56V84', tebal: 11 },
+  { jalur: 'M94 61H82C74.5 61 69.5 64.5 69.5 69.5C69.5 74.5 73.5 78 79.5 78C86 78 91 75 94 70', tebal: 11 },
+  { jalur: 'M161.5 52C165.5 47.5 170.5 46 176 46C182.5 46 186.5 49.5 186.5 56V84', tebal: 11 },
+  { jalur: 'M186.5 61H174.5C167 61 162 64.5 162 69.5C162 74.5 166 78 172 78C178.5 78 183.5 75 186.5 70', tebal: 11 },
 ]
 const TENGAH_BADAN: Bagian[] = [
-  { poli: '114.5,40 127.5,40 127.5,84 114.5,84' },
-  { cincin: [136.5, 62] },
+  { poli: '106.5,40 119.5,40 119.5,84 106.5,84' },
+  { cincin: [128.5, 62] },
 ]
 const TENGAH_ATAS: Bagian[] = [
-  { poli: '114.5,4 127.5,4 127.5,40 114.5,40' },
+  { poli: '106.5,4 119.5,4 119.5,40 106.5,40' },
 ]
 const TENGAH_BAWAH: Bagian[] = [
-  { poli: '114.5,84 127.5,84 127.5,108 114.5,108' },
+  { poli: '106.5,84 119.5,84 119.5,108 106.5,108' },
 ]
 const R: Bagian[] = [
-  { poli: '208.5,22 221.5,22 221.5,84 208.5,84' },
-  { jalur: 'M215 28.5 H230 A16.5 16.5 0 0 1 230 61.5 H215', tebal: 13 },
-  { poli: '222,62 237,62 254,84 238,84' },
+  { poli: '199.5,22 212.5,22 212.5,84 199.5,84' },
+  { jalur: 'M206 28.5H221A16.5 16.5 0 0 1 221 61.5H206', tebal: 13 },
+  { poli: '213,62 228,62 245,84 229,84' },
 ]
 
 function Gambar({ bagian, warna, tambah = 0 }: { bagian: Bagian[]; warna: string; tambah?: number }) {
@@ -67,12 +67,12 @@ function Gambar({ bagian, warna, tambah = 0 }: { bagian: Bagian[]; warna: string
 /**
  * Wordmark "KabaR": huruf tengah bertangkai ke atas dan ke bawah sehingga terbaca "Apa" sekaligus "Kabar".
  * K biru tua, "a" biru langit, tangkai atas biru tua, tangkai bawah biru langit, R merah. Di atas header berwarna R diberi
- * tepi putih agar tetap terbaca (termasuk tema Natal yang headernya merah). Vektor, rasio ±2,3:1.
+ * tepi putih agar tetap terbaca (termasuk tema Natal yang headernya merah). Jarak antarhuruf disamakan (±7 satuan). Vektor, rasio ±2,2:1.
  */
 export function Wordmark({ tinggi = 30, varian = 'terang' }: { tinggi?: number; varian?: Varian }) {
   const w = WARNA[varian]
   return (
-    <Svg width={tinggi * 2.3} height={tinggi} viewBox="6 1 253 110" accessibilityLabel="ApaKabaR">
+    <Svg width={tinggi * 2.2} height={tinggi} viewBox="6 1 242 110" accessibilityLabel="ApaKabaR">
       <Gambar bagian={K} warna={w.k} />
       <Gambar bagian={A} warna={w.tengah} />
       <Gambar bagian={TENGAH_BADAN} warna={w.tengah} />
