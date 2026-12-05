@@ -126,6 +126,12 @@ export class AuthService {
    * Akun admin tidak boleh lewat jalur ini, agar admin tidak dapat menerbitkan kode untuk akun admin lain.
    */
   async mintaKodeAdmin(nomorMentah: string, ip?: string) {
+    // Akun uji peninjau: dijawab otomatis (kode tetap), tanpa membuat permintaan atau mengabari admin.
+    const nomorUji = normalisasiNomor(nomorMentah)
+    if (nomorUji && this.akunUji(nomorUji)) {
+      await this.pastikanAkunUji(nomorUji)
+      return { pesan: 'Akun uji: masukkan kode masuk yang tercantum di catatan peninjauan.' }
+    }
     if (ip && (await this.redis.tambahHitung(`otp-ip:${ip}`, 3600)) > MAKS_OTP_PER_IP_JAM) {
       throw new HttpException('Terlalu banyak permintaan dari jaringan ini. Coba lagi nanti', HttpStatus.TOO_MANY_REQUESTS)
     }
