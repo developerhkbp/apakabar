@@ -163,7 +163,10 @@ async function mintaRefresh(refreshToken: string): Promise<Token> {
 
 export async function verifikasi(nomorHp: string, kode: string): Promise<Sesi> {
   // Bukti integritas disiapkan bersamaan dengan pembuatan identitas baru (yang lama, bila ada, diganti).
+  // daftar() mengosongkan brankas: pilihan kunci biometrik dari halaman perkenalan dibawa ke identitas baru.
+  const biometrik = await Signal.baca('biometrik').catch(() => null)
   const [p, bukti] = await Promise.all([Signal.daftar(20), buatBuktiIntegritas()])
+  if (biometrik) await Signal.simpan('biometrik', biometrik).catch(() => {})
   const r = await api<Token & { anggota: { id: string; nama: string; peran: PeranAnggota; status: StatusAnggota } }>('POST', '/auth/otp/verifikasi', {
     nomorHp,
     kode,
