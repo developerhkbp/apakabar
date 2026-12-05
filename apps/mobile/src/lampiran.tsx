@@ -107,11 +107,52 @@ export async function unggahSemua(
 
 const ikonBerkas = (l: Lampiran) => (adalahVideo(l) ? '🎥' : adalahFoto(l) ? '🖼️' : '📄')
 
+/**
+ * Foto yang sudah diunduh & didekripsi (id lampiran → berkas lokal). Disimpan di brankas agar setelah aplikasi
+ * dibuka ulang gelembung tetap menampilkan foto utuh, bukan thumbnail kecil dari pengirim.
+ */
+const unduhan = new Map<string, string>()
+const pendengarUnduhan = new Set<() => void>()
+let muatUnduhanJalan: Promise<void> | null = null
+const MAKS_CATATAN_UNDUHAN = 500
+function muatUnduhan() {
+  muatUnduhanJalan ??= Signal.baca('unduhan')
+    .then(t => {
+      if (!t) return
+      for (const [k, v] of Object.entries(JSON.parse(t) as Record<string, string>)) if (!unduhan.has(k)) unduhan.set(k, v)
+      pendengarUnduhan.forEach(f => f())
+    })
+    .catch(() => {})
+  return muatUnduhanJalan
+}
+/** Dipanggil penampil setelah foto selesai diunduh: gelembung yang memuat foto ini langsung berganti ke foto utuh. */
+export function catatUnduhan(id: string, uri: string) {
+  unduhan.delete(id)
+  unduhan.set(id, uri)
+  while (unduhan.size > MAKS_CATATAN_UNDUHAN) unduhan.delete(unduhan.keys().next().value as string)
+  Signal.simpan('unduhan', JSON.stringify(Object.fromEntries(unduhan))).catch(() => {})
+  pendengarUnduhan.forEach(f => f())
+}
+function useUnduhan(id: string) {
+  const [, setV] = useState(0)
+  useEffect(() => {
+    const f = () => setV(x => x + 1)
+    pendengarUnduhan.add(f)
+    muatUnduhan()
+    return () => { pendengarUnduhan.delete(f) }
+  }, [])
+  return unduhan.get(id)
+}
+
 /** Petak thumbnail satu lampiran media (foto/video). */
 export function PetakMedia({ l, ukuran, onPress, onLongPress }: { l: Lampiran; ukuran: number; onPress: () => void; onLongPress?: () => void }) {
+  const lokal = useUnduhan(l.id)
+  const [rusak, setRusak] = useState(false) // berkas lokal sudah terhapus (mis. cache dibersihkan) → kembali ke thumbnail
+  const utuh = adalahFoto(l) && lokal && !rusak ? lokal : null
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} style={{ width: ukuran, height: ukuran, backgroundColor: '#CFD8DC', borderRadius: 6, overflow: 'hidden' }}>
-      {l.th ? <Image source={{ uri: l.th }} style={{ width: ukuran, height: ukuran }} resizeMode="cover" /> : (
+      {utuh ? <Image source={{ uri: utuh }} style={{ width: ukuran, height: ukuran }} resizeMode="cover" resizeMethod="resize" onError={() => setRusak(true)} />
+        : l.th ? <Image source={{ uri: l.th }} style={{ width: ukuran, height: ukuran }} resizeMode="cover" /> : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 30 }}>{ikonBerkas(l)}</Text></View>
       )}
       {adalahVideo(l) ? (
@@ -268,6 +309,7 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
           try { const j = await Signal.keJpeg(u); if (j) u = `file://${j}` } catch { /* pakai berkas asli */ }
         }
         setUri(u)
+        if (adalahFoto(l)) catatUnduhan(l.id, u)
       })
       .catch(e => { if (!batal) setGalat((e as Error).message || 'Gagal membuka berkas') })
     return () => { batal = true }

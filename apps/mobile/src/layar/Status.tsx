@@ -14,6 +14,9 @@ import { gayaAksara, PratinjauAksara, TeksAksara, TombolAksara } from '../aksara
 export const PERTANYAAN_STATUS = 'Apa KabaR Anda Hari Ini?'
 const SUASANA = ['😊', '🙏', '💪', '😴', '😔', '🤒']
 const MAKS_STATUS = 280
+/** Sama dengan batas di gateway (MAKS_STATUS_AKTIF): status yang masih tayang per orang. */
+export const MAKS_STATUS_AKTIF = 10
+const PESAN_PENUH = `Sudah ${MAKS_STATUS_AKTIF} status aktif. Hapus salah satu dulu untuk menulis lagi.`
 
 /** Sisa waktu tayang status, mis. "berakhir 5 jam lagi". */
 function sisaWaktu(iso: string) {
@@ -26,15 +29,15 @@ function sisaWaktu(iso: string) {
 type Saya = { id: string; nama: string; v?: number }
 
 /** Kolom tulis status gaya Facebook: foto sendiri + kolom ketik langsung "Apa kabar Anda hari ini?"; pilihan suasana dan tombol Bagikan muncul saat mengetik. */
-function KolomTulisStatus({ saya, tambah }: { saya?: Saya; tambah: (teks: string, suasana?: string, gaya?: GayaStatus) => Promise<void> }) {
+function KolomTulisStatus({ saya, tambah, penuh }: { saya?: Saya; tambah: (teks: string, suasana?: string, gaya?: GayaStatus) => Promise<void>; penuh?: boolean }) {
   const [teks, setTeks] = useState('')
   const [suasana, setSuasana] = useState<string | undefined>()
   const [fokus, setFokus] = useState(false)
   const [sibuk, setSibuk] = useState(false)
   const [aksara, setAksara] = useState(false)
-  const terbuka = fokus || teks.length > 0 || aksara
+  const terbuka = !penuh && (fokus || teks.length > 0 || aksara)
   const kirim = async () => {
-    if (sibuk || !teks.trim()) return
+    if (sibuk || penuh || !teks.trim()) return
     const isi = aksara ? keBatak(teks.trim()) : teks.trim()
     if (isi.length > MAKS_STATUS) { Alert.alert('Status terlalu panjang', `Dalam aksara Batak status ini menjadi ${isi.length} karakter (maksimal ${MAKS_STATUS}).`); return }
     setSibuk(true)
@@ -54,11 +57,12 @@ function KolomTulisStatus({ saya, tambah }: { saya?: Saya; tambah: (teks: string
           onBlur={() => setFokus(false)}
           maxLength={MAKS_STATUS}
           multiline
-          placeholder={aksara ? 'Ketik huruf Latin…' : PERTANYAAN_STATUS}
+          editable={!penuh}
+          placeholder={penuh ? PESAN_PENUH : aksara ? 'Ketik huruf Latin…' : PERTANYAAN_STATUS}
           placeholderTextColor="#667781"
           style={{ flex: 1, minHeight: 42, maxHeight: 140, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderRadius: 21, backgroundColor: '#F4F7FA', borderWidth: 1.5, borderColor: fokus ? HIJAU : 'transparent', fontSize: 15.5, color: '#111B21', textAlignVertical: 'center' }}
         />
-        <TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={40} />
+        {penuh ? null : <TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={40} />}
       </View>
       {aksara && teks.trim() ? <Text style={{ fontFamily: FONT_BATAK, fontSize: 20, lineHeight: 30, color: '#111B21', marginLeft: 52 }}>{keBatak(teks)}</Text> : null}
       {terbuka ? (
@@ -96,6 +100,7 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
   buka: (id: string) => void
 }) {
   const [banyak, setBanyak] = useState(false)
+  const penuh = daftar.length >= MAKS_STATUS_AKTIF
   const tampilRiwayat = banyak ? riwayat : riwayat.slice(0, 5)
   const [sibuk, setSibuk] = useState(false)
   const hapusStatus = (id: string) => Alert.alert('Hapus status?', 'Komentar pada status ini juga ikut terhapus.', [
@@ -111,8 +116,8 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
 
   return (
     <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 16, marginTop: 22, gap: 12 }}>
-      <KolomTulisStatus saya={saya} tambah={tambah} />
-      {daftar.length ? <Text style={{ fontSize: 13, fontWeight: '600', color: '#6B7A86', marginTop: 4 }}>Status saya · {daftar.length}</Text> : null}
+      <KolomTulisStatus saya={saya} tambah={tambah} penuh={penuh} />
+      {daftar.length ? <Text style={{ fontSize: 13, fontWeight: '600', color: penuh ? '#C62828' : '#6B7A86', marginTop: 4 }}>Status saya · {daftar.length}/{MAKS_STATUS_AKTIF}{penuh ? ' · batas tercapai' : ''}</Text> : null}
       {daftar.map(st => (
         <View key={st.id} style={{ backgroundColor: '#F4F7FA', borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
           <TeksAksara style={{ fontSize: 16, color: '#111B21', lineHeight: 22 }} teks={`${st.suasana ? `${st.suasana}  ` : ''}${st.teks}`} />
@@ -134,11 +139,11 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
               <Text style={{ fontSize: 12, color: '#8696A0' }}>{waktuDaftar(new Date(a.dibuatPada).getTime())}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
                 <Pressable
-                  disabled={sibuk}
+                  disabled={sibuk || penuh}
                   onPress={async () => { setSibuk(true); try { await tambah(a.teks, a.suasana ?? undefined, a.gaya ?? undefined) } catch (e) { Alert.alert('Gagal membagikan', (e as Error).message || 'Periksa koneksi lalu coba lagi.') } finally { setSibuk(false) } }}
                   hitSlop={8}
                   style={{ paddingVertical: 6, paddingHorizontal: 2 }}
-                ><Text style={{ color: '#1976D2', fontWeight: '600', fontSize: 14.5 }}>Bagikan lagi</Text></Pressable>
+                ><Text style={{ color: penuh ? '#AAB4BC' : '#1976D2', fontWeight: '600', fontSize: 14.5 }}>Bagikan lagi</Text></Pressable>
                 <View style={{ flex: 1 }} />
                 <Pressable
                   onPress={() => Alert.alert('Hapus dari riwayat?', 'Hanya dihapus dari HP ini.', [{ text: 'Batal', style: 'cancel' }, { text: 'Hapus', style: 'destructive', onPress: () => hapusRiwayat(a.id) }])}
@@ -192,15 +197,17 @@ function TandaTambah({ latar, tepi }: { latar: string; tepi: string }) {
 }
 
 /** Kartu pertama deretan kabar: ajakan menulis status, membuka lembar penyusun. */
-function KartuTulis({ saya, buka, sudahAda }: { saya?: Saya; buka: () => void; sudahAda: boolean }) {
+function KartuTulis({ saya, buka, sudahAda, penuh }: { saya?: Saya; buka: () => void; sudahAda: boolean; penuh?: boolean }) {
   return (
     <Pressable
       onPress={buka}
+      disabled={penuh}
       accessibilityRole="button"
-      accessibilityLabel="Tulis status. Apa KabaR hari ini?"
+      accessibilityState={{ disabled: !!penuh }}
+      accessibilityLabel={penuh ? PESAN_PENUH : 'Tulis status. Apa KabaR hari ini?'}
       style={({ pressed }) => ({
         width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 18, backgroundColor: HIJAU_TUA, padding: 9,
-        overflow: 'hidden', justifyContent: 'space-between', transform: [{ scale: pressed ? 0.97 : 1 }],
+        overflow: 'hidden', justifyContent: 'space-between', transform: [{ scale: pressed ? 0.97 : 1 }], opacity: penuh ? 0.5 : 1,
       })}
     >
       <View pointerEvents="none" style={{ position: 'absolute', width: 124, height: 124, borderRadius: 62, right: -50, top: -44, backgroundColor: 'rgba(255,255,255,0.10)' }} />
@@ -209,10 +216,10 @@ function KartuTulis({ saya, buka, sudahAda }: { saya?: Saya; buka: () => void; s
         <View style={{ padding: 2, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.92)' }}>
           {saya ? <Avatar jenis="anggota" id={saya.id} v={saya.v} nama={saya.nama} ukuran={28} /> : <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#DFE5E7' }} />}
         </View>
-        <TandaTambah latar={HIJAU} tepi={HIJAU_TUA} />
+        {penuh ? null : <TandaTambah latar={HIJAU} tepi={HIJAU_TUA} />}
       </View>
       <View>
-        <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '800', lineHeight: 15 }}>Apa KabaR hari ini?</Text>
+        <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '800', lineHeight: 15 }}>{penuh ? `Batas ${MAKS_STATUS_AKTIF} status tercapai` : 'Apa KabaR hari ini?'}</Text>
         
       </View>
     </Pressable>
@@ -286,7 +293,7 @@ export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Sa
         initialNumToRender={5}
         windowSize={5}
         contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}
-        ListHeaderComponent={<KartuTulis saya={saya} buka={() => setMenulis(true)} sudahAda={orang.some(l => l[0].saya)} />}
+        ListHeaderComponent={<KartuTulis saya={saya} buka={() => setMenulis(true)} sudahAda={orang.some(l => l[0].saya)} penuh={daftar.filter(x => x.saya).length >= MAKS_STATUS_AKTIF} />}
         renderItem={({ item: l }) => <KartuKabar l={l} fotoV={fotoV.get(l[0].anggotaId)} buka={buka} />}
       />
       <Penyusun tampil={menulis} tutup={() => setMenulis(false)} simpan={tambah} />
