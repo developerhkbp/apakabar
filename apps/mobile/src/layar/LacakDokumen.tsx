@@ -4,18 +4,19 @@ import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'r
 import { s, waktuDaftar } from '../gaya'
 import { jejakPerBerkas, lacakJejak, type JejakBerkas } from '../server'
 import { TombolKembali } from '../ui'
+import { warna as permukaan } from '../gaya'
 
 const ikon = (m: string) => (m.startsWith('image/') ? '🖼️' : /pdf/i.test(m) ? '📕' : m.startsWith('video/') ? '🎥' : '📄')
 
 function Baris({ j, buka }: { j: JejakBerkas; buka?: () => void }) {
   return (
     <Pressable onPress={buka} disabled={!buka}
-      style={({ pressed }) => ({ backgroundColor: pressed ? '#F3F7FB' : '#fff', borderRadius: 16, padding: 14, marginHorizontal: 12, marginVertical: 4, borderWidth: 1, borderColor: '#EBEFF3', gap: 4 })}>
+      style={({ pressed }) => ({ backgroundColor: pressed ? '#F3F7FB' : permukaan().kartu, borderRadius: 16, padding: 14, marginHorizontal: 12, marginVertical: 4, borderWidth: 1, borderColor: '#EBEFF3', gap: 4 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text style={{ fontSize: 22 }}>{ikon(j.mime)}</Text>
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: '#111B21' }} numberOfLines={2}>{j.namaBerkas}</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: permukaan().teks }} numberOfLines={2}>{j.namaBerkas}</Text>
       </View>
-      <Text style={{ fontSize: 14.5, color: '#111B21' }}>{j.anggota.nama} · {j.anggota.nomorHp}</Text>
+      <Text style={{ fontSize: 14.5, color: permukaan().teks }}>{j.anggota.nama} · {j.anggota.nomorHp}</Text>
       <Text style={{ fontSize: 12.5, color: '#667781' }}>
         {j.jenis === 'UNDUH' ? 'Mengunduh' : 'Membagikan ke aplikasi lain'} · {waktuDaftar(new Date(j.dibuatPada).getTime())} · {new Date(j.dibuatPada).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
       </Text>
@@ -65,7 +66,7 @@ export function LacakDokumen({ kembali }: { kembali: () => void }) {
           <TextInput
             value={q} onChangeText={setQ} onSubmitEditing={() => cari(q)} returnKeyType="search" autoCapitalize="characters"
             placeholder="Kode (mis. K7Q2-M9XA), nama berkas, nama, atau nomor" placeholderTextColor="#8696A0"
-            style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11, fontSize: 15, borderWidth: 1, borderColor: '#DCE3EA', color: '#111B21' }}
+            style={{ backgroundColor: permukaan().kartu, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11, fontSize: 15, borderWidth: 1, borderColor: '#DCE3EA', color: permukaan().teks }}
           />
           <Text style={{ fontSize: 12, color: '#667781', paddingHorizontal: 6, lineHeight: 17 }}>
             Kode pelacak tertera di pita bawah foto dan di kaki halaman PDF yang dikeluarkan dari ApaKabaR. Ketuk satu hasil untuk melihat semua orang yang mengunduh berkas yang sama.

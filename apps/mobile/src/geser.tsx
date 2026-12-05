@@ -1,11 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Animated, PanResponder, Pressable, Text, View } from 'react-native'
+import { warna } from './gaya'
 
 export type AksiGeser = { label: string; warna: string; aksi: () => void }
 
 const LEBAR_TOMBOL = 70
 /** Warna dasar latar percakapan; lapisan yang bergeser memakai warna ini agar tombol hanya terlihat saat baris ditarik. */
-const LATAR = '#E6EDF5'
+const LATAR = () => warna().ruang
 const AMBANG_BALAS = 56
 const BATAS_BALAS = 80
 
@@ -77,7 +78,7 @@ export function GeserPesan({ children, balas, aksi }: { children: ReactNode; bal
           </Pressable>
         ))}
       </View>
-      <Animated.View style={{ transform: [{ translateX: x }], backgroundColor: LATAR }} {...pan.panHandlers}>
+      <Animated.View style={{ transform: [{ translateX: x }], backgroundColor: LATAR() }} {...pan.panHandlers}>
         {children}
       </Animated.View>
     </View>

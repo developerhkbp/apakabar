@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native'
+import { warna as permukaan } from './gaya'
 
 /** Tombol kembali di header: lingkaran tembus pandang dengan panah ‹ yang digambar (tanpa huruf/emoji). */
 export function TombolKembali({ onPress, warna = '#fff' }: { onPress: () => void; warna?: string }) {
@@ -41,10 +42,10 @@ export function Bagian({ judul, children }: { judul?: string; children: React.Re
   return (
     <View style={{ marginTop: 22 }}>
       {judul ? <Text style={{ fontSize: 13, fontWeight: '600', color: '#6B7A86', marginLeft: 6, marginBottom: 8 }}>{judul}</Text> : null}
-      <View style={{ backgroundColor: '#fff', borderRadius: 18, overflow: 'hidden' }}>{children}</View>
+      <View style={{ backgroundColor: permukaan().kartu, borderRadius: 18, overflow: 'hidden' }}>{children}</View>
     </View>
   )
 }
 
 /** Garis pemisah tipis antarbaris di dalam Bagian (menjorok dari kiri). */
-export const Pemisah = ({ kiri = 16 }: { kiri?: number }) => <View style={{ height: 1, backgroundColor: '#EEF1F4', marginLeft: kiri }} />
+export const Pemisah = ({ kiri = 16 }: { kiri?: number }) => <View style={{ height: 1, backgroundColor: permukaan().pemisah, marginLeft: kiri }} />

@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native'
 import Signal from '../modules/signal-protocol/src'
 import type { Lampiran } from './konten'
 import type { Terpilih } from './lampiran'
+import { warna as permukaan } from './gaya'
 
 /** Batas durasi satu rekaman (detik). */
 export const MAKS_DETIK_SUARA = 300
@@ -123,12 +124,12 @@ export function BilahRekam({ kirim, batal, bawah }: { kirim: (b: Terpilih) => vo
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingTop: 8, paddingBottom: bawah, backgroundColor: '#EEF2F7' }}>
-      <Pressable onPress={batal} hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 1 }}>
+      <Pressable onPress={batal} hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: permukaan().kartu, alignItems: 'center', justifyContent: 'center', elevation: 1 }}>
         <Text style={{ fontSize: 18, color: '#E53935' }}>🗑</Text>
       </Pressable>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 26, paddingHorizontal: 16, height: 52, elevation: 1 }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: permukaan().kartu, borderRadius: 26, paddingHorizontal: 16, height: 52, elevation: 1 }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: detik % 2 === 0 ? '#E53935' : '#F2A3A1' }} />
-        <Text style={{ fontSize: 17, color: '#111B21', fontVariant: ['tabular-nums'] }}>{waktu(detik)}</Text>
+        <Text style={{ fontSize: 17, color: permukaan().teks, fontVariant: ['tabular-nums'] }}>{waktu(detik)}</Text>
         <Text style={{ fontSize: 13, color: '#667781', flex: 1 }} numberOfLines={1}>{siap ? 'Merekam…' : 'Menyiapkan…'}</Text>
       </View>
       <Pressable onPress={akhiri} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#1976D2', alignItems: 'center', justifyContent: 'center', elevation: 2, opacity: siap ? 1 : 0.5 }}>

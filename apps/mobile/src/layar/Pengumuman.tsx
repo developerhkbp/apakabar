@@ -11,6 +11,7 @@ import {
 import { TombolKembali } from '../ui'
 import { Kontak } from './Kontak'
 import { LambangKanal } from './Kanal'
+import { warna as permukaan } from '../gaya'
 
 type Unggah = (uri: string) => Promise<{ id: string; kunci: string; iv: string; ukuran: number }>
 type Ambil = (l: Lampiran) => Promise<string>
@@ -49,7 +50,7 @@ function Sebaris({ teks, gaya }: { teks: string; gaya?: object }) {
     akhir = m.index + m[0].length
   }
   if (akhir < teks.length) bagian.push(teks.slice(akhir))
-  return <Text style={[{ fontSize: 15.5, lineHeight: 23, color: TEKS }, gaya]}>{bagian}</Text>
+  return <Text style={[{ fontSize: 15.5, lineHeight: 23, color: permukaan().teks }, gaya]}>{bagian}</Text>
 }
 
 export function TeksKaya({ isi }: { isi: string }) {
@@ -61,9 +62,9 @@ export function TeksKaya({ isi }: { isi: string }) {
         const h = b.match(/^(#{1,3})\s+(.*)$/)
         if (h) return <Sebaris key={i} teks={h[2]} gaya={{ fontSize: h[1].length === 1 ? 21 : h[1].length === 2 ? 18 : 16.5, fontWeight: '800', lineHeight: 27, marginTop: 4 }} />
         const d = b.match(/^\s*[-*•]\s+(.*)$/)
-        if (d) return <View key={i} style={{ flexDirection: 'row', gap: 8, paddingLeft: 4 }}><Text style={{ fontSize: 15.5, lineHeight: 23, color: TEKS }}>•</Text><View style={{ flex: 1 }}><Sebaris teks={d[1]} /></View></View>
+        if (d) return <View key={i} style={{ flexDirection: 'row', gap: 8, paddingLeft: 4 }}><Text style={{ fontSize: 15.5, lineHeight: 23, color: permukaan().teks }}>•</Text><View style={{ flex: 1 }}><Sebaris teks={d[1]} /></View></View>
         const n = b.match(/^\s*(\d+)[.)]\s+(.*)$/)
-        if (n) return <View key={i} style={{ flexDirection: 'row', gap: 8, paddingLeft: 4 }}><Text style={{ fontSize: 15.5, lineHeight: 23, color: TEKS, minWidth: 18 }}>{n[1]}.</Text><View style={{ flex: 1 }}><Sebaris teks={n[2]} /></View></View>
+        if (n) return <View key={i} style={{ flexDirection: 'row', gap: 8, paddingLeft: 4 }}><Text style={{ fontSize: 15.5, lineHeight: 23, color: permukaan().teks, minWidth: 18 }}>{n[1]}.</Text><View style={{ flex: 1 }}><Sebaris teks={n[2]} /></View></View>
         const q = b.match(/^>\s?(.*)$/)
         if (q) return <View key={i} style={{ borderLeftWidth: 3, borderLeftColor: HIJAU, paddingLeft: 10 }}><Sebaris teks={q[1]} gaya={{ color: '#3B4A57', fontStyle: 'italic' }} /></View>
         return <Sebaris key={i} teks={b} />
@@ -108,7 +109,7 @@ export function TabPengumuman({ token, header, buka, kelola, ambil }: {
         <Pressable onPress={kelola} style={({ pressed }) => ({ marginHorizontal: 12, marginTop: 10, marginBottom: 4, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#DCEBFA' : '#E8F2FC', borderWidth: 1, borderColor: '#CFE3F8' })}>
           <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: HIJAU_TUA, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 22, fontWeight: '700', marginTop: -2 }}>+</Text></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '800', color: HIJAU_TUA }}>Buat & kelola pengumuman</Text>
+            <Text style={{ fontWeight: '800', color: permukaan().aksenTua }}>Buat & kelola pengumuman</Text>
             <Text style={{ fontSize: 12.5, color: '#3B5A78' }}>Draft, usulan, dan persetujuan biro Anda</Text>
           </View>
         </Pressable>
@@ -116,8 +117,8 @@ export function TabPengumuman({ token, header, buka, kelola, ambil }: {
       {daftar === null && !galat ? <ActivityIndicator style={{ marginTop: 40 }} color={HIJAU_TUA} /> : null}
       {galat ? <Text style={s.kosong}>{galat}</Text> : null}
       {daftar && !daftar.length ? (
-        <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: '#fff', borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#EBEFF3' }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: '#111B21' }}>Belum ada pengumuman</Text>
+        <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: permukaan().kartu, borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#EBEFF3' }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: permukaan().teks }}>Belum ada pengumuman</Text>
           <Text style={{ fontSize: 13.5, color: ABU, textAlign: 'center', lineHeight: 19 }}>Pengumuman resmi dari biro-biro HKBP akan muncul di sini.</Text>
         </View>
       ) : null}
@@ -130,16 +131,16 @@ function KartuPengumuman({ p, onPress, ambil, tampilStatus }: { p: Pengumuman; o
   const media = p.lampiran.filter((l): l is { jenis: 'berkas' } & Lampiran => l.jenis === 'berkas' && (l.m.startsWith('image/') || l.m.startsWith('video/')))
   const jumlahLain = p.lampiran.length - media.length
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ marginHorizontal: 12, marginVertical: 5, borderRadius: 20, backgroundColor: pressed ? '#F6F9FC' : '#fff', borderWidth: 1, borderColor: '#EBEFF3', padding: 14, gap: 8 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ marginHorizontal: 12, marginVertical: 5, borderRadius: 20, backgroundColor: pressed ? '#F6F9FC' : permukaan().kartu, borderWidth: 1, borderColor: '#EBEFF3', padding: 14, gap: 8 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <LambangKanal nama={p.kanalNama} ukuran={34} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '700', color: HIJAU_TUA, fontSize: 13 }} numberOfLines={1}>{p.kanalNama}</Text>
+          <Text style={{ fontWeight: '700', color: permukaan().aksenTua, fontSize: 13 }} numberOfLines={1}>{p.kanalNama}</Text>
           <Text style={{ fontSize: 12, color: ABU }}>{p.status === 'RILIS' ? tanggal(p.dirilisPada) : `Diubah ${tanggal(p.diubahPada)} · ${p.pembuat.nama}`}</Text>
         </View>
         {tampilStatus || p.status !== 'RILIS' ? <Cip st={p.status} /> : null}
       </View>
-      <Text style={{ fontSize: 17, fontWeight: '800', color: '#111B21', lineHeight: 23 }}>{p.judul}</Text>
+      <Text style={{ fontSize: 17, fontWeight: '800', color: permukaan().teks, lineHeight: 23 }}>{p.judul}</Text>
       {p.isi ? <Text style={{ color: '#3B4A57', lineHeight: 20 }} numberOfLines={3}>{polos(p.isi)}</Text> : null}
       {media.length ? <IsiLampiran daftar={media.slice(0, 4)} buka={onPress} ambil={ambil} /> : null}
       {jumlahLain > 0 ? <Text style={{ fontSize: 12.5, color: ABU }}>📎 {jumlahLain} lampiran lain</Text> : null}
@@ -191,13 +192,13 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <LambangKanal nama={p.kanalNama} ukuran={40} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '700', color: HIJAU_TUA }}>{p.kanalNama}</Text>
+              <Text style={{ fontWeight: '700', color: permukaan().aksenTua }}>{p.kanalNama}</Text>
               <Text style={{ fontSize: 12.5, color: ABU }}>{p.status === 'RILIS' ? `Dirilis ${tanggal(p.dirilisPada)}` : `Oleh ${p.pembuat.nama} · diubah ${tanggal(p.diubahPada)}`}</Text>
             </View>
             {p.status !== 'RILIS' ? <Cip st={p.status} /> : null}
           </View>
           {p.status === 'DITOLAK' && p.catatan ? (
-            <View style={{ backgroundColor: '#FDECEA', borderRadius: 14, padding: 12 }}><Text style={{ color: MERAH, fontWeight: '700' }}>Catatan pimpinan</Text><Text style={{ color: TEKS }}>{p.catatan}</Text></View>
+            <View style={{ backgroundColor: '#FDECEA', borderRadius: 14, padding: 12 }}><Text style={{ color: MERAH, fontWeight: '700' }}>Catatan pimpinan</Text><Text style={{ color: permukaan().teks }}>{p.catatan}</Text></View>
           ) : null}
           <IsiTampil p={p} ambil={ambil} buka={setLihat} />
           {p.status !== 'RILIS' ? <RingkasSasaran sasaran={p.sasaran} token={token} /> : null}
@@ -222,11 +223,11 @@ function IsiTampil({ p, ambil, buka }: { p: Pick<Pengumuman, 'judul' | 'isi' | '
   const tautan = p.lampiran.filter((l): l is { jenis: 'tautan'; url: string; judul?: string } => l.jenis === 'tautan')
   return (
     <View style={{ gap: 14 }}>
-      <Text style={{ fontSize: 23, fontWeight: '800', color: '#111B21', lineHeight: 30 }}>{p.judul}</Text>
+      <Text style={{ fontSize: 23, fontWeight: '800', color: permukaan().teks, lineHeight: 30 }}>{p.judul}</Text>
       {p.isi ? <TeksKaya isi={p.isi} /> : null}
       {berkas.length ? <IsiLampiran daftar={berkas} buka={buka} ambil={ambil} /> : null}
       {tautan.map((t, i) => (
-        <Pressable key={i} onPress={() => Linking.openURL(t.url).catch(() => {})} style={{ borderRadius: 14, borderWidth: 1, borderColor: GARIS, backgroundColor: '#fff', padding: 12 }}>
+        <Pressable key={i} onPress={() => Linking.openURL(t.url).catch(() => {})} style={{ borderRadius: 14, borderWidth: 1, borderColor: GARIS, backgroundColor: permukaan().kartu, padding: 12 }}>
           <Text style={{ fontWeight: '700', color: '#0B57D0' }} numberOfLines={1}>🔗 {t.judul || t.url}</Text>
           {t.judul ? <Text style={{ fontSize: 12, color: ABU }} numberOfLines={1}>{t.url}</Text> : null}
         </Pressable>
@@ -239,9 +240,9 @@ function IsiTampil({ p, ambil, buka }: { p: Pick<Pengumuman, 'judul' | 'isi' | '
 function Lipat({ judul, children }: { judul: string; children: ReactNode }) {
   const [buka, setBuka] = useState(false)
   return (
-    <View style={{ backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: GARIS, overflow: 'hidden' }}>
+    <View style={{ backgroundColor: permukaan().kartu, borderRadius: 14, borderWidth: 1, borderColor: GARIS, overflow: 'hidden' }}>
       <Pressable onPress={() => setBuka(!buka)} style={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 8 }}>
-        <Text style={{ flex: 1, fontWeight: '700', color: TEKS }}>{judul}</Text>
+        <Text style={{ flex: 1, fontWeight: '700', color: permukaan().teks }}>{judul}</Text>
         <Text style={{ color: '#1976D2', fontWeight: '700' }}>{buka ? 'Sembunyikan ▴' : 'Tampilkan ▾'}</Text>
       </Pressable>
       {buka ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>{children}</View> : null}
@@ -257,7 +258,7 @@ function PratinjauRilis({ token, p, ambil, batal, rilis }: { token: string; p: P
   useEffect(() => { pratinjauPenerima(token, p.sasaran).then(setD).catch(e => setGalat((e as Error).message)) }, [token, p.sasaran])
   if (lihat) return <Penampil l={lihat} ambil={ambil} tutup={() => setLihat(null)} />
   const nama = (daftar: { id: string; nama: string; aktif?: boolean }[]) => (
-    <Text style={{ color: TEKS, lineHeight: 22 }}>{daftar.map(o => o.nama + (o.aktif === false ? ' (belum aktif)' : '')).join(', ')}</Text>
+    <Text style={{ color: permukaan().teks, lineHeight: 22 }}>{daftar.map(o => o.nama + (o.aktif === false ? ' (belum aktif)' : '')).join(', ')}</Text>
   )
   return (
     <View style={s.root}>
@@ -271,10 +272,10 @@ function PratinjauRilis({ token, p, ambil, batal, rilis }: { token: string; p: P
       </View>
       <ScrollView contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 50 }}>
         <Text style={{ fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 }}>ISI PENGUMUMAN</Text>
-        <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: '#EBEFF3', padding: 14, gap: 10 }}>
+        <View style={{ backgroundColor: permukaan().kartu, borderRadius: 18, borderWidth: 1, borderColor: '#EBEFF3', padding: 14, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <LambangKanal nama={p.kanalNama} ukuran={34} />
-            <Text style={{ fontWeight: '700', color: HIJAU_TUA, flex: 1 }}>{p.kanalNama}</Text>
+            <Text style={{ fontWeight: '700', color: permukaan().aksenTua, flex: 1 }}>{p.kanalNama}</Text>
           </View>
           <IsiTampil p={p} ambil={ambil} buka={setLihat} />
         </View>
@@ -285,15 +286,15 @@ function PratinjauRilis({ token, p, ambil, batal, rilis }: { token: string; p: P
         {d ? (
           <>
             <View style={{ backgroundColor: '#E8F2FC', borderRadius: 16, padding: 14, gap: 6 }}>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: HIJAU_TUA }}>{d.jumlah} anggota</Text>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: permukaan().aksenTua }}>{d.jumlah} anggota</Text>
               {d.rincian.map((x, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
-                  <Text style={{ flex: 1, color: TEKS }}>• {x.label}</Text>
+                  <Text style={{ flex: 1, color: permukaan().teks }}>• {x.label}</Text>
                   <Text style={{ color: ABU, fontVariant: ['tabular-nums'] }}>{x.jumlah}</Text>
                 </View>
               ))}
               {d.batas.length ? <Text style={{ color: '#3B5A78', fontSize: 13 }}>Hanya di: {d.batas.join(', ')}</Text> : null}
-              {d.orang.length ? <Text style={{ color: TEKS }}>• {d.orang.length} orang dipilih langsung</Text> : null}
+              {d.orang.length ? <Text style={{ color: permukaan().teks }}>• {d.orang.length} orang dipilih langsung</Text> : null}
             </View>
             {d.orang.length ? <Lipat judul={`Orang yang dipilih langsung (${d.orang.length})`}>{nama(d.orang)}</Lipat> : null}
             <Lipat judul={`Semua nama penerima (${d.jumlah})`}>
@@ -312,7 +313,7 @@ function PratinjauRilis({ token, p, ambil, batal, rilis }: { token: string; p: P
 
 function TombolAksi({ label, onPress, utama, bahaya }: { label: string; onPress: () => void; utama?: boolean; bahaya?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: utama ? (pressed ? '#1565C0' : '#1976D2') : pressed ? '#EEF2F6' : '#fff', borderWidth: utama ? 0 : 1, borderColor: bahaya ? '#F5C2C0' : GARIS })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: utama ? (pressed ? '#1565C0' : '#1976D2') : pressed ? '#EEF2F6' : permukaan().kartu, borderWidth: utama ? 0 : 1, borderColor: bahaya ? '#F5C2C0' : GARIS })}>
       <Text style={{ fontWeight: '700', fontSize: 15, color: utama ? '#fff' : bahaya ? MERAH : HIJAU_TUA }}>{label}</Text>
     </Pressable>
   )
@@ -327,8 +328,8 @@ function RingkasSasaran({ sasaran, token }: { sasaran: SasaranPengumuman; token:
   ]
   if (sasaran.batas?.length) bagian.push(`hanya di ${sasaran.batas.length} distrik terpilih`)
   return (
-    <View style={{ backgroundColor: '#F4F7FA', borderRadius: 14, padding: 12, gap: 2 }}>
-      <Text style={{ fontWeight: '700', color: TEKS }}>Sasaran{n !== null ? ` · ${n} penerima` : ''}</Text>
+    <View style={{ backgroundColor: permukaan().kartuTekan, borderRadius: 14, padding: 12, gap: 2 }}>
+      <Text style={{ fontWeight: '700', color: permukaan().teks }}>Sasaran{n !== null ? ` · ${n} penerima` : ''}</Text>
       <Text style={{ color: ABU, fontSize: 13 }} numberOfLines={3}>{bagian.length ? bagian.join(', ') : 'Belum dipilih'}</Text>
     </View>
   )
@@ -467,7 +468,7 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
       </View>
       <ScrollView contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
         <TextInput style={[s.input, { fontSize: 18, fontWeight: '700' }]} value={judul} onChangeText={setJudul} placeholder="Judul pengumuman" maxLength={200} />
-        <View style={{ backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: GARIS, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: permukaan().kartu, borderRadius: 16, borderWidth: 1, borderColor: GARIS, overflow: 'hidden' }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 6, borderBottomWidth: 1, borderBottomColor: GARIS, backgroundColor: '#F7F9FB' }}>
             {[
               { l: 'B', f: () => format('**'), g: { fontWeight: '900' as const } },
@@ -478,13 +479,13 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
               { l: '❝', f: () => awalBaris('> '), g: {} },
               { l: '🔗', f: () => setTautan({ url: 'https://', judul: isi.slice(pilih.start, pilih.end) }), g: {} },
             ].map(b => (
-              <Pressable key={b.l} onPress={b.f} style={({ pressed }) => ({ minWidth: 38, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#E1E8EF' : '#fff', borderWidth: 1, borderColor: GARIS })}>
-                <Text style={[{ fontSize: 15, color: TEKS }, b.g]}>{b.l}</Text>
+              <Pressable key={b.l} onPress={b.f} style={({ pressed }) => ({ minWidth: 38, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#E1E8EF' : permukaan().kartu, borderWidth: 1, borderColor: GARIS })}>
+                <Text style={[{ fontSize: 15, color: permukaan().teks }, b.g]}>{b.l}</Text>
               </Pressable>
             ))}
           </View>
           <TextInput
-            style={{ minHeight: 180, padding: 12, fontSize: 15.5, lineHeight: 22, color: TEKS, textAlignVertical: 'top' }}
+            style={{ minHeight: 180, padding: 12, fontSize: 15.5, lineHeight: 22, color: permukaan().teks, textAlignVertical: 'top' }}
             value={isi}
             onChangeText={setIsi}
             onSelectionChange={e => setPilih(e.nativeEvent.selection)}
@@ -493,7 +494,7 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
           />
         </View>
         {tautan ? (
-          <View style={{ backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
+          <View style={{ backgroundColor: permukaan().kartu, borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
             <Text style={{ fontWeight: '700' }}>Sisipkan tautan</Text>
             <TextInput style={[s.input, { fontSize: 15 }]} value={tautan.judul} onChangeText={j => setTautan({ ...tautan, judul: j })} placeholder="Teks tautan (opsional)" />
             <TextInput style={[s.input, { fontSize: 15 }]} value={tautan.url} onChangeText={u => setTautan({ ...tautan, url: u })} placeholder="https://" autoCapitalize="none" keyboardType="url" />
@@ -514,17 +515,17 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
           </View>
         ) : null}
 
-        <Text style={{ fontWeight: '800', color: TEKS, marginTop: 4 }}>Lampiran</Text>
+        <Text style={{ fontWeight: '800', color: permukaan().teks, marginTop: 4 }}>Lampiran</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}><TombolAksi label="Foto / video" onPress={() => tambahBerkas(false)} /></View>
           <View style={{ flex: 1 }}><TombolAksi label="Dokumen" onPress={() => tambahBerkas(true)} /></View>
           <View style={{ flex: 1 }}><TombolAksi label="Tautan" onPress={() => setTautan({ url: 'https://', judul: '' })} /></View>
         </View>
         {lampiran.map((l, i) => (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: GARIS, padding: 10 }}>
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: permukaan().kartu, borderRadius: 12, borderWidth: 1, borderColor: GARIS, padding: 10 }}>
             <Text style={{ fontSize: 18 }}>{l.jenis === 'tautan' ? '🔗' : l.m.startsWith('image/') ? '🖼️' : l.m.startsWith('video/') ? '🎥' : '📄'}</Text>
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ color: TEKS, fontWeight: '600' }}>{l.jenis === 'tautan' ? l.judul || l.url : l.n}</Text>
+              <Text numberOfLines={1} style={{ color: permukaan().teks, fontWeight: '600' }}>{l.jenis === 'tautan' ? l.judul || l.url : l.n}</Text>
               {l.jenis === 'berkas' ? <Text style={{ fontSize: 12, color: ABU }}>{ukuranTeks(l.u)}</Text> : null}
             </View>
             <Pressable hitSlop={10} onPress={() => setLampiran(x => x.filter((_, j) => j !== i))}><Text style={{ color: MERAH, fontWeight: '700' }}>Hapus</Text></Pressable>
@@ -532,8 +533,8 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
         ))}
         {berkas.length ? <Text style={{ fontSize: 12, color: ABU }}>{berkas.length} berkas terenkripsi</Text> : null}
 
-        <Text style={{ fontWeight: '800', color: TEKS, marginTop: 4 }}>Kepada</Text>
-        <Pressable onPress={() => setBukaSasaran(true)} style={{ borderRadius: 16, borderWidth: 1, borderColor: kosongSasaran ? '#F5C2C0' : GARIS, backgroundColor: '#fff' }}>
+        <Text style={{ fontWeight: '800', color: permukaan().teks, marginTop: 4 }}>Kepada</Text>
+        <Pressable onPress={() => setBukaSasaran(true)} style={{ borderRadius: 16, borderWidth: 1, borderColor: kosongSasaran ? '#F5C2C0' : GARIS, backgroundColor: permukaan().kartu }}>
           <RingkasSasaran sasaran={sasaran} token={token} />
           <Text style={{ color: '#1976D2', fontWeight: '700', padding: 12, paddingTop: 0 }}>{kosongSasaran ? 'Pilih penerima' : 'Ubah penerima'}</Text>
         </Pressable>
@@ -588,7 +589,7 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
   const qb = cariBatas.trim().toLowerCase()
   const pilihanBatas = (pilihan ?? []).filter(p => p.jenis === 'DISTRIK' && (batas.has(p.kunci) || !qb || p.nama.toLowerCase().includes(qb)))
   const chip = (p: PilihanSasaran, on: boolean, tekan: () => void) => (
-    <Pressable key={p.kunci} onPress={tekan} style={{ borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: on ? HIJAU_TUA : '#fff', borderWidth: 1, borderColor: on ? HIJAU_TUA : GARIS }}>
+    <Pressable key={p.kunci} onPress={tekan} style={{ borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: on ? HIJAU_TUA : permukaan().kartu, borderWidth: 1, borderColor: on ? HIJAU_TUA : GARIS }}>
       <Text style={{ color: on ? '#fff' : TEKS, fontWeight: '600' }}>{p.nama} <Text style={{ color: on ? '#CFE3F8' : ABU, fontWeight: '400' }}>{p.jumlah}</Text></Text>
     </Pressable>
   )
@@ -601,26 +602,26 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
           <Text style={s.judul}>Penerima</Text>
           <Text style={s.subjudul}>{jumlah === null ? 'Menghitung…' : `${jumlah} anggota akan menerima`}</Text>
         </View>
-        <Pressable onPress={() => pakai(sasaran)} style={{ backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Text style={{ color: HIJAU_TUA, fontWeight: '800' }}>Pakai</Text>
+        <Pressable onPress={() => pakai(sasaran)} style={{ backgroundColor: permukaan().kartu, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 }}>
+          <Text style={{ color: permukaan().aksenTua, fontWeight: '800' }}>Pakai</Text>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12, backgroundColor: '#fff', margin: 12, borderRadius: 16, borderWidth: 1, borderColor: GARIS }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12, backgroundColor: permukaan().kartu, margin: 12, borderRadius: 16, borderWidth: 1, borderColor: GARIS }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '800', color: TEKS }}>Semua anggota ApaKabaR</Text>
+            <Text style={{ fontWeight: '800', color: permukaan().teks }}>Semua anggota ApaKabaR</Text>
             <Text style={{ fontSize: 12.5, color: ABU }}>Pelayan, calon pelayan, dan pegawai yang aktif</Text>
           </View>
           <Switch value={semua} onValueChange={setSemua} trackColor={{ true: HIJAU }} />
         </View>
         {!semua ? (
           <>
-            <View style={{ marginHorizontal: 12, backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
-              <Text style={{ fontWeight: '800', color: TEKS }}>Orang tertentu{orang.length ? ` (${orang.length})` : ''}</Text>
+            <View style={{ marginHorizontal: 12, backgroundColor: permukaan().kartu, borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
+              <Text style={{ fontWeight: '800', color: permukaan().teks }}>Orang tertentu{orang.length ? ` (${orang.length})` : ''}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {orang.map(id => (
                   <Pressable key={id} onPress={() => setOrang(x => x.filter(y => y !== id))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E8F2FC', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}>
-                    <Text style={{ color: HIJAU_TUA, fontWeight: '600' }}>{nama.get(id) ?? 'Anggota'}</Text>
+                    <Text style={{ color: permukaan().aksenTua, fontWeight: '600' }}>{nama.get(id) ?? 'Anggota'}</Text>
                     <Text style={{ color: ABU }}>✕</Text>
                   </Pressable>
                 ))}
@@ -640,8 +641,8 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
           </>
         ) : null}
         {semua || kunci.size ? (
-          <View style={{ margin: 12, marginTop: 20, backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
-            <Text style={{ fontWeight: '800', color: TEKS }}>Batasi ke distrik (opsional){batas.size ? ` · ${batas.size} dipilih` : ''}</Text>
+          <View style={{ margin: 12, marginTop: 20, backgroundColor: permukaan().kartu, borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
+            <Text style={{ fontWeight: '800', color: permukaan().teks }}>Batasi ke distrik (opsional){batas.size ? ` · ${batas.size} dipilih` : ''}</Text>
             <Text style={{ fontSize: 12.5, color: ABU, lineHeight: 18 }}>Contoh: pilih tohonan Diakones atau jabatan Pendeta Resort di atas, lalu pilih beberapa distrik di sini. Hanya mereka yang di distrik itu yang menerima. Orang yang dipilih langsung tetap menerima.</Text>
             <TextInput style={[s.input, { fontSize: 14.5, paddingVertical: 8 }]} value={cariBatas} onChangeText={setCariBatas} placeholder="Cari distrik" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

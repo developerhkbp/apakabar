@@ -10,6 +10,7 @@ import { s } from '../gaya'
 import { Logo, Wordmark } from '../logo'
 import { TombolKembali } from '../ui'
 import { BACAAN, type IdBacaan } from './Bacaan'
+import { warna as permukaan } from '../gaya'
 
 const VERSI = app.expo.version
 const PAKET = 'id.or.hkbp.apakabar'
@@ -26,8 +27,8 @@ const bukaPlayStore = () =>
   Linking.openURL(`market://details?id=${PAKET}`).catch(() => Linking.openURL(`https://play.google.com/store/apps/details?id=${PAKET}`).catch(() => {}))
 
 const Baris = ({ judul, isi, onPress, merah }: { judul: string; isi?: string; onPress?: () => void; merah?: boolean }) => (
-  <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => ({ paddingVertical: 14, paddingHorizontal: 18, backgroundColor: pressed ? '#F4F7FA' : '#fff' })}>
-    <Text style={{ fontSize: 16, color: merah ? '#E53935' : '#1B2733', fontWeight: merah ? '600' : '500' }}>{judul}</Text>
+  <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => ({ paddingVertical: 14, paddingHorizontal: 18, backgroundColor: pressed ? permukaan().kartuTekan : permukaan().kartu })}>
+    <Text style={{ fontSize: 16, color: merah ? '#E53935' : permukaan().teks, fontWeight: merah ? '600' : '500' }}>{judul}</Text>
     {isi ? <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>{isi}</Text> : null}
   </Pressable>
 )
@@ -88,7 +89,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
           <Text style={{ fontSize: 15, lineHeight: 23, color: '#3B4A54', textAlign: 'center' }}>
             Aplikasi pesan tertutup untuk percakapan pribadi dan grup. Pendaftaran hanya untuk nomor yang telah didaftarkan dan disetujui admin.
           </Text>
-          <View style={{ backgroundColor: '#E6F0FB', borderRadius: 12, padding: 16, alignSelf: 'stretch' }}>
+          <View style={{ backgroundColor: permukaan().aksenMuda, borderRadius: 12, padding: 16, alignSelf: 'stretch' }}>
             <Text style={{ fontWeight: '700', color: '#0B4F8A', marginBottom: 6 }}>🔒 Enkripsi ujung ke ujung</Text>
             <Text style={{ fontSize: 14, lineHeight: 21, color: '#3B4A54' }}>
               Pesan dienkripsi di perangkat pengirim dan hanya dapat dibuka di perangkat penerima, memakai Protokol Signal (Double Ratchet untuk percakapan pribadi dan Sender Keys untuk grup). Kunci tidak pernah meninggalkan perangkat Anda; server hanya meneruskan data terenkripsi.
@@ -112,7 +113,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
           <Pressable onPress={bukaProfil} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 }}>
             <Avatar jenis="anggota" id={sesi.id} v={fotoV} nama={sesi.nama} ukuran={64} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 19, fontWeight: '600', color: '#111B21' }}>{sesi.nama}</Text>
+              <Text style={{ fontSize: 19, fontWeight: '600', color: permukaan().teks }}>{sesi.nama}</Text>
               <Text style={{ color: '#667781', marginTop: 2 }}>{peran}</Text>
               <Text style={{ color: '#1976D2', marginTop: 2, fontSize: 13 }}>Ubah foto profil ›</Text>
             </View>
@@ -125,7 +126,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
             const on = t === tema
             return (
               <Pressable key={t} onPress={() => ubahTema(t)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Tema ${w.nama}`}
-                style={{ width: '47%', flexGrow: 1, borderRadius: 16, overflow: 'hidden', borderWidth: on ? 2.5 : 1, borderColor: on ? w.header : '#E6EBF0', backgroundColor: '#fff' }}>
+                style={{ width: '47%', flexGrow: 1, borderRadius: 16, overflow: 'hidden', borderWidth: on ? 2.5 : 1, borderColor: on ? w.header : permukaan().garis, backgroundColor: permukaan().kartu }}>
                 <View style={{ height: 58, backgroundColor: w.header, overflow: 'hidden' }}>
                   <HiasanTema tema={t} />
                   <View style={{ position: 'absolute', left: 10, bottom: 8, width: 44, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.75)' }} />
@@ -134,7 +135,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
                   {w.contoh.map(c => <View key={c} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c }} />)}
                 </View>
                 <View style={{ padding: 10, paddingTop: 6 }}>
-                  <Text style={{ fontWeight: '800', color: '#1B2733' }}>{w.nama}{on ? '  ✓' : ''}</Text>
+                  <Text style={{ fontWeight: '800', color: permukaan().teks }}>{w.nama}{on ? '  ✓' : ''}</Text>
                   <Text style={{ fontSize: 12, color: '#667781' }}>{w.urai}</Text>
                 </View>
               </Pressable>
@@ -145,7 +146,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
         <View style={s.kartu}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 18 }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, color: '#1B2733', fontWeight: '500' }}>Kunci dengan biometrik</Text>
+              <Text style={{ fontSize: 16, color: permukaan().teks, fontWeight: '500' }}>Kunci dengan biometrik</Text>
               <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>Minta sidik jari atau pengenalan wajah setiap kali ApaKabaR dibuka, atau kembali setelah ditinggal lebih dari 30 detik.</Text>
             </View>
             {sibukBio ? <ActivityIndicator color="#1976D2" /> : <Switch value={biometrik} onValueChange={ubahBiometrik} trackColor={{ true: '#42A5F5' }} />}
@@ -164,10 +165,10 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
         <Seksi t="STANDAR KEAMANAN APLIKASI" />
         <View style={s.kartu}>
           {BACAAN.map(b => (
-            <Pressable key={b.id} onPress={() => bukaBacaan(b.id)} style={({ pressed }) => ({ paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#F4F7FA' : '#fff' })}>
+            <Pressable key={b.id} onPress={() => bukaBacaan(b.id)} style={({ pressed }) => ({ paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? permukaan().kartuTekan : permukaan().kartu })}>
               <Text style={{ fontSize: 22 }}>📕</Text>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 16, color: '#1B2733', fontWeight: '500' }}>{b.judul}</Text>
+                <Text style={{ fontSize: 16, color: permukaan().teks, fontWeight: '500' }}>{b.judul}</Text>
                 <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>{b.urai}</Text>
               </View>
               <Text style={{ color: '#1976D2', fontSize: 20 }}>›</Text>
@@ -185,7 +186,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
           {Platform.OS === 'android' ? (
             <Pressable onPress={cekPembaruan} style={{ paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 16, color: '#111B21' }}>Periksa pembaruan</Text>
+                <Text style={{ fontSize: 16, color: permukaan().teks }}>Periksa pembaruan</Text>
                 <Text style={{ fontSize: 13, color: '#667781', marginTop: 3 }}>Cek versi terbaru dan buka halaman Play Store</Text>
               </View>
               {mengecek ? <ActivityIndicator color="#1976D2" /> : <Text style={{ color: '#1976D2', fontSize: 20 }}>›</Text>}

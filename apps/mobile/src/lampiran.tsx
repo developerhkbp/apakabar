@@ -10,6 +10,7 @@ import { adalahAudio, adalahFoto, adalahVideo, type Lampiran } from './konten'
 import { PemutarSuara } from './suara'
 import { TombolKembali } from './ui'
 import { labelSaya, siapkanSalinan } from './jejak'
+import { warna as permukaan } from './gaya'
 
 /** Pesan singkat: toast di Android, peringatan sederhana di iOS (iOS tidak punya toast). */
 const kabar = (pesan: string, lama = false) => {
@@ -185,7 +186,7 @@ export function IsiLampiran({ daftar, buka, tekanLama, ambil }: { daftar: Lampir
         <Pressable key={l.id} onPress={() => buka(l)} onLongPress={tekanLama} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#0000000D', borderRadius: 8, padding: 10, width: 230 }}>
           <Text style={{ fontSize: 26 }}>📄</Text>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontSize: 14, color: '#111B21', fontWeight: '500' }}>{l.n}</Text>
+            <Text numberOfLines={1} style={{ fontSize: 14, color: permukaan().teks, fontWeight: '500' }}>{l.n}</Text>
             <Text style={{ fontSize: 12, color: '#667781' }}>{ukuranTeks(l.u)}</Text>
           </View>
         </Pressable>
@@ -289,7 +290,7 @@ function PdfHal({ uri, indeks, lebar, catat }: { uri: string; indeks: number; le
   }, [uri, indeks, lebar])
   const tinggi = h ? (lebar * h.h) / h.w : lebar * 1.4
   return (
-    <View style={{ width: lebar, height: tinggi, backgroundColor: '#fff' }}>
+    <View style={{ width: lebar, height: tinggi, backgroundColor: permukaan().kartu }}>
       {h ? <Image source={{ uri: `file://${h.uri}` }} style={{ width: lebar, height: tinggi }} resizeMode="contain" /> : <ActivityIndicator style={{ flex: 1 }} color="#999" />}
     </View>
   )

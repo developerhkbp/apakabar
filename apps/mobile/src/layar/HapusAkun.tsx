@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { hapusAkunSaya, type PeranAnggota } from '../server'
+import { warna as permukaan } from '../gaya'
 
 const MERAH = '#E53935'
 const KATA = 'HAPUS'
@@ -17,7 +18,7 @@ export function TombolHapusAkun({ token, peran, selesai }: { token: string; pera
 
   if (peran === 'ADMIN_UTAMA') {
     return (
-      <View style={{ backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16, marginTop: 22 }}>
+      <View style={{ backgroundColor: permukaan().kartu, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16, marginTop: 22 }}>
         <Text style={{ fontSize: 16, fontWeight: '600', color: '#8696A0' }}>Hapus akun</Text>
         <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>Akun admin utama tidak dapat dihapus dari aplikasi. Hubungi developer@hkbp.or.id.</Text>
       </View>
@@ -43,7 +44,7 @@ export function TombolHapusAkun({ token, peran, selesai }: { token: string; pera
     <>
       <Pressable
         onPress={() => setBuka(true)}
-        style={({ pressed }) => ({ backgroundColor: pressed ? '#FDF1F1' : '#fff', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16, marginTop: 22 })}
+        style={({ pressed }) => ({ backgroundColor: pressed ? '#FDF1F1' : permukaan().kartu, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16, marginTop: 22 })}
       >
         <Text style={{ fontSize: 16, fontWeight: '600', color: MERAH }}>Hapus akun</Text>
         <Text style={{ fontSize: 13, color: '#6B7A86', marginTop: 3, lineHeight: 18 }}>Hapus akun dan semua data Anda dari server secara permanen</Text>
@@ -51,8 +52,8 @@ export function TombolHapusAkun({ token, peran, selesai }: { token: string; pera
 
       <Modal visible={buka} transparent animationType="fade" onRequestClose={tutup}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: 24 }}>
-          <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 22 }}>
-            <Text style={{ fontSize: 19, fontWeight: '700', color: '#111B21' }}>Hapus akun?</Text>
+          <View style={{ backgroundColor: permukaan().kartu, borderRadius: 22, padding: 22 }}>
+            <Text style={{ fontSize: 19, fontWeight: '700', color: permukaan().teks }}>Hapus akun?</Text>
             <Text style={{ fontSize: 14.5, color: '#3B4A54', lineHeight: 21, marginTop: 10 }}>
               Akun ApaKabaR Anda dihapus permanen dari server: foto profil, kunci enkripsi, kabar, keanggotaan grup, dan pesan yang belum terkirim. Riwayat percakapan di perangkat ini juga dihapus.
             </Text>
@@ -68,7 +69,7 @@ export function TombolHapusAkun({ token, peran, selesai }: { token: string; pera
               editable={!sibuk}
               placeholder={KATA}
               placeholderTextColor="#B0BEC5"
-              style={{ marginTop: 8, borderWidth: 1.5, borderColor: cocok ? MERAH : '#D5DEE6', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16, color: '#111B21', letterSpacing: 1 }}
+              style={{ marginTop: 8, borderWidth: 1.5, borderColor: cocok ? MERAH : '#D5DEE6', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16, color: permukaan().teks, letterSpacing: 1 }}
             />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
               <Pressable onPress={tutup} disabled={sibuk} style={{ flex: 1, borderRadius: 14, paddingVertical: 13, alignItems: 'center', backgroundColor: '#EEF2F5' }}>

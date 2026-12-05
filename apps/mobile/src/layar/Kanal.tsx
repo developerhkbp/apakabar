@@ -9,6 +9,7 @@ import {
 } from '../server'
 import { TombolKembali } from '../ui'
 import { Kontak } from './Kontak'
+import { warna as permukaan } from '../gaya'
 
 /** Lambang kanal: inisial biro di petak biru (tanpa foto). */
 export function LambangKanal({ nama, ukuran = 46, redup }: { nama: string; ukuran?: number; redup?: boolean }) {
@@ -48,7 +49,7 @@ export function TabKanal({ token, buka, belumBacaKanal, header, terakhir }: {
       <Pressable
         key={k.id}
         onPress={() => buka(k)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, marginHorizontal: 12, marginVertical: 4, borderRadius: 20, backgroundColor: pressed ? '#F3F7FB' : '#fff', borderWidth: 1, borderColor: n ? '#CFE3F8' : '#EBEFF3', opacity: k.tersedia ? 1 : 0.6 })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, marginHorizontal: 12, marginVertical: 4, borderRadius: 20, backgroundColor: pressed ? '#F3F7FB' : permukaan().kartu, borderWidth: 1, borderColor: n ? '#CFE3F8' : '#EBEFF3', opacity: k.tersedia ? 1 : 0.6 })}
       >
         <LambangKanal nama={k.nama} redup={!k.tersedia} />
         <View style={{ flex: 1 }}>
@@ -177,7 +178,7 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} refreshControl={tarik}>
         <View style={{ alignItems: 'center', paddingTop: 22, paddingHorizontal: 24, gap: 10 }}>
           <LambangKanal nama={d?.nama ?? namaAwal} ukuran={72} redup={d ? !d.tersedia : false} />
-          {d?.deskripsi ? <Text style={{ color: TEKS, textAlign: 'center', lineHeight: 20 }}>{d.deskripsi}</Text> : null}
+          {d?.deskripsi ? <Text style={{ color: permukaan().teks, textAlign: 'center', lineHeight: 20 }}>{d.deskripsi}</Text> : null}
           {galat ? <Text style={s.galat}>{galat}</Text> : null}
           {!d && !galat ? <ActivityIndicator color={HIJAU_TUA} /> : null}
           {d && !d.tersedia ? (
@@ -198,7 +199,7 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
         {d?.sayaPetugas || d?.bolehKelola ? (
           <View style={{ flexDirection: 'row', marginHorizontal: 14, marginTop: 20, backgroundColor: '#E3EAF1', borderRadius: 14, padding: 3 }}>
             {(['masuk', 'petugas'] as const).map(b => (
-              <Pressable key={b} onPress={() => setBagian(b)} style={{ flex: 1, paddingVertical: 9, borderRadius: 11, alignItems: 'center', backgroundColor: bagian === b ? '#fff' : 'transparent' }}>
+              <Pressable key={b} onPress={() => setBagian(b)} style={{ flex: 1, paddingVertical: 9, borderRadius: 11, alignItems: 'center', backgroundColor: bagian === b ? permukaan().kartu : 'transparent' }}>
                 <Text style={{ fontWeight: '700', color: bagian === b ? HIJAU_TUA : ABU }}>{b === 'masuk' ? `Percakapan masuk${masuk.length ? ` (${masuk.length})` : ''}` : `Petugas${petugas.length ? ` (${petugas.filter(p => p.bertugas).length})` : ''}`}</Text>
               </Pressable>
             ))}
@@ -233,7 +234,7 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
         ) : null}
 
         {(d?.sayaPetugas || d?.bolehKelola) && bagian === 'petugas' ? (
-          <View style={{ marginTop: 8, backgroundColor: '#fff', marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
+          <View style={{ marginTop: 8, backgroundColor: permukaan().kartu, marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
             {d?.bolehKelola ? (
               <Text style={{ color: ABU, fontSize: 12.5, padding: 14, paddingBottom: 6, lineHeight: 18 }}>
                 Semua pelayan, calon pelayan, dan pegawai biro ini bertugas secara bawaan. Matikan untuk mengecualikan, atau tambahkan orang dari luar biro.

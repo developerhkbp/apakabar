@@ -2,10 +2,11 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from '../avatar'
 import type { PermintaanObrolan, StatusKontak } from '../server'
+import { warna as permukaan } from '../gaya'
 
 const tombol = (warna: string, terang = false) => ({
   flex: 1, paddingVertical: 12, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const,
-  backgroundColor: terang ? '#fff' : warna, borderWidth: terang ? 1 : 0, borderColor: warna,
+  backgroundColor: terang ? permukaan().kartu : warna, borderWidth: terang ? 1 : 0, borderColor: warna,
 })
 
 /** Pengganti kolom ketik di percakapan 1:1 selama belum ada izin saling berkirim pesan. */
@@ -48,7 +49,7 @@ export function BilahIzin({ nama, status, sibuk, minta, terima, tolak, blokir, b
         <Text style={t.isi}>Setelah Anda terima, kalian bisa saling berkirim pesan.</Text>
         <View style={t.baris}>
           <Pressable style={tombol('#1976D2')} onPress={terima} disabled={sibuk}><Text style={t.tombolTeks}>Terima</Text></Pressable>
-          <Pressable style={tombol('#667781', true)} onPress={tolak} disabled={sibuk}><Text style={[t.tombolTeks, { color: '#54656f' }]}>Tolak</Text></Pressable>
+          <Pressable style={tombol('#667781', true)} onPress={tolak} disabled={sibuk}><Text style={[t.tombolTeks, { color: permukaan().teksPudar }]}>Tolak</Text></Pressable>
         </View>
         <Pressable onPress={blokir} hitSlop={8}><Text style={t.tautan}>Blokir {nama}</Text></Pressable>
       </>
@@ -65,7 +66,7 @@ export function BilahIzin({ nama, status, sibuk, minta, terima, tolak, blokir, b
     )
   } else return null
   return (
-    <View style={{ backgroundColor: '#fff', borderTopWidth: 0.5, borderTopColor: '#D1D7DB', paddingHorizontal: 18, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8, alignItems: 'center' }}>
+    <View style={{ backgroundColor: permukaan().kartu, borderTopWidth: 0.5, borderTopColor: permukaan().garis, paddingHorizontal: 18, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8, alignItems: 'center' }}>
       {isi}
     </View>
   )
@@ -81,8 +82,8 @@ export function BarisPermintaan({ daftar, buka }: { daftar: PermintaanObrolan[];
         <Pressable key={p.id} onPress={() => buka(p)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
           <Avatar jenis="anggota" id={p.id} v={p.fotoV} nama={p.nama} ukuran={40} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: '600', color: '#111B21' }} numberOfLines={1}>{p.nama}</Text>
-            <Text style={{ fontSize: 13, color: '#54656f' }}>Ingin mengirim pesan · ketuk untuk menjawab</Text>
+            <Text style={{ fontSize: 16, fontWeight: '600', color: permukaan().teks }} numberOfLines={1}>{p.nama}</Text>
+            <Text style={{ fontSize: 13, color: permukaan().teksPudar }}>Ingin mengirim pesan · ketuk untuk menjawab</Text>
           </View>
           <Text style={{ color: '#8696A0', fontSize: 20 }}>›</Text>
         </Pressable>
@@ -94,15 +95,16 @@ export function BarisPermintaan({ daftar, buka }: { daftar: PermintaanObrolan[];
 /** Tombol Blokir / Buka blokir di profil anggota lain. */
 export function KartuBlokir({ nama, diblokir, ubah }: { nama: string; diblokir: boolean; ubah: () => void }) {
   return (
-    <Pressable onPress={ubah} style={{ marginTop: 12, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: diblokir ? '#1976D2' : '#E53935', alignItems: 'center', backgroundColor: '#fff' }}>
+    <Pressable onPress={ubah} style={{ marginTop: 12, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: diblokir ? '#1976D2' : '#E53935', alignItems: 'center', backgroundColor: permukaan().kartu }}>
       <Text style={{ fontSize: 15.5, fontWeight: '600', color: diblokir ? '#1976D2' : '#E53935' }}>{diblokir ? `Buka blokir ${nama}` : `Blokir ${nama}`}</Text>
     </Pressable>
   )
 }
 
 const t = {
-  judul: { fontSize: 15.5, fontWeight: '700' as const, color: '#111B21', textAlign: 'center' as const },
-  isi: { fontSize: 13.5, color: '#54656f', textAlign: 'center' as const },
+  // getter: warna teks mengikuti tema yang aktif saat digambar
+  get judul() { return { fontSize: 15.5, fontWeight: '700' as const, color: permukaan().teks, textAlign: 'center' as const } },
+  get isi() { return { fontSize: 13.5, color: permukaan().teksPudar, textAlign: 'center' as const } },
   baris: { flexDirection: 'row' as const, gap: 10, alignSelf: 'stretch' as const, marginTop: 4 },
   tombolTeks: { color: '#fff', fontWeight: '700' as const, fontSize: 15 },
   tautan: { color: '#E53935', fontSize: 13.5, marginTop: 4 },

@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef } from 'react'
 import { Animated, PanResponder, Pressable, Text, View } from 'react-native'
+import { warna as permukaan } from '../gaya'
 
 export type AksiGeser = { label: string; warna: string; onPress: () => void }
 
@@ -52,7 +53,7 @@ export function BarisGeser({
   }), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <View style={{ overflow: 'hidden', backgroundColor: '#fff' }}>
+    <View style={{ overflow: 'hidden', backgroundColor: permukaan().kartu }}>
       <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: lebar, flexDirection: 'row' }}>
         {aksi.map(a => (
           <Pressable
@@ -64,7 +65,7 @@ export function BarisGeser({
           </Pressable>
         ))}
       </View>
-      <Animated.View style={{ transform: [{ translateX: geser }], backgroundColor: '#fff' }} {...pan.panHandlers}>
+      <Animated.View style={{ transform: [{ translateX: geser }], backgroundColor: permukaan().kartu }} {...pan.panHandlers}>
         <Pressable onPress={() => (terbuka ? onTutup() : onPress())}>{children}</Pressable>
       </Animated.View>
     </View>

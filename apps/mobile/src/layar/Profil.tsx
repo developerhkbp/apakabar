@@ -6,6 +6,7 @@ import { HIJAU, HIJAU_TUA, LATAR } from '../gaya'
 import { Bagian, Chevron, IkonKamera, Pemisah, TombolKembali } from '../ui'
 import type { PeranAnggota, ProfilAnggota } from '../server'
 import { useTarikSegarkan } from '../segarkan'
+import { warna as permukaan } from '../gaya'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
@@ -29,11 +30,11 @@ function Baris({ judul, nilai, aksi, tekan }: { judul: string; nilai: string; ak
     <Pressable
       disabled={!tekan}
       onPress={tekan}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 16, backgroundColor: pressed ? '#F4F7FA' : '#fff' })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 16, backgroundColor: pressed ? permukaan().kartuTekan : permukaan().kartu })}
     >
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 13, color: '#6B7A86' }}>{judul}</Text>
-        <Text style={{ fontSize: 16.5, color: '#111B21', marginTop: 2 }}>{nilai}</Text>
+        <Text style={{ fontSize: 16.5, color: permukaan().teks, marginTop: 2 }}>{nilai}</Text>
       </View>
       {aksi ? <Text style={{ fontSize: 14, fontWeight: '600', color: '#1976D2' }}>{aksi}</Text> : null}
       {tekan ? <Chevron /> : null}
@@ -129,7 +130,7 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
                 onPress={() => setMenuBuka(true)} hitSlop={10} accessibilityLabel="Menu"
                 style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', gap: 3 }}
               >
-                {[0, 1, 2].map(i => <View key={i} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#fff' }} />)}
+                {[0, 1, 2].map(i => <View key={i} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: permukaan().kartu }} />)}
               </Pressable>
             ) : null}
           </View>
@@ -137,7 +138,7 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
 
         {/* Foto menumpuk di batas sampul */}
         <View style={{ alignItems: 'center', marginTop: -64 }}>
-          <View style={{ padding: 4, backgroundColor: '#fff', borderRadius: 100, elevation: 3, shadowColor: '#0B2540', shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } }}>
+          <View style={{ padding: 4, backgroundColor: permukaan().kartu, borderRadius: 100, elevation: 3, shadowColor: '#0B2540', shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } }}>
             <Avatar jenis={jenis} id={id} v={v} nama={nama} ukuran={124} />
             {sibuk ? (
               <View style={{ position: 'absolute', left: 4, top: 4, width: 124, height: 124, borderRadius: 62, backgroundColor: '#00000066', alignItems: 'center', justifyContent: 'center' }}>
@@ -150,18 +151,18 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
                 onPress={ubahFoto}
                 accessibilityLabel="Ubah foto"
                 hitSlop={8}
-                style={{ position: 'absolute', right: 0, bottom: 4, width: 38, height: 38, borderRadius: 19, backgroundColor: HIJAU_TUA, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 3 }}
+                style={{ position: 'absolute', right: 0, bottom: 4, width: 38, height: 38, borderRadius: 19, backgroundColor: HIJAU_TUA, borderWidth: 3, borderColor: permukaan().kartu, alignItems: 'center', justifyContent: 'center', elevation: 3 }}
               >
                 <IkonKamera ukuran={16} />
               </Pressable>
             ) : null}
           </View>
-          <Text style={{ fontSize: 24, fontWeight: '700', color: '#111B21', textAlign: 'center', marginTop: 14, paddingHorizontal: 24, letterSpacing: -0.2 }}>{nama}</Text>
+          <Text style={{ fontSize: 24, fontWeight: '700', color: permukaan().teks, textAlign: 'center', marginTop: 14, paddingHorizontal: 24, letterSpacing: -0.2 }}>{nama}</Text>
           {subjudul ? <Text style={{ color: '#667781', marginTop: 2 }}>{subjudul}</Text> : null}
           {online ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
               <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: HIJAU }} />
-              <Text style={{ color: HIJAU_TUA, fontWeight: '600' }}>online</Text>
+              <Text style={{ color: permukaan().aksenTua, fontWeight: '600' }}>online</Text>
             </View>
           ) : null}
           {labelPeran ? (
@@ -183,9 +184,9 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
               {data.nomorHp ? (
                 <Pressable
                   onPress={() => Linking.openURL(`tel:+${data.nomorHp}`).catch(() => Alert.alert('Tidak dapat menelepon'))}
-                  style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? '#D6E6F7' : '#E4EEF9', borderRadius: 24, paddingVertical: 14, alignItems: 'center' })}
+                  style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? permukaan().garisAktif : permukaan().aksenMuda, borderRadius: 24, paddingVertical: 14, alignItems: 'center' })}
                 >
-                  <Text style={{ color: HIJAU_TUA, fontWeight: '700', fontSize: 15.5 }}>Telepon</Text>
+                  <Text style={{ color: permukaan().aksenTua, fontWeight: '700', fontSize: 15.5 }}>Telepon</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -213,7 +214,7 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16 }}>
                         <Avatar jenis="grup" id={g.id} v={g.fotoV} nama={g.nama} ukuran={44} />
                         <View style={{ flex: 1 }}>
-                          <Text style={{ fontSize: 16, color: '#111B21' }} numberOfLines={1}>{g.nama}</Text>
+                          <Text style={{ fontSize: 16, color: permukaan().teks }} numberOfLines={1}>{g.nama}</Text>
                           <Text style={{ fontSize: 13, color: '#6B7A86', marginTop: 1 }}>{g.jumlah} anggota{g.peranDiGrup === 'ADMIN_GRUP' ? ' · admin grup' : ''}</Text>
                         </View>
                       </View>
@@ -234,10 +235,10 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
       </ScrollView>
       {menuBuka && itemMenu.length ? (
         <Pressable onPress={() => setMenuBuka(false)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-          <View style={{ position: 'absolute', right: 12, top: 92, backgroundColor: '#fff', borderRadius: 18, elevation: 8, minWidth: 200, paddingVertical: 6 }}>
+          <View style={{ position: 'absolute', right: 12, top: 92, backgroundColor: permukaan().kartu, borderRadius: 18, elevation: 8, minWidth: 200, paddingVertical: 6 }}>
             {itemMenu.map(m => (
               <Pressable key={m.label} onPress={() => { setMenuBuka(false); m.onPress() }} style={{ paddingHorizontal: 16, paddingVertical: 13 }}>
-                <Text style={{ fontSize: 15.5, color: m.warna ?? '#111B21', fontWeight: '600' }}>{m.label}</Text>
+                <Text style={{ fontSize: 15.5, color: m.warna ?? permukaan().teks, fontWeight: '600' }}>{m.label}</Text>
               </Pressable>
             ))}
           </View>

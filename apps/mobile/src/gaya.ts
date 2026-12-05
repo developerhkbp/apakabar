@@ -131,6 +131,10 @@ export type Palet = {
   gelembung: string; ruang: string; bilahKetik: string
   garis: string; garisAktif: string
   bilah: string; bilahPudar: string
+  /** Tema gelap: latar, kartu, teks, dan kolom isian ikut gelap. */
+  gelap?: boolean
+  kartu: string; kartuTekan: string; teks: string; teksPudar: string
+  kolom: string; masuk: string; pemisah: string; label: string
 }
 export const PALET_STANDAR: Palet = {
   header: HIJAU_TUA, subjudul: '#CFE3F7', latar: LATAR,
@@ -138,6 +142,8 @@ export const PALET_STANDAR: Palet = {
   gelembung: GELEMBUNG_KELUAR, ruang: LATAR_OBROLAN, bilahKetik: '#EEF2F7',
   garis: '#EBEFF3', garisAktif: '#CFE3F8',
   bilah: HIJAU_TUA, bilahPudar: '#B9CDE2',
+  kartu: '#FFFFFF', kartuTekan: '#F4F7FA', teks: TEKS, teksPudar: ABU,
+  kolom: '#FFFFFF', masuk: '#FFFFFF', pemisah: '#EEF1F4', label: '#FFFFFFE6',
 }
 let palet: Palet = PALET_STANDAR
 /** Warna tema yang sedang aktif; dibaca saat menggambar. */
@@ -163,6 +169,38 @@ function terapkanTema() {
   b.lencanaPeranTeks = { ...s.lencanaPeranTeks, color: p.aksenTua }
   b.avatarTeks = { ...s.avatarTeks, color: p.aksenTua }
   b.avatar = { ...s.avatar, backgroundColor: p.aksenMuda }
+  // permukaan: kartu, teks, kolom isian, menu (tema gelap membalik semuanya)
+  b.barisObrolan = { ...s.barisObrolan, backgroundColor: p.kartu }
+  b.kartuGeser = { ...s.kartuGeser, backgroundColor: p.kartu }
+  b.kartu = { ...s.kartu, backgroundColor: p.kartu }
+  b.menu = { ...s.menu, backgroundColor: p.kartu }
+  b.masuk = { ...s.masuk, backgroundColor: p.masuk }
+  b.nama = { ...s.nama, color: p.teks }
+  b.isi = { ...s.isi, color: p.teks }
+  b.menuTeks = { ...s.menuTeks, color: p.teks }
+  b.kartuJudul = { ...s.kartuJudul, color: p.teks }
+  b.cuplikan = { ...s.cuplikan, color: p.teksPudar }
+  b.jamKecil = { ...s.jamKecil, color: p.teksPudar }
+  b.meta = { ...s.meta, color: p.teksPudar }
+  b.kartuDeskripsi = { ...s.kartuDeskripsi, color: p.teksPudar }
+  b.kartuSitus = { ...s.kartuSitus, color: p.teksPudar }
+  b.dihapusTeks = { ...s.dihapusTeks, color: p.teksPudar }
+  b.kosong = { ...s.kosong, color: p.teksPudar }
+  b.info = { ...s.info, color: p.teksPudar }
+  b.masukUrai = { ...s.masukUrai, color: p.teksPudar }
+  b.masukJudul = { ...s.masukJudul, color: p.gelap ? p.teks : HIJAU_TUA }
+  b.seksi = { ...s.seksi, color: p.teksPudar }
+  b.tabTeks = { ...s.tabTeks, color: p.teksPudar }
+  b.input = { ...s.input, backgroundColor: p.kolom, borderColor: p.garis, color: p.teks }
+  b.cari = { ...s.cari, backgroundColor: p.kolom, borderColor: p.garis, color: p.teks }
+  b.formKolom = { ...s.formKolom, backgroundColor: p.gelap ? p.kolom : '#F6F8FB', borderColor: p.garis, color: p.teks }
+  b.kolom = { ...s.kolom, backgroundColor: p.kolom, color: p.teks }
+  b.bar = { ...s.bar, backgroundColor: p.ruang }
+  b.tab = { ...s.tab, backgroundColor: p.gelap ? p.kartu : '#E6ECF3' }
+  b.tabAktif = { ...s.tabAktif, backgroundColor: p.gelap ? p.aksenMuda : '#fff' }
+  b.sistem = { ...s.sistem, backgroundColor: p.gelap ? '#2B2717' : '#FFF8E1' }
+  b.sistemTeks = { ...s.sistemTeks, color: p.gelap ? '#E8DDB5' : '#54656f' }
+  b.kartuTautan = { ...s.kartuTautan, backgroundColor: p.gelap ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)' }
   // Header emas penanda admin hanya pada tema standar; tema lain tetap memakai warnanya (lencana ADMIN tetap tampil).
   const emas = adminAktif && warnaTema.header === HIJAU_TUA
   b.header = { ...s.header, backgroundColor: emas ? EMAS_TUA : warnaTema.header }

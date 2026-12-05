@@ -17,6 +17,7 @@ import { keadaanKirim, TandaKirim } from '../tanda'
 import { IkonCentang, IkonKamera, IkonSenyap, IkonKirim, IkonKlip, IkonMik, IkonPapanKetik, IkonSenyum } from '../ikon'
 import { TombolKembali } from '../ui'
 import { adalahPenandaSenyap, IsiSenyap, ISI_SENYAP_NYALA, lamaBaca, sedangTerbuka, useSisa, WARNA_SENYAP } from '../senyap'
+import { warna as permukaan } from '../gaya'
 
 const EMOJI = (
   '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 😐 😑 😶 😏 😒 🙄 😬 😔 😪 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 ' +
@@ -251,8 +252,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           renderItem={({ item: b }) => {
             if (b.t === 'hari') {
               return (
-                <View style={{ alignSelf: 'center', backgroundColor: gelap ? '#1A1F25' : '#FFFFFFE6', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 6 }}>
-                  <Text style={{ fontSize: 12, color: gelap ? W.redup : '#54656f', fontWeight: '600' }}>{b.label}</Text>
+                <View style={{ alignSelf: 'center', backgroundColor: gelap ? '#1A1F25' : permukaan().label, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 6 }}>
+                  <Text style={{ fontSize: 12, color: gelap ? W.redup : permukaan().teksPudar, fontWeight: '600' }}>{b.label}</Text>
                 </View>
               )
             }
@@ -271,7 +272,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
               return (
                 <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: nyala ? '#11261F' : gelap ? '#1A1F25' : '#E3E8EE', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, marginVertical: 4, maxWidth: '90%' }}>
                   <IkonSenyap warna={nyala ? W.aksen : gelap ? W.redup : '#54656f'} ukuran={14} tebal={2.2} />
-                  <Text style={{ fontSize: 12.5, color: nyala ? W.aksen : gelap ? W.redup : '#54656f', textAlign: 'center' }}>{siapa} {nyala ? 'menyalakan' : 'mematikan'} mode senyap · {jam(item.waktu)}</Text>
+                  <Text style={{ fontSize: 12.5, color: nyala ? W.aksen : gelap ? W.redup : permukaan().teksPudar, textAlign: 'center' }}>{siapa} {nyala ? 'menyalakan' : 'mematikan'} mode senyap · {jam(item.waktu)}</Text>
                 </View>
               )
             }
@@ -306,7 +307,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
                         style={{ backgroundColor: 'rgba(0,0,0,0.06)', borderLeftWidth: 4, borderLeftColor: P.aksen, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5, marginBottom: 4, minWidth: 140 }}
                       >
                         <Text style={{ fontSize: 12, fontWeight: '700', color: P.aksen }} numberOfLines={1}>{namaBalas ? namaBalas(k.balas.d) : 'Pesan'}</Text>
-                        <Text style={{ fontSize: 13, color: '#54656f' }} numberOfLines={2}>{k.balas.c || 'Pesan'}</Text>
+                        <Text style={{ fontSize: 13, color: permukaan().teksPudar }} numberOfLines={2}>{k.balas.c || 'Pesan'}</Text>
                       </Pressable>
                     ) : null}
                     {p ? (
@@ -332,7 +333,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
                     {Object.entries(Object.values(item.reaksi).reduce<Record<string, number>>((a, e) => ({ ...a, [e]: (a[e] ?? 0) + 1 }), {})).map(([e, n]) => (
                       <View key={e} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 12, backgroundColor: saya && item.reaksi![saya] === e ? '#CFE3F8' : 'rgba(0,0,0,0.07)' }}>
                         <Text style={{ fontSize: 14 }}>{e}</Text>
-                        {n > 1 ? <Text style={{ fontSize: 12, color: '#54656f', fontWeight: '600' }}>{n}</Text> : null}
+                        {n > 1 ? <Text style={{ fontSize: 12, color: permukaan().teksPudar, fontWeight: '600' }}>{n}</Text> : null}
                       </View>
                     ))}
                   </View>
@@ -380,7 +381,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
       </View>
       {bilahIzin ? bilahIzin : merekam ? <BilahRekam kirim={kirimSuara} batal={() => setMerekam(false)} bawah={papan ? 8 : Math.max(insets.bottom, 8) + 2} /> : <>
       {emoji ? (
-        <View style={{ height: 230, backgroundColor: '#F7F8FA', borderTopWidth: 0.5, borderTopColor: '#D1D7DB' }}>
+        <View style={{ height: 230, backgroundColor: permukaan().kartu, borderTopWidth: 0.5, borderTopColor: permukaan().garis }}>
           <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', padding: 6 }} keyboardShouldPersistTaps="always">
             {EMOJI.map((e, n) => (
               <Pressable key={n} style={{ width: '12.5%', alignItems: 'center', paddingVertical: 6 }} onPress={() => setTeks(x => x + e)}>
@@ -391,7 +392,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
         </View>
       ) : null}
       {terpilih.length ? (
-        <View style={{ backgroundColor: '#F7F8FA', borderTopWidth: 0.5, borderTopColor: '#D1D7DB', paddingVertical: 8 }}>
+        <View style={{ backgroundColor: permukaan().kartu, borderTopWidth: 0.5, borderTopColor: permukaan().garis, paddingVertical: 8 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 10 }}>
             {terpilih.map((b, n) => (
               <View key={b.uri + n} style={{ width: 76 }}>
@@ -413,11 +414,11 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
         </View>
       ) : null}
       {sunting ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: '#E3E6E8' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: permukaan().kartu, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: '#E3E6E8' }}>
           <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: '#2E7D32' }} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#2E7D32' }}>Mengubah pesan</Text>
-            <Text style={{ fontSize: 13.5, color: '#54656f' }} numberOfLines={1}>{ringkas(sunting.teks) || 'Pesan'}</Text>
+            <Text style={{ fontSize: 13.5, color: permukaan().teksPudar }} numberOfLines={1}>{ringkas(sunting.teks) || 'Pesan'}</Text>
           </View>
           <Pressable onPress={() => { setTeks(''); batalSunting?.() }} hitSlop={10} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#EEF0F1', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#667781', fontSize: 14 }}>✕</Text>
@@ -425,11 +426,11 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
         </View>
       ) : null}
       {balasan ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: '#E3E6E8' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: permukaan().kartu, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: '#E3E6E8' }}>
           <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: P.aksen }} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12.5, fontWeight: '700', color: P.aksen }} numberOfLines={1}>Membalas {namaBalas ? namaBalas(balasan.dari) : ''}</Text>
-            <Text style={{ fontSize: 13.5, color: '#54656f' }} numberOfLines={1}>{ringkas(balasan.teks) || 'Pesan'}</Text>
+            <Text style={{ fontSize: 13.5, color: permukaan().teksPudar }} numberOfLines={1}>{ringkas(balasan.teks) || 'Pesan'}</Text>
           </View>
           <Pressable onPress={batalBalas} hitSlop={10} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#EEF0F1', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#667781', fontSize: 14 }}>✕</Text>
@@ -439,9 +440,9 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
       {aksara && !sunting ? <PratinjauAksara teks={teks} /> : null}
       <View style={{ backgroundColor: gelap ? W.bilah : K ? K.bilah : P.bilahKetik, borderTopWidth: K ? 1 : 0, borderTopColor: K?.garis, paddingTop: 8, paddingBottom: papan ? 4 : Math.max(insets.bottom, 6), gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8 }}>
-          <View style={{ flex: 1, backgroundColor: gelap ? W.kolom : '#fff', borderRadius: 24, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', elevation: 1 }}>
+          <View style={{ flex: 1, backgroundColor: gelap ? W.kolom : permukaan().kartu, borderRadius: 24, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', elevation: 1 }}>
             <TextInput
-              style={{ fontSize: 16.5, color: gelap ? W.teks : '#111', paddingVertical: 12, minHeight: 48, maxHeight: 170, textAlignVertical: 'center' }}
+              style={{ fontSize: 16.5, color: gelap ? W.teks : permukaan().teks, paddingVertical: 12, minHeight: 48, maxHeight: 170, textAlignVertical: 'center' }}
               value={teks} onChangeText={setTeks} onFocus={() => setEmoji(false)}
               placeholder={aksara ? 'Ketik huruf Latin…' : senyap?.aktif ? 'Pesan senyap' : kanal ? (kanal.sayaPemohon ? `Pesan ke kanal ${kanal.nama}` : `Balas atas nama ${kanal.nama}`) : 'Ketik pesan'} placeholderTextColor="#8696A0" multiline
             />

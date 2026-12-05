@@ -6,17 +6,27 @@ export type Tema = 'standar' | 'hitam' | 'adven' | 'natal'
 
 type InfoTema = Palet & { nama: string; urai: string; contoh: string[] }
 
+const PERMUKAAN_TERANG = {
+  kartu: PALET_STANDAR.kartu, kartuTekan: PALET_STANDAR.kartuTekan, teks: PALET_STANDAR.teks, teksPudar: PALET_STANDAR.teksPudar,
+  kolom: PALET_STANDAR.kolom, masuk: PALET_STANDAR.masuk, pemisah: PALET_STANDAR.pemisah, label: PALET_STANDAR.label,
+}
+
 /** Setiap tema mewarnai seluruh aplikasi, bukan hanya header. */
 export const TEMA: Record<Tema, InfoTema> = {
   standar: { ...PALET_STANDAR, nama: 'Standar', urai: 'Biru HKBP', contoh: ['#0B4F8A', '#42A5F5'] },
   hitam: {
-    nama: 'Hitam', urai: 'Elegan dan tenang', contoh: ['#14181C', '#5F6B76'],
-    header: '#14181C', subjudul: '#B8C2CC', latar: '#ECEFF2',
-    aksen: '#2F3A45', aksenTua: '#14181C', aksenMuda: '#E1E5E9',
-    gelembung: '#DCE1E6', ruang: '#E4E8EB', bilahKetik: '#EDEFF1', garis: '#E0E4E8', garisAktif: '#C5CDD5',
-    bilah: '#14181C', bilahPudar: '#9AA6B2',
+    // mode gelap penuh: latar, kartu, teks, kolom, dan gelembung ikut gelap
+    nama: 'Hitam', urai: 'Gelap penuh, nyaman di malam hari', contoh: ['#0E1114', '#4C8DD6'],
+    gelap: true,
+    header: '#15191E', subjudul: '#9AA6B2', latar: '#0B0D10',
+    aksen: '#3B82C4', aksenTua: '#9CC7F0', aksenMuda: '#1E2C3A',
+    gelembung: '#1E3A57', ruang: '#0B0D10', bilahKetik: '#15191E', garis: '#232A31', garisAktif: '#2F4E6E',
+    bilah: '#15191E', bilahPudar: '#6B7783',
+    kartu: '#171B20', kartuTekan: '#20262D', teks: '#E6EAEE', teksPudar: '#8B96A1',
+    kolom: '#1D2228', masuk: '#1C2127', pemisah: '#232A31', label: '#1D2228E6',
   },
   adven: {
+    ...PERMUKAAN_TERANG,
     nama: 'Adven', urai: 'Ungu, empat lilin Adven', contoh: ['#4A1F6E', '#E7A5C9'],
     header: '#4A1F6E', subjudul: '#E3D3F2', latar: '#F5F1F9',
     aksen: '#6E3FA0', aksenTua: '#4A1F6E', aksenMuda: '#EEE4F7',
@@ -24,6 +34,7 @@ export const TEMA: Record<Tema, InfoTema> = {
     bilah: '#4A1F6E', bilahPudar: '#CDB8E3',
   },
   natal: {
+    ...PERMUKAAN_TERANG,
     nama: 'Natal', urai: 'Lampu, salju, merah, hijau, dan bintang', contoh: ['#B3141E', '#1E6B3C', '#F5C518'],
     header: '#B3141E', subjudul: '#FFE3E5', latar: '#FFF7F2',
     aksen: '#C62828', aksenTua: '#8E1B22', aksenMuda: '#FDE4E4',

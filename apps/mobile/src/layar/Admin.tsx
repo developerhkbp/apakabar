@@ -9,6 +9,7 @@ import { awalNama, HIJAU, HIJAU_TUA, LATAR, MERAH, s } from '../gaya'
 import { BarisGeser, type AksiGeser } from './BarisGeser'
 import { useTarikSegarkan } from '../segarkan'
 import { TombolKembali } from '../ui'
+import { warna as permukaan } from '../gaya'
 
 const TAB: { status: StatusAnggota; label: string }[] = [
   { status: 'MENUNGGU', label: 'Menunggu' },
@@ -161,9 +162,9 @@ export function Admin({ sesi, kembali }: { sesi: Sesi; kembali: () => void }) {
       {formTambah ? <FormTambah token={sesi.token} selesai={() => { setFormTambah(false); setTab('AKTIF'); muat(1) }} /> : null}
       {utama ? <DaftarPermintaanKode token={sesi.token} /> : null}
       {utama && wajibIzin !== null ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', borderRadius: 18, marginHorizontal: 12, marginTop: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: permukaan().kartu, borderRadius: 18, marginHorizontal: 12, marginTop: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: '#111B21' }}>Wajib minta izin dulu</Text>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: permukaan().teks }}>Wajib minta izin dulu</Text>
             <Text style={{ fontSize: 12, color: '#667781', marginTop: 2 }}>
               {wajibIzin ? 'Pengguna harus minta izin sebelum memulai percakapan pribadi.' : 'Pengguna langsung bisa memulai percakapan pribadi. Blokir tetap berlaku.'}
             </Text>
@@ -237,7 +238,7 @@ function FormUbah({ token, a, batal, selesai }: { token: string; a: AnggotaAdmin
   const [galat, setGalat] = useState('')
   return (
     <View style={[s.kartu, { padding: 16, marginTop: 12 }]}>
-      <Text style={{ fontWeight: '700', color: '#111B21', marginBottom: 8 }}>Ubah data anggota</Text>
+      <Text style={{ fontWeight: '700', color: permukaan().teks, marginBottom: 8 }}>Ubah data anggota</Text>
       <TextInput style={s.formKolom} value={nama} onChangeText={setNama} placeholder="Nama lengkap" />
       <TextInput style={s.formKolom} value={nomor} onChangeText={setNomor} placeholder="Nomor HP (08xx…)" keyboardType="phone-pad" />
       {galat ? <Text style={s.galat}>{galat}</Text> : null}
@@ -282,7 +283,7 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
   useEffect(() => { ambil() }, [ambil])
   const tarik = useTarikSegarkan(ambil)
   const sp = d?.superapp
-  const kotak = { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginTop: 12, borderWidth: 1, borderColor: '#E9EDEF' } as const
+  const kotak = { backgroundColor: permukaan().kartu, borderRadius: 14, padding: 14, marginTop: 12, borderWidth: 1, borderColor: permukaan().garis } as const
   const label = { fontSize: 12, color: '#667781' } as const
   return (
     <View style={s.root}>
@@ -301,7 +302,7 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
           ) : (
             <View style={[s.avatar, { width: 128, height: 128, borderRadius: 64 }]}><Text style={[s.avatarTeks, { fontSize: 44 }]}>{awalNama(a.nama)}</Text></View>
           )}
-          <Text style={{ fontSize: 21, fontWeight: '700', color: '#111B21', textAlign: 'center' }}>{sp?.nama ?? a.nama}</Text>
+          <Text style={{ fontSize: 21, fontWeight: '700', color: permukaan().teks, textAlign: 'center' }}>{sp?.nama ?? a.nama}</Text>
           {sp && sp.nama !== a.nama ? <Text style={{ color: '#667781' }}>Nama di ApaKabaR: {a.nama}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
             <View style={s.lencanaPeran}><Text style={s.lencanaPeranTeks}>{LABEL_STATUS[a.status] ?? a.status}</Text></View>
@@ -311,7 +312,7 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
 
         <View style={kotak}>
           <Text style={label}>Nomor HP (ApaKabaR)</Text>
-          <Text style={{ fontSize: 17, color: '#111B21', marginTop: 2 }}>{tampilNomor(a.nomorHp)}</Text>
+          <Text style={{ fontSize: 17, color: permukaan().teks, marginTop: 2 }}>{tampilNomor(a.nomorHp)}</Text>
           {sp ? (
             sp.nomorCocok === null ? (
               <Text style={{ color: '#8696A0', marginTop: 6 }}>Superapp belum mencatat nomor HP pelayan ini.</Text>
@@ -322,7 +323,7 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
             )
           ) : null}
           <Text style={[label, { marginTop: 10 }]}>Bergabung</Text>
-          <Text style={{ fontSize: 15, color: '#111B21' }}>{tglPendek(a.dibuatPada)}</Text>
+          <Text style={{ fontSize: 15, color: permukaan().teks }}>{tglPendek(a.dibuatPada)}</Text>
         </View>
 
         <View style={kotak}>
@@ -332,9 +333,9 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
           {d?.superappGalat ? <Text style={{ color: '#8696A0', marginTop: 8 }}>{d.superappGalat}</Text> : null}
           {sp && !sp.penugasan.length ? <Text style={{ color: '#8696A0', marginTop: 8 }}>Tidak ada penugasan aktif di superapp.</Text> : null}
           {sp?.penugasan.map((p, i) => (
-            <View key={i} style={{ marginTop: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: '#E9EDEF' }}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: '#111B21' }}>{p.jabatan}{p.plt ? ' (Plt.)' : ''}</Text>
-              {p.unit ? <Text style={{ fontSize: 15, color: '#111B21', marginTop: 2 }}>{p.unit}</Text> : null}
+            <View key={i} style={{ marginTop: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: permukaan().garis }}>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: permukaan().teks }}>{p.jabatan}{p.plt ? ' (Plt.)' : ''}</Text>
+              {p.unit ? <Text style={{ fontSize: 15, color: permukaan().teks, marginTop: 2 }}>{p.unit}</Text> : null}
               {p.induk ? <Text style={{ color: '#667781', marginTop: 1 }}>{p.induk}</Text> : null}
               {p.sejak ? <Text style={{ color: '#8696A0', fontSize: 12, marginTop: 3 }}>Sejak {tglPendek(p.sejak)}</Text> : null}
             </View>
@@ -385,9 +386,9 @@ function DaftarPermintaanKode({ token }: { token: string }) {
       <Text style={{ fontSize: 14, fontWeight: '800', color: '#7A5A00' }}>Permintaan kode masuk ({daftar.length})</Text>
       <Text style={{ fontSize: 12, color: '#7A5A00', lineHeight: 17 }}>Dari anggota yang tidak memakai WhatsApp. Terbitkan kode lalu sampaikan langsung kepada orangnya.</Text>
       {daftar.map(p => (
-        <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, padding: 10 }}>
+        <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: permukaan().kartu, borderRadius: 14, padding: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#111B21' }} numberOfLines={1}>{p.anggota.nama}</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: permukaan().teks }} numberOfLines={1}>{p.anggota.nama}</Text>
             <Text style={{ fontSize: 12.5, color: '#667781' }}>{tampilHp(p.anggota.nomorHp)} · {new Date(p.dibuatPada).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</Text>
           </View>
           {sibuk === p.id ? <ActivityIndicator color={HIJAU_TUA} /> : (
