@@ -125,8 +125,10 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   // Daftar tampilan: pesan disisipi pemisah hari ("Hari ini", "Kemarin", tanggal)
   const baris = useMemo(() => {
     const r: Baris[] = []
-    daftar.forEach((p, i) => {
-      if (i === 0 || !sehari(daftar[i - 1].waktu, p.waktu)) r.push({ t: 'hari', id: 'h' + p.id, label: labelHari(p.waktu) })
+    // pesan senyap yang sudah musnah tidak ditampilkan sama sekali
+    const tampil = daftar.filter(p => !(p.senyap && p.musnah))
+    tampil.forEach((p, i) => {
+      if (i === 0 || !sehari(tampil[i - 1].waktu, p.waktu)) r.push({ t: 'hari', id: 'h' + p.id, label: labelHari(p.waktu) })
       r.push({ t: 'pesan', p })
     })
     return r
@@ -370,6 +372,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
             if (!geser || sy || item.dihapus || item.status === 'gagal' || item.status === 'mengirim') return isiBaris
             return (
               <GeserPesan
+                latar={gelap ? W.ruang : K ? K.latar : P.ruang}
                 balas={geser.balas && item.ref ? () => geser.balas!(item) : undefined}
                 aksi={[
                   ...(adaAksara(item.teks) ? [{ label: latin.has(item.id) ? 'Aksara' : 'Latin', warna: '#0B4F8A', aksi: () => tukarLatin(item.id) }] : []),

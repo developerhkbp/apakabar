@@ -14,7 +14,7 @@ const BATAS_BALAS = 80
  * Pesan yang bisa digeser: ke kanan = balas (kembali sendiri ke posisi semula),
  * ke kiri = memunculkan deretan tombol aksi berblok warna setinggi baris, bergaya Kelola Anggota (Ubah, Teruskan, Favorit, Hapus). Hanya memakai API bawaan React Native.
  */
-export function GeserPesan({ children, balas, aksi }: { children: ReactNode; balas?: () => void; aksi: AksiGeser[] }) {
+export function GeserPesan({ children, balas, aksi, latar }: { children: ReactNode; balas?: () => void; aksi: AksiGeser[]; /** warna latar percakapan (mode senyap/kanal berbeda dari tema) */ latar?: string }) {
   const x = useRef(new Animated.Value(0)).current
   const terbuka = useRef(false)
   const [terbukaS, setTerbukaS] = useState(false)
@@ -78,7 +78,7 @@ export function GeserPesan({ children, balas, aksi }: { children: ReactNode; bal
           </Pressable>
         ))}
       </View>
-      <Animated.View style={{ transform: [{ translateX: x }], backgroundColor: LATAR() }} {...pan.panHandlers}>
+      <Animated.View style={{ transform: [{ translateX: x }], backgroundColor: latar ?? LATAR() }} {...pan.panHandlers}>
         {children}
       </Animated.View>
     </View>
