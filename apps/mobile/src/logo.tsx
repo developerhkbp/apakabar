@@ -15,12 +15,12 @@ export function Logo({ ukuran = 96 }: { ukuran?: number }) {
 type Varian = 'terang' | 'putih' | 'gelap'
 /**
  * Warna per latar: gelap = di atas latar putih; terang = di atas header berwarna; putih = di atas header emas admin.
- * Huruf tengah dua warna: tangkai atas (b, "Kabar") dan tangkai bawah (p, "Apa").
+ * Huruf tengah: tangkai atas (b, "Kabar") sewarna K, tangkai bawah (p, "Apa") sewarna huruf a.
  */
 const WARNA: Record<Varian, { k: string; tengah: string; atas: string; bawah: string; r: string; halo?: string }> = {
-  gelap: { k: '#164A8A', tengah: '#1E9BDB', atas: '#164A8A', bawah: '#D32F2F', r: '#D32F2F' },
-  terang: { k: '#FFFFFF', tengah: '#7FD0FF', atas: '#FFFFFF', bawah: '#FF6B6B', r: '#E53935', halo: '#FFFFFF' },
-  putih: { k: '#FFFFFF', tengah: '#FFF1C7', atas: '#FFFFFF', bawah: '#FF6B6B', r: '#E53935', halo: '#FFFFFF' },
+  gelap: { k: '#164A8A', tengah: '#1AA3EC', atas: '#164A8A', bawah: '#1AA3EC', r: '#D32F2F' },
+  terang: { k: '#FFFFFF', tengah: '#6FD0FF', atas: '#FFFFFF', bawah: '#6FD0FF', r: '#E53935', halo: '#FFFFFF' },
+  putih: { k: '#FFFFFF', tengah: '#FFF1C7', atas: '#FFFFFF', bawah: '#FFF1C7', r: '#E53935', halo: '#FFFFFF' },
 }
 const T = 13 // tebal goresan
 
@@ -66,7 +66,7 @@ function Gambar({ bagian, warna, tambah = 0 }: { bagian: Bagian[]; warna: string
 
 /**
  * Wordmark "KabaR": huruf tengah bertangkai ke atas dan ke bawah sehingga terbaca "Apa" sekaligus "Kabar".
- * K biru tua, "a" biru muda, tangkai atas biru tua dan bawah merah, R merah. Di atas header berwarna R diberi
+ * K biru tua, "a" biru langit, tangkai atas biru tua, tangkai bawah biru langit, R merah. Di atas header berwarna R diberi
  * tepi putih agar tetap terbaca (termasuk tema Natal yang headernya merah). Vektor, rasio ±2,3:1.
  */
 export function Wordmark({ tinggi = 30, varian = 'terang' }: { tinggi?: number; varian?: Varian }) {
