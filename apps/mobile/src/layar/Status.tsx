@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from '../avatar'
-import { HIJAU, HIJAU_TUA, s, waktuDaftar } from '../gaya'
+import { HIJAU, HIJAU_TUA, s, waktuDaftar, warna as permukaan } from '../gaya'
 import { useTarikSegarkan } from '../segarkan'
 import type { Anggota, ArsipStatus, GayaStatus, KomentarStatus, StatusHarian } from '../server'
 import { LATAR_BAWAAN, PanelStatus, PenyusunStatus as Penyusun, gayaHuruf } from './StatusGaya'
@@ -60,16 +60,16 @@ function KolomTulisStatus({ saya, tambah, penuh }: { saya?: Saya; tambah: (teks:
           multiline
           editable={!penuh}
           placeholder={penuh ? PESAN_PENUH : aksara ? 'Ketik huruf Latin…' : PERTANYAAN_STATUS}
-          placeholderTextColor="#667781"
-          style={{ flex: 1, minHeight: 42, maxHeight: 140, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderRadius: 21, backgroundColor: '#F4F7FA', borderWidth: 1.5, borderColor: fokus ? HIJAU : 'transparent', fontSize: 15.5, color: '#111B21', textAlignVertical: 'center' }}
+          placeholderTextColor={permukaan().teksPudar}
+          style={{ flex: 1, minHeight: 42, maxHeight: 140, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderRadius: 21, backgroundColor: permukaan().kolom, borderWidth: 1.5, borderColor: fokus ? HIJAU : 'transparent', fontSize: 15.5, color: permukaan().teks, textAlignVertical: 'center' }}
         />
         {penuh ? null : <TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={40} />}
       </View>
-      {aksara && teks.trim() ? <Text style={{ fontFamily: FONT_BATAK, fontSize: 20, lineHeight: 30, color: '#111B21', marginLeft: 52 }}>{keBatak(teks)}</Text> : null}
+      {aksara && teks.trim() ? <Text style={{ fontFamily: FONT_BATAK, fontSize: 20, lineHeight: 30, color: permukaan().teks, marginLeft: 52 }}>{keBatak(teks)}</Text> : null}
       {terbuka ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {SUASANA.map(e => (
-            <Pressable key={e} onPress={() => setSuasana(suasana === e ? undefined : e)} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: suasana === e ? '#CFE6FA' : '#F0F2F5', borderWidth: suasana === e ? 2 : 0, borderColor: HIJAU }}>
+            <Pressable key={e} onPress={() => setSuasana(suasana === e ? undefined : e)} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: suasana === e ? permukaan().aksenMuda : permukaan().kolom, borderWidth: suasana === e ? 2 : 0, borderColor: HIJAU }}>
               <Text style={{ fontSize: 18 }}>{e}</Text>
             </Pressable>
           ))}
@@ -116,13 +116,13 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
   ])
 
   return (
-    <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 16, marginTop: 22, gap: 12 }}>
+    <View style={{ backgroundColor: permukaan().kartu, borderRadius: 18, padding: 16, marginTop: 22, gap: 12 }}>
       <KolomTulisStatus saya={saya} tambah={tambah} penuh={penuh} />
       {daftar.length ? <Text style={{ fontSize: 13, fontWeight: '600', color: penuh ? '#C62828' : '#6B7A86', marginTop: 4 }}>Status saya · {daftar.length}/{MAKS_STATUS_AKTIF}{penuh ? ' · batas tercapai' : ''}</Text> : null}
       {daftar.map(st => (
-        <View key={st.id} style={{ backgroundColor: '#F4F7FA', borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
-          <TeksAksara style={{ fontSize: 16, color: '#111B21', lineHeight: 22 }} teks={`${st.suasana ? `${st.suasana}  ` : ''}${st.teks}`} />
-          <Text style={{ fontSize: 12, color: '#8696A0' }}>{waktuDaftar(new Date(st.dibuatPada).getTime())} · {sisaWaktu(st.kedaluwarsa)} · {st.jumlahKomentar} komentar</Text>
+        <View key={st.id} style={{ backgroundColor: permukaan().kolom, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
+          <TeksAksara style={{ fontSize: 16, color: permukaan().teks, lineHeight: 22 }} teks={`${st.suasana ? `${st.suasana}  ` : ''}${st.teks}`} />
+          <Text style={{ fontSize: 12, color: permukaan().teksPudar }}>{waktuDaftar(new Date(st.dibuatPada).getTime())} · {sisaWaktu(st.kedaluwarsa)} · {st.jumlahKomentar} komentar</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
             <Pressable onPress={() => buka(st.id)} hitSlop={8} style={{ paddingVertical: 6, paddingHorizontal: 2 }}><Text style={{ color: '#1976D2', fontWeight: '600', fontSize: 14.5 }}>Lihat komentar</Text></Pressable>
             <View style={{ flex: 1 }} />
@@ -133,11 +133,11 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
       {riwayat.length ? (
         <View style={{ gap: 8, marginTop: 6 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: '#6B7A86' }}>Riwayat di HP ini · {riwayat.length}</Text>
-          <Text style={{ fontSize: 12, color: '#8696A0' }}>Status yang sudah berakhir 24 jam hanya Anda yang bisa melihat, dan tersimpan di HP ini saja.</Text>
+          <Text style={{ fontSize: 12, color: permukaan().teksPudar }}>Status yang sudah berakhir 24 jam hanya Anda yang bisa melihat, dan tersimpan di HP ini saja.</Text>
           {tampilRiwayat.map(a => (
-            <View key={a.id} style={{ backgroundColor: '#F4F7FA', borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
-              <TeksAksara style={{ fontSize: 15, color: '#111B21', lineHeight: 21 }} teks={`${a.suasana ? `${a.suasana}  ` : ''}${a.teks}`} />
-              <Text style={{ fontSize: 12, color: '#8696A0' }}>{waktuDaftar(new Date(a.dibuatPada).getTime())}</Text>
+            <View key={a.id} style={{ backgroundColor: permukaan().kolom, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6, gap: 4 }}>
+              <TeksAksara style={{ fontSize: 15, color: permukaan().teks, lineHeight: 21 }} teks={`${a.suasana ? `${a.suasana}  ` : ''}${a.teks}`} />
+              <Text style={{ fontSize: 12, color: permukaan().teksPudar }}>{waktuDaftar(new Date(a.dibuatPada).getTime())}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
                 <Pressable
                   disabled={sibuk || penuh}
@@ -207,7 +207,7 @@ function KartuTulis({ saya, buka, sudahAda, penuh }: { saya?: Saya; buka: () => 
       accessibilityState={{ disabled: !!penuh }}
       accessibilityLabel={penuh ? PESAN_PENUH : 'Tulis status. Apa KabaR hari ini?'}
       style={({ pressed }) => ({
-        width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 18, backgroundColor: HIJAU_TUA, padding: 9,
+        width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 18, backgroundColor: permukaan().gelap ? permukaan().aksen : permukaan().header, padding: 9,
         overflow: 'hidden', justifyContent: 'space-between', transform: [{ scale: pressed ? 0.97 : 1 }], opacity: penuh ? 0.5 : 1,
       })}
     >
@@ -280,10 +280,10 @@ export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Sa
   const fotoV = useMemo(() => new Map(anggota.map(a => [a.id, a.fotoV])), [anggota])
   const lain = orang.filter(l => !l[0].saya).length
   return (
-    <View style={{ paddingTop: 8, paddingBottom: 6, backgroundColor: '#fff' }}>
+    <View style={{ paddingTop: 8, paddingBottom: 6, backgroundColor: permukaan().kartu }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 6 }}>
-        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#111B21' }}>Kabar hari ini</Text>
-        {lain ? <Text style={{ fontSize: 11.5, color: '#8696A0', fontWeight: '600' }}>{lain} orang berbagi</Text> : null}
+        <Text style={{ fontSize: 13.5, fontWeight: '800', color: permukaan().teks }}>Kabar hari ini</Text>
+        {lain ? <Text style={{ fontSize: 11.5, color: permukaan().teksPudar, fontWeight: '600' }}>{lain} orang berbagi</Text> : null}
       </View>
       <FlatList
         horizontal
@@ -405,37 +405,37 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
                 ) : null}
               </View>
             </View>
-          <View style={{ backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16, elevation: 1 }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: '#667781', marginTop: 16 }}>{status.saya ? 'Komentar' : 'Komentar Anda'}{daftar ? ` (${daftar.length})` : ''}</Text>
-            {!status.saya ? <Text style={{ fontSize: 12, color: '#8696A0', marginTop: 4 }}>Komentar bersifat pribadi: hanya Anda dan {status.nama} yang bisa membacanya.</Text> : null}
+          <View style={{ backgroundColor: permukaan().kartu, margin: 12, borderRadius: 16, padding: 16, elevation: 1 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: permukaan().teksPudar, marginTop: 16 }}>{status.saya ? 'Komentar' : 'Komentar Anda'}{daftar ? ` (${daftar.length})` : ''}</Text>
+            {!status.saya ? <Text style={{ fontSize: 12, color: permukaan().teksPudar, marginTop: 4 }}>Komentar bersifat pribadi: hanya Anda dan {status.nama} yang bisa membacanya.</Text> : null}
             {galat ? <Text style={{ color: '#E53935', marginTop: 8 }}>{galat}</Text> : null}
             {!daftar && !galat ? <ActivityIndicator style={{ marginTop: 12 }} color={HIJAU_TUA} /> : null}
-            {daftar && !daftar.length ? <Text style={{ color: '#8696A0', marginTop: 8 }}>{status.saya ? 'Belum ada komentar.' : 'Anda belum berkomentar.'}</Text> : null}
+            {daftar && !daftar.length ? <Text style={{ color: permukaan().teksPudar, marginTop: 8 }}>{status.saya ? 'Belum ada komentar.' : 'Anda belum berkomentar.'}</Text> : null}
           </View>
           </View>
         }
         renderItem={({ item }) => (
-          <Pressable onLongPress={() => hapus(item)} style={{ flexDirection: 'row', gap: 10, marginHorizontal: 12, marginBottom: 8, backgroundColor: '#fff', borderRadius: 14, padding: 12 }}>
+          <Pressable onLongPress={() => hapus(item)} style={{ flexDirection: 'row', gap: 10, marginHorizontal: 12, marginBottom: 8, backgroundColor: permukaan().kartu, borderRadius: 14, padding: 12 }}>
             <Avatar jenis="anggota" id={item.anggotaId} v={anggota.find(a => a.id === item.anggotaId)?.fotoV} nama={item.nama} ukuran={34} />
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '700', color: '#111B21' }} numberOfLines={1}>{item.anggotaId === saya ? 'Anda' : item.nama}</Text>
-                <Text style={{ fontSize: 11.5, color: '#8696A0' }}>{waktuDaftar(new Date(item.dibuatPada).getTime())}</Text>
+                <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '700', color: permukaan().teks }} numberOfLines={1}>{item.anggotaId === saya ? 'Anda' : item.nama}</Text>
+                <Text style={{ fontSize: 11.5, color: permukaan().teksPudar }}>{waktuDaftar(new Date(item.dibuatPada).getTime())}</Text>
               </View>
-              <Text style={{ fontSize: 15, color: '#111B21', marginTop: 2 }}>{item.teks}</Text>
+              <Text style={{ fontSize: 15, color: permukaan().teks, marginTop: 2 }}>{item.teks}</Text>
             </View>
           </Pressable>
         )}
       />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, paddingBottom: papan ? 10 : 10 + insets.bottom, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E9EDEF' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, paddingBottom: papan ? 10 : 10 + insets.bottom, backgroundColor: permukaan().kartu, borderTopWidth: 1, borderTopColor: permukaan().garis }}>
         <TextInput
           value={isi}
           onChangeText={setIsi}
           maxLength={300}
           multiline
           placeholder={status.saya ? 'Tulis komentar…' : `Balas status ${status.nama}…`}
-          placeholderTextColor="#8696A0"
-          style={{ flex: 1, maxHeight: 110, fontSize: 15.5, color: '#111B21', backgroundColor: '#F0F2F5', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9 }}
+          placeholderTextColor={permukaan().teksPudar}
+          style={{ flex: 1, maxHeight: 110, fontSize: 15.5, color: permukaan().teks, backgroundColor: permukaan().kolom, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9 }}
         />
         <Pressable onPress={kirimKomentar} disabled={sibuk || !isi.trim()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: HIJAU_TUA, alignItems: 'center', justifyContent: 'center', opacity: sibuk || !isi.trim() ? 0.5 : 1 }}>
           {sibuk ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 18 }}>➤</Text>}
