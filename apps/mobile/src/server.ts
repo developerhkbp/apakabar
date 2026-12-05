@@ -30,7 +30,9 @@ export type Sesi = { id: string; nama: string; token: string; refresh: string; s
 export type Riwayat = Record<string, Pesan[]>
 
 export type PeranGrup = 'ANGGOTA' | 'ADMIN_GRUP'
-export type RingkasGrup = { id: string; nama: string; idDistribusi: string; jumlah: number; peranSaya: PeranGrup; fotoV?: number }
+/** Percakapan kanal resmi biro: grup terenkripsi pribadi antara satu pemohon dan petugas kanal. */
+export type InfoKanalGrup = { id: string; nama: string; sayaPemohon: boolean; pemohon: { id: string; nama: string; fotoV?: number } }
+export type RingkasGrup = { id: string; nama: string; idDistribusi: string; jumlah: number; peranSaya: PeranGrup; fotoV?: number; kanal?: InfoKanalGrup }
 export type DetailGrup = {
   id: string
   nama: string
@@ -250,6 +252,62 @@ export const adminTambah = (t: string, nomorHp: string, nama: string) => api<Ang
 
 // --- Grup ---
 export const daftarGrup = (t: string) => api<RingkasGrup[]>('GET', '/grup', undefined, t)
+// ── Kanal resmi biro ───────────────────────────────────────────────────────────
+export type Kanal = {
+  id: string; kode: string; nama: string; deskripsi: string | null; tersedia: boolean; jumlahPetugas: number
+  sayaPetugas: boolean; sayaPimpinan: boolean; percakapanSaya: string | null
+}
+export type PetugasKanal = { id: string; nama: string; fotoV?: number; pimpinan: boolean; dariBiro: boolean; bertugas: boolean; dikecualikan: boolean }
+export type DetailKanal = Omit<Kanal, 'percakapanSaya'> & { bolehKelola: boolean; petugas: PetugasKanal[] | null }
+export type PercakapanKanalSaya = {
+  grupId: string; idDistribusi: string; kanalId: string; kanalNama: string; sayaPemohon: boolean; jumlah?: number
+  pemohon: { id: string; nama: string; fotoV?: number }; dibuatPada: string
+}
+export type PercakapanMasuk = { grupId: string; pemohon: { id: string; nama: string; fotoV?: number }; dibuatPada: string }
+export const daftarKanal = (t: string) => api<Kanal[]>('GET', '/kanal', undefined, t)
+export const detailKanal = (t: string, id: string) => api<DetailKanal>('GET', `/kanal/${id}`, undefined, t)
+export const mulaiKanal = (t: string, id: string) => api<{ grupId: string }>('POST', `/kanal/${id}/mulai`, undefined, t)
+export const percakapanKanal = (t: string, id: string) => api<PercakapanMasuk[]>('GET', `/kanal/${id}/percakapan`, undefined, t)
+export const aturPetugasKanal = (t: string, id: string, anggotaId: string, aktif: boolean) => api<DetailKanal>('PUT', `/kanal/${id}/petugas/${anggotaId}`, { aktif }, t)
+export const aturPimpinanKanal = (t: string, id: string, anggotaId: string, aktif: boolean) => api<DetailKanal>('PUT', `/kanal/${id}/pimpinan/${anggotaId}`, { aktif }, t)
+/** Nama percakapan kanal: pemohon melihat nama biro; petugas melihat nama pemohon dan birornya. */
+export const namaPercakapanKanal = (k: PercakapanKanalSaya) => (k.sayaPemohon ? k.kanalNama : `${k.pemohon.nama} · ${k.kanalNama}`)
+/** Grup biasa + percakapan kanal saya, dalam satu daftar (gateway lama tanpa kanal: hanya grup). */
+export async function daftarGrupLengkap(t: string): Promise<RingkasGrup[]> {
+  const [g, k] = await Promise.all([daftarGrup(t), api<PercakapanKanalSaya[]>('GET', '/kanal/saya', undefined, t).catch(() => [] as PercakapanKanalSaya[])])
+  return [
+    ...g,
+    ...k.map(x => ({
+      id: x.grupId, nama: namaPercakapanKanal(x), idDistribusi: x.idDistribusi, jumlah: x.jumlah ?? 2, peranSaya: 'ANGGOTA' as PeranGrup,
+      kanal: { id: x.kanalId, nama: x.kanalNama, sayaPemohon: x.sayaPemohon, pemohon: x.pemohon },
+    })),
+  ]
+}
+
+// ── Pengumuman ─────────────────────────────────────────────────────────────────
+export type StatusPengumuman = 'DRAFT' | 'USULAN' | 'DITOLAK' | 'RILIS'
+export type LampiranPengumuman = ({ jenis: 'berkas' } & Lampiran) | { jenis: 'tautan'; url: string; judul?: string }
+export type SasaranPengumuman = { semua?: boolean; kunci?: string[]; orang?: string[] }
+export type Pengumuman = {
+  id: string; kanalId: string; kanalNama: string; status: StatusPengumuman; judul: string; isi: string
+  lampiran: LampiranPengumuman[]; sasaran: SasaranPengumuman; catatan: string | null
+  pembuat: { id: string; nama: string }; dirilisPada: string | null; dibuatPada: string; diubahPada: string
+  bolehSunting?: boolean; bolehRilis?: boolean; jumlahPenerima?: number
+}
+export type PilihanSasaran = { kunci: string; nama: string; jumlah: number; jenis: string }
+export type IsiPengumuman = { judul: string; isi: string; lampiran: LampiranPengumuman[]; sasaran: SasaranPengumuman }
+export const berandaPengumuman = (t: string, sebelum?: string) =>
+  api<Pengumuman[]>('GET', `/pengumuman${sebelum ? `?sebelum=${encodeURIComponent(sebelum)}` : ''}`, undefined, t)
+export const kelolaPengumuman = (t: string) => api<{ kanal: { id: string; nama: string; sayaPimpinan: boolean }[]; pengumuman: Pengumuman[] }>('GET', '/pengumuman/kelola', undefined, t)
+export const pilihanSasaran = (t: string) => api<PilihanSasaran[]>('GET', '/pengumuman/pilihan-sasaran', undefined, t)
+export const hitungPenerima = (t: string, sasaran: SasaranPengumuman) => api<{ jumlah: number }>('POST', '/pengumuman/hitung-penerima', { sasaran }, t)
+export const detailPengumuman = (t: string, id: string) => api<Pengumuman>('GET', `/pengumuman/${id}`, undefined, t)
+export const buatPengumuman = (t: string, kanalId: string, d: IsiPengumuman) => api<Pengumuman>('POST', '/pengumuman', { kanalId, ...d }, t)
+export const ubahPengumuman = (t: string, id: string, d: IsiPengumuman) => api<Pengumuman>('PUT', `/pengumuman/${id}`, d, t)
+export const aksiPengumuman = (t: string, id: string, aksi: 'ajukan' | 'tarik' | 'rilis' | 'tolak', catatan?: string) =>
+  api<Pengumuman>('POST', `/pengumuman/${id}/${aksi}`, aksi === 'tolak' ? { catatan } : undefined, t)
+export const hapusPengumuman = (t: string, id: string) => api<{ ok: boolean }>('DELETE', `/pengumuman/${id}`, undefined, t)
+
 export const detailGrup = (t: string, id: string) => api<DetailGrup>('GET', `/grup/${id}`, undefined, t)
 export const buatGrup = (t: string, nama: string, anggotaIds: string[]) => api<DetailGrup>('POST', '/grup', { nama, anggotaIds }, t)
 export const ubahNamaGrup = (t: string, id: string, nama: string) => api('PATCH', `/grup/${id}`, { nama }, t)

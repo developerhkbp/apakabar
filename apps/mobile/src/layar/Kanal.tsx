@@ -1,0 +1,251 @@
+import { StatusBar } from 'expo-status-bar'
+import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Switch, Text, View, type RefreshControlProps } from 'react-native'
+import { Avatar } from '../avatar'
+import { ABU, GARIS, HIJAU, HIJAU_TUA, s, TEKS, waktuDaftar } from '../gaya'
+import {
+  aturPetugasKanal, daftarKanal, detailKanal, mulaiKanal, percakapanKanal,
+  type Anggota, type DetailKanal, type Kanal, type PercakapanMasuk, type PetugasKanal,
+} from '../server'
+import { TombolKembali } from '../ui'
+import { Kontak } from './Kontak'
+
+/** Lambang kanal: inisial biro di petak biru (tanpa foto). */
+export function LambangKanal({ nama, ukuran = 46, redup }: { nama: string; ukuran?: number; redup?: boolean }) {
+  const inisial = nama.replace(/^(Biro|Unit Usaha|Kategorial)\s+/i, '').replace(/^Kategorial\s+/i, '').split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+  return (
+    <View style={{ width: ukuran, height: ukuran, borderRadius: ukuran * 0.3, backgroundColor: redup ? '#C9D3DD' : HIJAU_TUA, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: ukuran * 0.36 }}>{inisial || 'B'}</Text>
+    </View>
+  )
+}
+
+function Lencana({ n }: { n: number }) {
+  return n > 0 ? <View style={s.lencana}><Text style={s.lencanaTeks}>{n}</Text></View> : null
+}
+
+/** Isi tab "Channel": daftar kanal resmi biro. */
+export function TabKanal({ token, buka, belumBacaKanal, header }: {
+  token: string
+  buka: (k: Kanal) => void
+  /** jumlah pesan belum dibaca per kanal (gabungan semua percakapan kanal itu) */
+  belumBacaKanal: (kanalId: string) => number
+  header: ReactNode
+}) {
+  const [daftar, setDaftar] = useState<Kanal[] | null>(null)
+  const [galat, setGalat] = useState('')
+  const [segar, setSegar] = useState(false)
+  const muat = useCallback(() => daftarKanal(token).then(d => { setDaftar(d); setGalat('') }).catch(e => setGalat((e as Error).message)), [token])
+  useEffect(() => { muat() }, [muat])
+  const tugas = (daftar ?? []).filter(k => k.sayaPetugas || k.sayaPimpinan)
+  const lain = (daftar ?? []).filter(k => !(k.sayaPetugas || k.sayaPimpinan))
+  const baris = (k: Kanal) => {
+    const n = belumBacaKanal(k.id)
+    return (
+      <Pressable
+        key={k.id}
+        onPress={() => buka(k)}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, marginHorizontal: 12, marginVertical: 4, borderRadius: 20, backgroundColor: pressed ? '#F3F7FB' : '#fff', borderWidth: 1, borderColor: n ? '#CFE3F8' : '#EBEFF3', opacity: k.tersedia ? 1 : 0.6 })}
+      >
+        <LambangKanal nama={k.nama} redup={!k.tersedia} />
+        <View style={{ flex: 1 }}>
+          <Text style={[s.nama, { fontWeight: n ? '800' : '700' }]} numberOfLines={2}>{k.nama}</Text>
+          <Text style={[s.cuplikan, { marginTop: 3 }]} numberOfLines={1}>
+            {!k.tersedia ? 'Belum tersedia' : k.sayaPimpinan ? 'Anda pimpinan · ketuk untuk kelola' : k.sayaPetugas ? 'Anda petugas kanal ini' : k.percakapanSaya ? 'Lanjutkan percakapan' : 'Ketuk untuk menghubungi'}
+          </Text>
+        </View>
+        <Lencana n={n} />
+      </Pressable>
+    )
+  }
+  return (
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingBottom: 100 }}
+      refreshControl={<RefreshControl refreshing={segar} onRefresh={async () => { setSegar(true); await muat(); setSegar(false) }} />}
+    >
+      {header}
+      {daftar === null && !galat ? <ActivityIndicator style={{ marginTop: 40 }} color={HIJAU_TUA} /> : null}
+      {galat ? <Text style={s.kosong}>{galat}</Text> : null}
+      {tugas.length ? <Text style={gayaSeksi}>KANAL TEMPAT ANDA BERTUGAS</Text> : null}
+      {tugas.map(baris)}
+      {lain.length ? <Text style={gayaSeksi}>{tugas.length ? 'KANAL LAIN' : 'KANAL RESMI BIRO HKBP'}</Text> : null}
+      {lain.map(baris)}
+      {daftar?.length ? (
+        <Text style={{ color: ABU, fontSize: 12.5, textAlign: 'center', paddingHorizontal: 28, paddingTop: 14, lineHeight: 18 }}>
+          Percakapan dengan kanal bersifat pribadi dan terenkripsi ujung ke ujung: hanya Anda dan petugas biro yang dapat membacanya.
+        </Text>
+      ) : null}
+    </ScrollView>
+  )
+}
+
+const gayaSeksi = { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6, fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 } as const
+
+/** Detail satu kanal: menghubungi kanal, kotak masuk petugas, dan pengaturan petugas oleh pimpinan. */
+export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPercakapan, belumBaca, terakhir, tarik }: {
+  token: string
+  kanalId: string
+  namaAwal: string
+  anggota: Anggota[]
+  kembali: () => void
+  /** membuka percakapan kanal (grup) berdasarkan id grup; daftar grup dimuat ulang bila perlu */
+  bukaPercakapan: (grupId: string) => Promise<void>
+  belumBaca: (grupId: string) => number
+  terakhir: (grupId: string) => { waktu: number; cuplikan: string } | null
+  tarik?: ReactElement<RefreshControlProps>
+}) {
+  const [d, setD] = useState<DetailKanal | null>(null)
+  const [masuk, setMasuk] = useState<PercakapanMasuk[]>([])
+  const [galat, setGalat] = useState('')
+  const [sibuk, setSibuk] = useState(false)
+  const [bagian, setBagian] = useState<'masuk' | 'petugas'>('masuk')
+  const [pilihOrang, setPilihOrang] = useState(false)
+  const muat = useCallback(async () => {
+    try {
+      const x = await detailKanal(token, kanalId)
+      setD(x)
+      if (x.sayaPetugas) setMasuk(await percakapanKanal(token, kanalId))
+      setGalat('')
+    } catch (e) { setGalat((e as Error).message) }
+  }, [token, kanalId])
+  useEffect(() => { muat() }, [muat])
+
+  const hubungi = async () => {
+    setSibuk(true)
+    try {
+      const r = await mulaiKanal(token, kanalId)
+      await bukaPercakapan(r.grupId)
+    } catch (e) { Alert.alert('Belum dapat menghubungi', (e as Error).message) } finally { setSibuk(false) }
+  }
+  const atur = async (p: { id: string; nama: string }, aktif: boolean) => {
+    try { setD(await aturPetugasKanal(token, kanalId, p.id, aktif)) } catch (e) { Alert.alert('Gagal', (e as Error).message) }
+  }
+
+  if (pilihOrang) {
+    return (
+      <Kontak
+        anggota={anggota}
+        kembali={() => setPilihOrang(false)}
+        pilih={a => {
+          setPilihOrang(false)
+          Alert.alert(`Tugaskan ${a.nama}?`, `${a.nama} akan dapat membaca dan menjawab semua percakapan di ${d?.nama ?? namaAwal}.`, [
+            { text: 'Batal', style: 'cancel' },
+            { text: 'Tugaskan', onPress: () => atur(a, true) },
+          ])
+        }}
+      />
+    )
+  }
+
+  const petugas = d?.petugas ?? []
+  const barisPetugas = (p: PetugasKanal) => (
+    <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: GARIS }}>
+      <Avatar jenis="anggota" id={p.id} v={p.fotoV} nama={p.nama} ukuran={40} />
+      <View style={{ flex: 1 }}>
+        <Text style={[s.nama, { fontSize: 15 }]} numberOfLines={1}>{p.nama}</Text>
+        <Text style={{ fontSize: 12.5, color: p.pimpinan ? HIJAU_TUA : ABU, fontWeight: p.pimpinan ? '700' : '400' }}>
+          {p.pimpinan ? 'Pimpinan biro' : p.dariBiro ? (p.dikecualikan ? 'Pegawai/pelayan biro · dikecualikan' : 'Pegawai/pelayan biro') : 'Ditugaskan pimpinan'}
+        </Text>
+      </View>
+      {d?.bolehKelola && !p.pimpinan ? (
+        <Switch
+          value={p.bertugas}
+          onValueChange={v => (v ? atur(p, true) : Alert.alert(`Keluarkan ${p.nama} dari tugas kanal?`, 'Ia tidak lagi dapat membaca pesan baru di kanal ini.', [
+            { text: 'Batal', style: 'cancel' },
+            { text: 'Keluarkan', style: 'destructive', onPress: () => atur(p, false) },
+          ]))}
+          trackColor={{ true: HIJAU }}
+        />
+      ) : null}
+    </View>
+  )
+
+  return (
+    <View style={s.root}>
+      <StatusBar style="light" />
+      <View style={[s.header, s.barisHeader]}>
+        <TombolKembali onPress={kembali} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.judul} numberOfLines={1}>{d?.nama ?? namaAwal}</Text>
+          <Text style={s.subjudul}>{d ? `Kanal resmi · ${d.jumlahPetugas} petugas` : 'Kanal resmi'}</Text>
+        </View>
+      </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} refreshControl={tarik}>
+        <View style={{ alignItems: 'center', paddingTop: 22, paddingHorizontal: 24, gap: 10 }}>
+          <LambangKanal nama={d?.nama ?? namaAwal} ukuran={72} redup={d ? !d.tersedia : false} />
+          {d?.deskripsi ? <Text style={{ color: TEKS, textAlign: 'center', lineHeight: 20 }}>{d.deskripsi}</Text> : null}
+          {galat ? <Text style={s.galat}>{galat}</Text> : null}
+          {!d && !galat ? <ActivityIndicator color={HIJAU_TUA} /> : null}
+          {d && !d.tersedia ? (
+            <Text style={{ color: ABU, textAlign: 'center', lineHeight: 20 }}>Kanal ini belum tersedia karena pimpinan biro belum terdaftar di ApaKabaR.</Text>
+          ) : null}
+          {d && d.tersedia && !d.sayaPetugas ? (
+            <Pressable style={[s.tombol, { alignSelf: 'stretch', marginTop: 4 }, sibuk && { opacity: 0.6 }]} disabled={sibuk} onPress={hubungi}>
+              {sibuk ? <ActivityIndicator color="#fff" /> : <Text style={s.tombolTeks}>Kirim pesan ke {d.nama}</Text>}
+            </Pressable>
+          ) : null}
+          {d && !d.sayaPetugas ? (
+            <Text style={{ color: ABU, fontSize: 12.5, textAlign: 'center', lineHeight: 18 }}>
+              Percakapan Anda hanya dapat dibaca Anda dan petugas {d.nama}. Pengguna lain tidak dapat melihatnya.
+            </Text>
+          ) : null}
+        </View>
+
+        {d?.sayaPetugas || d?.bolehKelola ? (
+          <View style={{ flexDirection: 'row', marginHorizontal: 14, marginTop: 20, backgroundColor: '#E3EAF1', borderRadius: 14, padding: 3 }}>
+            {(['masuk', 'petugas'] as const).map(b => (
+              <Pressable key={b} onPress={() => setBagian(b)} style={{ flex: 1, paddingVertical: 9, borderRadius: 11, alignItems: 'center', backgroundColor: bagian === b ? '#fff' : 'transparent' }}>
+                <Text style={{ fontWeight: '700', color: bagian === b ? HIJAU_TUA : ABU }}>{b === 'masuk' ? `Percakapan masuk${masuk.length ? ` (${masuk.length})` : ''}` : `Petugas${petugas.length ? ` (${petugas.filter(p => p.bertugas).length})` : ''}`}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        {(d?.sayaPetugas || d?.bolehKelola) && bagian === 'masuk' ? (
+          <View style={{ marginTop: 8 }}>
+            {!masuk.length ? <Text style={s.kosong}>Belum ada percakapan masuk.</Text> : null}
+            {[...masuk]
+              .sort((a, b) => (terakhir(b.grupId)?.waktu ?? Date.parse(b.dibuatPada)) - (terakhir(a.grupId)?.waktu ?? Date.parse(a.dibuatPada)))
+              .map(m => {
+                const n = belumBaca(m.grupId)
+                const t = terakhir(m.grupId)
+                return (
+                  <Pressable key={m.grupId} onPress={() => bukaPercakapan(m.grupId)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16, backgroundColor: pressed ? '#F3F7FB' : 'transparent' })}>
+                    <Avatar jenis="anggota" id={m.pemohon.id} v={m.pemohon.fotoV} nama={m.pemohon.nama} ukuran={44} />
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Text style={[s.nama, { flex: 1, fontWeight: n ? '800' : '600' }]} numberOfLines={1}>{m.pemohon.nama}</Text>
+                        {t ? <Text style={{ fontSize: 12, color: n ? '#1976D2' : ABU }}>{waktuDaftar(t.waktu)}</Text> : null}
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={[s.cuplikan, { flex: 1 }]} numberOfLines={1}>{t?.cuplikan ?? 'Belum ada pesan di perangkat ini'}</Text>
+                        <Lencana n={n} />
+                      </View>
+                    </View>
+                  </Pressable>
+                )
+              })}
+          </View>
+        ) : null}
+
+        {(d?.sayaPetugas || d?.bolehKelola) && bagian === 'petugas' ? (
+          <View style={{ marginTop: 8, backgroundColor: '#fff', marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
+            {d?.bolehKelola ? (
+              <Text style={{ color: ABU, fontSize: 12.5, padding: 14, paddingBottom: 6, lineHeight: 18 }}>
+                Semua pelayan, calon pelayan, dan pegawai biro ini bertugas secara bawaan. Matikan untuk mengecualikan, atau tambahkan orang dari luar biro.
+              </Text>
+            ) : null}
+            {petugas.map(barisPetugas)}
+            {d?.bolehKelola ? (
+              <Pressable onPress={() => setPilihOrang(true)} style={{ padding: 14, alignItems: 'center' }}>
+                <Text style={{ color: '#1976D2', fontWeight: '700' }}>+ Tugaskan orang lain</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+    </View>
+  )
+}
+
