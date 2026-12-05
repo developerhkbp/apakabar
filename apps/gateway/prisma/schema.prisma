@@ -34,6 +34,8 @@ model Anggota {
   sumberCalonId    String?       @unique // id CalonPelayan di superapp (untuk calon pelayan yang belum jadi pelayan)
   sumberPegawaiId  String?       @unique // id Pegawai di superapp (pegawai yang bukan pelayan)
   jenisSumber      String? // PELAYAN | CALON | PEGAWAI — diisi sinkronisasi harian dari superapp
+  biro             String[]      @default([]) // kode biro kantor pusat tempat bertugas (dari superapp), mis. "04.02"
+  pimpinanBiro     String[]      @default([]) // kode biro yang dipimpin (Kepala Biro / Ketua / Bendahara Umum)
   grupOtomatis     String[]      @default([]) // kunci grup otomatis yang berhak diikuti (dihitung sinkronisasi dari jabatan/tohonan/distrik/LPP)
   fotoSuperapp     String? // alamat foto pelayan di superapp (hanya alamatnya; dipakai bila anggota belum punya foto sendiri)
   status           StatusAnggota @default(DIUNDANG)
@@ -135,7 +137,61 @@ model Grup {
   diubahPada    DateTime      @updatedAt
   foto          Bytes?
   fotoV         Int           @default(0)
+  // Percakapan kanal resmi: satu grup terenkripsi per pemohon (pribadi), berisi pemohon + petugas kanal.
+  kanalId       String?
+  kanal         Kanal?        @relation(fields: [kanalId], references: [id], onDelete: Cascade)
+  pemohonId     String?
   anggota       AnggotaGrup[]
+
+  @@unique([kanalId, pemohonId])
+}
+
+/// Kanal resmi biro kantor pusat. Petugas = anggota aktif yang bertugas di biro itu (dari superapp)
+/// ditambah petugasTambahan, dikurangi dikecualikan. Pimpinan selalu petugas.
+/// Kanal tanpa pimpinan tidak dapat dipakai (dinonaktifkan di aplikasi).
+model Kanal {
+  id               String       @id @default(uuid())
+  kode             String       @unique // kode biro superapp, mis. "04.03"
+  nama             String
+  deskripsi        String?
+  urutan           Int          @default(0)
+  aktif            Boolean      @default(true)
+  pimpinanTambahan String[]     @default([]) // ditetapkan admin utama bila superapp tidak punya data pimpinan
+  petugasTambahan  String[]     @default([]) // ditambahkan pimpinan dari luar biro
+  dikecualikan     String[]     @default([]) // dikeluarkan pimpinan dari tugas kanal
+  dibuatPada       DateTime     @default(now())
+  diubahPada       DateTime     @updatedAt
+  percakapan       Grup[]
+  pengumuman       Pengumuman[]
+}
+
+enum StatusPengumuman {
+  DRAFT
+  USULAN
+  DITOLAK
+  RILIS
+}
+
+/// Pengumuman resmi biro. Dibuat petugas kanal (draft -> usulan), disunting & dirilis pimpinan biro.
+model Pengumuman {
+  id          String           @id @default(cuid())
+  kanalId     String
+  kanal       Kanal            @relation(fields: [kanalId], references: [id], onDelete: Cascade)
+  pembuatId   String
+  status      StatusPengumuman @default(DRAFT)
+  judul       String
+  isi         String           @default("") // markdown sederhana
+  lampiran    Json             @default("[]") // [{ jenis: gambar|video|dokumen|tautan, ... }]
+  sasaran     Json             @default("{}") // { semua?, pelayan?, distrik?, tohonan?, calon?, lpp?, pegawai? }
+  catatan     String?
+  dirilisOleh String?
+  dirilisPada DateTime?
+  dibuatPada  DateTime         @default(now())
+  diubahPada  DateTime         @updatedAt
+
+  @@index([status, dirilisPada])
+  @@index([kanalId, status])
+  @@index([pembuatId])
 }
 
 model AnggotaGrup {

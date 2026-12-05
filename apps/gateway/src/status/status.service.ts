@@ -61,7 +61,7 @@ export class StatusService implements OnModuleInit, OnModuleDestroy {
           anggota: {
             status: 'AKTIF' as const,
             keanggotaanGrup: {
-              some: { grup: { OR: [{ kunci: null }, { kunci: { not: KUNCI_GRUP_PELAYAN } }], anggota: { some: { anggotaId: saya } } } },
+              some: { grup: { kanalId: null, OR: [{ kunci: null }, { kunci: { not: KUNCI_GRUP_PELAYAN } }], anggota: { some: { anggotaId: saya } } } },
             },
           },
         },

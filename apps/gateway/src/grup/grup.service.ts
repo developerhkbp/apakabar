@@ -16,8 +16,10 @@ export class GrupService {
 
   /** Admin aplikasi boleh mengelola grup mana pun; selain itu harus admin grup tersebut. */
   private async pastikanPengelola(grupId: string, p: Pengguna) {
-    const grup = await this.prisma.grup.findUnique({ where: { id: grupId }, select: { id: true } })
+    const grup = await this.prisma.grup.findUnique({ where: { id: grupId }, select: { id: true, kanalId: true } })
     if (!grup) throw new NotFoundException('Grup tidak ditemukan')
+    // percakapan kanal resmi dikelola otomatis dari daftar petugas kanal
+    if (grup.kanalId) throw new ForbiddenException('Percakapan kanal resmi tidak dapat diubah')
     if (this.adalahAdminAplikasi(p)) return
     const k = await this.prisma.anggotaGrup.findUnique({
       where: { grupId_anggotaId: { grupId, anggotaId: p.id } },
@@ -61,7 +63,7 @@ export class GrupService {
 
   async daftarSaya(p: Pengguna) {
     const k = await this.prisma.anggotaGrup.findMany({
-      where: { anggotaId: p.id },
+      where: { anggotaId: p.id, grup: { kanalId: null } },
       select: { peran: true, grup: { select: { id: true, nama: true, idDistribusi: true, fotoV: true, _count: { select: { anggota: true } } } } },
       orderBy: { grup: { nama: 'asc' } },
     })
@@ -126,6 +128,11 @@ export class GrupService {
     return { ditambahkan: r.count }
   }
 
+  private async pastikanBukanKanal(grupId: string) {
+    const g = await this.prisma.grup.findUnique({ where: { id: grupId }, select: { kanalId: true } })
+    if (g?.kanalId) throw new ForbiddenException('Percakapan kanal resmi tidak dapat diubah')
+  }
+
   private async pastikanAdaAdminLain(grupId: string, kecuali: string) {
     const n = await this.prisma.anggotaGrup.count({ where: { grupId, peran: 'ADMIN_GRUP', anggotaId: { not: kecuali } } })
     if (n === 0) throw new BadRequestException('Grup harus punya minimal satu admin')
@@ -133,6 +140,7 @@ export class GrupService {
 
   /** Mengeluarkan anggota = kunci grup diganti, supaya yang keluar tidak bisa membaca pesan berikutnya. */
   async keluarkan(grupId: string, p: Pengguna, anggotaId: string) {
+    await this.pastikanBukanKanal(grupId)
     if (anggotaId !== p.id) await this.pastikanPengelola(grupId, p)
     const k = await this.prisma.anggotaGrup.findUnique({ where: { grupId_anggotaId: { grupId, anggotaId } } })
     if (!k) throw new NotFoundException('Anggota tidak ada di grup ini')
