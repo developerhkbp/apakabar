@@ -25,9 +25,11 @@ function Lencana({ n }: { n: number }) {
 }
 
 /** Isi tab "Channel": daftar kanal resmi biro. */
-export function TabKanal({ token, buka, belumBacaKanal, header }: {
+export function TabKanal({ token, buka, belumBacaKanal, header, terakhir }: {
   token: string
   buka: (k: Kanal) => void
+  /** pesan terakhir di percakapan saya dengan kanal (id grup percakapan) */
+  terakhir?: (grupId: string) => { waktu: number; cuplikan: string } | null
   /** jumlah pesan belum dibaca per kanal (gabungan semua percakapan kanal itu) */
   belumBacaKanal: (kanalId: string) => number
   header: ReactNode
@@ -41,6 +43,7 @@ export function TabKanal({ token, buka, belumBacaKanal, header }: {
   const lain = (daftar ?? []).filter(k => !(k.sayaPetugas || k.sayaPimpinan))
   const baris = (k: Kanal) => {
     const n = belumBacaKanal(k.id)
+    const akhir = k.percakapanSaya && terakhir ? terakhir(k.percakapanSaya) : null
     return (
       <Pressable
         key={k.id}
@@ -51,7 +54,7 @@ export function TabKanal({ token, buka, belumBacaKanal, header }: {
         <View style={{ flex: 1 }}>
           <Text style={[s.nama, { fontWeight: n ? '800' : '700' }]} numberOfLines={2}>{k.nama}</Text>
           <Text style={[s.cuplikan, { marginTop: 3 }]} numberOfLines={1}>
-            {!k.tersedia ? 'Belum tersedia' : k.sayaPimpinan ? 'Anda pimpinan · ketuk untuk kelola' : k.sayaPetugas ? 'Anda petugas kanal ini' : k.percakapanSaya ? 'Lanjutkan percakapan' : 'Ketuk untuk menghubungi'}
+            {!k.tersedia ? 'Belum tersedia' : k.sayaPimpinan ? 'Anda pimpinan · ketuk untuk kelola' : k.sayaPetugas ? 'Anda petugas kanal ini' : akhir ? akhir.cuplikan : k.percakapanSaya ? 'Lanjutkan percakapan' : 'Ketuk untuk menghubungi'}
           </Text>
         </View>
         <Lencana n={n} />

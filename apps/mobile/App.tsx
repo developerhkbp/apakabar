@@ -906,7 +906,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     return (
       <Teruskan
         anggota={anggota}
-        grup={grup}
+        grup={grup.filter(g => !g.kanal)}
         tarik={tarik}
         isi={t.isi}
         kunciAsal={t.kunciAsal}
@@ -933,7 +933,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     return (
       <Teruskan
         anggota={anggota}
-        grup={grup}
+        grup={grup.filter(g => !g.kanal)}
         tarik={tarik}
         isi={ringkasan}
         kunciAsal=""
@@ -1123,7 +1123,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   type Baris = { t: 'seksi'; label: string } | { t: 'grup'; g: RingkasGrup } | { t: 'orang'; a: Anggota }
   type Berjalan = { w: number; nama: string; b: Baris }
   const berjalan: Berjalan[] = [
-    ...grup.map(g => ({ w: terakhirWaktu(kunciGrup(g.id)), nama: g.nama, b: { t: 'grup', g } as Baris })),
+    ...grup.filter(g => !g.kanal).map(g => ({ w: terakhirWaktu(kunciGrup(g.id)), nama: g.nama, b: { t: 'grup', g } as Baris })),
     ...anggota.filter(a => (pesan[a.id] ?? []).length > 0).map(a => ({ w: terakhirWaktu(a.id), nama: a.nama, b: { t: 'orang', a } as Baris })),
   ]
     .filter(x => !q || x.nama.toLowerCase().includes(q))
@@ -1279,7 +1279,11 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           kelola={() => setLayar({ j: 'kelolaPengumuman' })}
         />
       ) : tab === 'kanal' ? (
-        <TabKanal token={sesi.token} header={null} belumBacaKanal={belumBacaKanal} buka={k => setLayar({ j: 'kanal', id: k.id, nama: k.nama })} />
+        <TabKanal token={sesi.token} header={null} belumBacaKanal={belumBacaKanal} buka={k => setLayar({ j: 'kanal', id: k.id, nama: k.nama })}
+          terakhir={id => {
+            const p = (pesan[kunciGrup(id)] ?? []).slice(-1)[0]
+            return p ? { waktu: p.waktu, cuplikan: p.dihapus ? 'Pesan ini dihapus' : `${p.saya ? 'Anda: ' : ''}${p.senyap ? '🕶 Pesan senyap' : ringkas(p.teks)}` } : null
+          }} />
       ) : tab === 'profil' ? (
         <TabProfil
           sesi={sesi}
