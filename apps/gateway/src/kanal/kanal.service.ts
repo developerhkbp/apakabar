@@ -52,6 +52,13 @@ export class KanalService {
     return { pimpinan: idPimpinan, petugas, tersedia: k.aktif && idPimpinan.size > 0 }
   }
 
+  /** Peran seseorang di sebuah kanal (dipakai modul pengumuman). */
+  async peranDi(kanalId: string, p: Pengguna) {
+    const k = await this.ambil(kanalId)
+    const h = await this.hitung(k)
+    return { kanal: k, tersedia: h.tersedia, petugas: h.petugas.has(p.id) || p.peran === 'ADMIN_UTAMA', pimpinan: h.pimpinan.has(p.id) || p.peran === 'ADMIN_UTAMA' }
+  }
+
   private bolehKelola(p: Pengguna, pimpinan: Set<string>) {
     return p.peran === 'ADMIN_UTAMA' || pimpinan.has(p.id)
   }

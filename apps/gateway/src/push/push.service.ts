@@ -83,6 +83,25 @@ export class PushService implements OnModuleDestroy {
     if (!(await this.kirim(p.pushToken, { isi: 'Pesan baru', tag: 'pesan-baru' }))) await this.hapusToken(penerimaId, p.pushToken)
   }
 
+  /** Pengumuman resmi yang baru dirilis (tidak dienkripsi ujung ke ujung, judul boleh tampil). */
+  async umumkan(penerimaIds: string[], judul: string, pengumumanId: string) {
+    if (!this.aktif || !penerimaIds.length) return
+    const perangkat = await this.prisma.perangkat.findMany({
+      where: { anggotaId: { in: penerimaIds }, pushToken: { not: null } },
+      select: { anggotaId: true, pushToken: true },
+    })
+    const isi = `Pengumuman: ${judul}`.slice(0, 160)
+    for (let i = 0; i < perangkat.length; i += 50) {
+      await Promise.all(
+        perangkat.slice(i, i + 50).map(async (p) => {
+          if (!(await this.kirim(p.pushToken!, { isi, tag: `pengumuman-${pengumumanId}`, tujuan: `pengumuman:${pengumumanId}` }))) {
+            await this.hapusToken(p.anggotaId, p.pushToken!)
+          }
+        }),
+      )
+    }
+  }
+
   /** Token sudah tidak berlaku (aplikasi dihapus/dipasang ulang): hapus agar tidak dicoba lagi. */
   private async hapusToken(anggotaId: string, token: string) {
     await this.prisma.perangkat.updateMany({ where: { anggotaId, pushToken: token }, data: { pushToken: null } })

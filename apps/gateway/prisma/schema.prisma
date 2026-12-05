@@ -182,7 +182,7 @@ model Pengumuman {
   judul       String
   isi         String           @default("") // markdown sederhana
   lampiran    Json             @default("[]") // [{ jenis: gambar|video|dokumen|tautan, ... }]
-  sasaran     Json             @default("{}") // { semua?, pelayan?, distrik?, tohonan?, calon?, lpp?, pegawai? }
+  sasaran     Json             @default("{}") // { semua?: true, kunci?: string[] (kunci grup otomatis: PELAYAN, DISTRIK:x, TOHONAN:x, CALON, LPP:x, PEGAWAI, UNIT:x, KANTOR_PUSAT), orang?: string[] }
   catatan     String?
   dirilisOleh String?
   dirilisPada DateTime?
