@@ -256,5 +256,13 @@ class SignalProtocolModule : Module() {
     AsyncFunction("tandaiGambar") { sumber: String, teks: String -> Lampiran.tandaiGambar(sumber, teks, appContext.reactContext!!.cacheDir) }
     AsyncFunction("bacaBase64") { sumber: String -> Lampiran.bacaBase64(sumber) }
     AsyncFunction("tulisBase64") { data: String, nama: String -> Lampiran.tulisBase64(data, nama, appContext.reactContext!!.cacheDir) }
+    // Menghapus salinan lokal (dokumen senyap yang waktunya habis). Hanya di folder media aplikasi atau cache.
+    AsyncFunction("hapusBerkas") { jalur: String ->
+      val ctx = appContext.reactContext!!
+      val f = java.io.File(jalur.removePrefix("file://")).canonicalFile
+      val boleh = listOf(java.io.File(ctx.filesDir, "apakabar/media").canonicalPath, ctx.cacheDir.canonicalPath)
+        .any { f.path.startsWith(it + java.io.File.separator) }
+      boleh && f.exists() && f.delete()
+    }
   }
 }

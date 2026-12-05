@@ -7,7 +7,7 @@ import {
   adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, mintaKodeAdmin, muatRiwayat, muatSesi, Obrolan,
   profilAnggota, simpanRiwayat, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
   GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type InfoKanalGrup, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
-  belumDukung,
+  belumDukung, tandaiBerkasSenyap,
 } from './src/server'
 import { awalNama, EMAS_TUA, jam, s, setTemaAdmin, waktuDaftar, warna } from './src/gaya'
 import { Menunggu } from './src/layar/Menunggu'
@@ -16,7 +16,7 @@ import { BuatGrup, InfoGrup } from './src/layar/Grup'
 import { buka, bungkus, bungkusLampiran, cuplikanBalas, denganBalasan, gantiTeks, jadikanSenyap, ringkas, untukDiteruskan } from './src/konten'
 import { harusMusnah, ISI_SENYAP_NYALA, ISI_SENYAP_PADAM, modeSenyap, musnahkan } from './src/senyap'
 import { biometrikTersedia, verifikasiBiometrik } from './src/biometrik'
-import { saring, unggahSemua, type Terpilih } from './src/lampiran'
+import { hapusSalinanSenyap, saring, unggahSemua, type Terpilih } from './src/lampiran'
 import { TombolKembali } from './src/ui'
 import { IkonGrup } from './src/ikon'
 import { Galeri } from './src/layar/Galeri'
@@ -340,7 +340,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
 
   const tambah = (kunci: string, p0: Pesan) => setPesan(x => {
     const k0 = p0.senyap ? null : buka(p0.teks)
-    const p: Pesan = k0?.senyap ? { ...p0, senyap: true, panjang: k0.teks.length, dibukaPada: p0.saya ? p0.waktu : undefined } : p0
+    const hal = k0?.senyap ? k0.lampiran?.[0]?.h : undefined
+    const p: Pesan = k0?.senyap ? { ...p0, senyap: true, panjang: k0.teks.length, ...(hal ? { halaman: hal } : {}), dibukaPada: p0.saya ? p0.waktu : undefined } : p0
     const lama = x[kunci] ?? []
     const urut = lama.length > 0 && lama[lama.length - 1].waktu > p.waktu // hanya bila pesan lama dikirim ulang
     return { ...x, [kunci]: urut ? [...lama, p].sort((a, b) => a.waktu - b.waktu) : [...lama, p] }
@@ -672,6 +673,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const kini = Date.now()
     const ada = Object.values(pesanRef.current).some(d => d.some(p => harusMusnah(p, kini, semua)))
     if (!ada) return
+    // dokumen senyap: berkas hasil dekripsi dan gambar halamannya ikut dihapus dari HP
+    const lampiranMusnah = Object.values(pesanRef.current).flatMap(d => d.filter(p => p.halaman && harusMusnah(p, kini, semua)).flatMap(p => buka(p.teks).lampiran ?? []))
+    if (lampiranMusnah.length) hapusSalinanSenyap(lampiranMusnah).catch(() => {})
     setPesan(x => Object.fromEntries(Object.entries(x).map(([k, d]) => [k, d.some(p => harusMusnah(p, kini, semua)) ? d.map(p => (harusMusnah(p, kini, semua) ? musnahkan(p) : p)) : d])))
   }, [])
   const adaTerbuka = useMemo(() => Object.values(pesan).some(d => d.some(p => p.senyap && !p.musnah && p.dibukaPada != null)), [pesan])
@@ -691,27 +695,51 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const bukaSenyap = async (kunci: string, p: Pesan) => {
     try {
       const t = await biometrikTersedia()
-      if (t.ada && !(await verifikasiBiometrik('Buka pesan senyap'))) return
+      if (t.ada && !(await verifikasiBiometrik(p.halaman ? 'Buka dokumen senyap' : 'Buka pesan senyap'))) return false
     } catch { /* perangkat tanpa modul biometrik: tetap boleh dibuka */ }
     ubahPesan(kunci, p.id, m => (m.musnah || m.dibukaPada != null ? m : { ...m, dibukaPada: Date.now() }))
+    return true
   }
   /**
    * Mode senyap hanya aman bila semua peserta memakai aplikasi yang mendukungnya: aplikasi lama menampilkan
    * pesan senyap sebagai pesan biasa (isi terbaca utuh dan tidak musnah). Hasil diingat 2 menit per percakapan.
    */
   const cekSenyap = useRef<Record<string, number>>({})
-  const semuaDukungSenyap = async (kunci: string) => {
-    if ((cekSenyap.current[kunci] ?? 0) > Date.now()) return true
+  /** null bila semua peserta mendukung `fitur`; selain itu pesan penjelasan untuk pengguna. */
+  const periksaDukungan = async (kunci: string, fitur: 'senyap' | 'senyap-dokumen'): Promise<string | null> => {
+    const kc = `${fitur}:${kunci}`
+    if ((cekSenyap.current[kc] ?? 0) > Date.now()) return null
     try {
-      const r = await belumDukung(sesi.token, 'senyap', kunci.startsWith('g:') ? { grupId: kunci.slice(2) } : { anggotaId: kunci })
-      if (!r.jumlah) { cekSenyap.current[kunci] = Date.now() + 120_000; return true }
+      const r = await belumDukung(sesi.token, fitur, kunci.startsWith('g:') ? { grupId: kunci.slice(2) } : { anggotaId: kunci })
+      if (!r.jumlah) { cekSenyap.current[kc] = Date.now() + 120_000; return null }
       const nama = r.belum.slice(0, 5).map(x => x.nama).join(', ') + (r.jumlah > 5 ? `, dan ${r.jumlah - 5} lainnya` : '')
-      Alert.alert('Mode senyap belum bisa dipakai',
-        `${nama} masih memakai versi ApaKabaR lama. Di versi itu pesan senyap tampil sebagai pesan biasa dan tidak musnah. Minta ${r.jumlah > 1 ? 'mereka' : 'dia'} memperbarui aplikasi lebih dulu.`)
+      const apa = fitur === 'senyap' ? 'pesan senyap tampil sebagai pesan biasa dan tidak musnah' : 'dokumen senyap tidak dapat dibuka dengan aman'
+      return `${nama} masih memakai versi ApaKabaR lama. Di versi itu ${apa}. Minta ${r.jumlah > 1 ? 'mereka' : 'dia'} memperbarui aplikasi lebih dulu.`
     } catch {
-      Alert.alert('Mode senyap', 'Tidak dapat memeriksa versi aplikasi peserta. Periksa koneksi lalu coba lagi.')
+      return 'Tidak dapat memeriksa versi aplikasi peserta. Periksa koneksi lalu coba lagi.'
     }
-    return false
+  }
+  const semuaDukungSenyap = async (kunci: string) => {
+    const galat = await periksaDukungan(kunci, 'senyap')
+    if (galat) Alert.alert('Mode senyap belum bisa dipakai', galat)
+    return !galat
+  }
+  /**
+   * Dokumen senyap: hanya PDF, satu dokumen per pesan. Jumlah halaman menentukan waktu baca; blob di server
+   * ditandai senyap sehingga dihapus setelah semua penerima mengunduhnya (paling lama 3 hari).
+   */
+  const kirimDokumenSenyap = async (kunci: string, teks: string, berkas: Terpilih[], progres: (n: number, total: number) => void, penerima: number) => {
+    if (berkas.some(b => b.mime !== 'application/pdf' && !/\.pdf$/i.test(b.nama))) throw new Error('Dalam mode senyap hanya dokumen PDF yang dapat dikirim.')
+    const galat = await periksaDukungan(kunci, 'senyap-dokumen')
+    if (galat) throw new Error(galat)
+    for (let i = 0; i < berkas.length; i++) {
+      const b = berkas[i]
+      const halaman = await Signal.pdfJumlah(b.uri).catch(() => 0)
+      if (!halaman) throw new Error(`${b.nama} tidak dapat dibaca sebagai PDF.`)
+      const [l] = await unggahSemua(u => obrolan.current!.unggahBerkas(u), [b], () => progres(i + 1, berkas.length))
+      await tandaiBerkasSenyap(sesi.token, l.id, Math.max(1, penerima))
+      await kirimKe(kunci, jadikanSenyap(bungkusLampiran(i === 0 ? teks : '', [{ ...l, h: halaman }])))
+    }
   }
   const ubahSenyap = async (kunci: string, aktif: boolean) => {
     if (!aktif && !(await semuaDukungSenyap(kunci))) return
@@ -815,6 +843,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         kembali={() => setLayar({ j: 'daftar' })}
         ambil={l => obrolan.current!.ambilBerkas(l)}
         kirimLampiran={async (teks, berkas, progres) => {
+          if (modeSenyap(pesanRef.current[lawan.id] ?? [])) return kirimDokumenSenyap(lawan.id, teks, berkas, progres, 1)
           const isi = bungkusLampiran(teks, await unggahSemua(u => obrolan.current!.unggahBerkas(u), berkas, progres))
           await kirimKe(lawan.id, denganBalas(lawan.id, isi))
         }}
@@ -863,6 +892,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         bukaInfo={() => setLayar(kn ? { j: 'kanal', id: kn.id, nama: kn.nama } : { j: 'infoGrup', grup: g })}
         ambil={l => obrolan.current!.ambilBerkas(l)}
         kirimLampiran={async (teks, berkas, progres) => {
+          if (modeSenyap(pesanRef.current[k] ?? [])) return kirimDokumenSenyap(k, teks, berkas, progres, (grup.find(x => x.id === g.id)?.jumlah ?? g.jumlah) - 1)
           const isi = bungkusLampiran(teks, await unggahSemua(u => obrolan.current!.unggahBerkas(u), berkas, progres))
           await kirimKe(k, denganBalas(k, isi))
         }}

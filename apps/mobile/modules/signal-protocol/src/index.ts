@@ -57,6 +57,8 @@ type Native = {
   /** Render satu halaman PDF menjadi JPEG di cache. */
   pdfHalaman(sumber: string, indeks: number, lebar: number): Promise<{ uri: string; w: number; h: number } | null>
   ukuranBerkas(sumber: string): number
+  /** Menghapus berkas di folder media aplikasi / cache (tidak ada di build lama). */
+  hapusBerkas?(jalur: string): Promise<boolean>
   /** Salinan JPEG foto bertanda air (nama · nomor · waktu · kode pelacak); jalur tanpa file://, null bila gagal. */
   tandaiGambar(sumber: string, teks: string): Promise<string | null>
   /** Isi berkas sebagai base64 (untuk menandai PDF di JS). */

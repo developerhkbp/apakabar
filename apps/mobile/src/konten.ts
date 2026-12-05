@@ -30,6 +30,8 @@ export type Lampiran = {
   th?: string
   /** durasi (detik) untuk pesan suara */
   d?: number
+  /** jumlah halaman (dokumen senyap PDF): menentukan waktu baca */
+  h?: number
 }
 
 export const adalahFoto = (l: Lampiran) => l.m.startsWith('image/')
@@ -48,7 +50,7 @@ export type Pratinjau = {
 /** Pengirim pesan yang aslinya (ikut terbawa saat pesan diteruskan). */
 export type Asal = { d: string; n: string }
 
-/** `senyap` = dikirim dalam mode senyap: tampil acak, isi asli musnah 60 detik setelah dibuka. */
+/** `senyap` = dikirim dalam mode senyap: tampil acak, isi asli musnah setelah waktu bacanya habis. */
 export type Konten = { teks: string; pratinjau?: Pratinjau; lampiran?: Lampiran[]; balas?: Balasan; diteruskan?: boolean; asal?: Asal; senyap?: boolean }
 
 export function bungkus(teks: string, pratinjau?: Pratinjau): string {

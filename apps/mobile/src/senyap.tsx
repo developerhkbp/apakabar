@@ -28,6 +28,8 @@ export const JEDA_SENYAP_MAKS_MS = 10 * 60_000
  * pesan pendek 60 detik, ±2.000 huruf 3 menit, paling lama 10 menit.
  */
 export function jedaSenyap(p: Pesan) {
+  // dokumen PDF: 1 menit per halaman, minimal 3 menit, maksimal 30 menit
+  if (p.halaman) return Math.min(30 * 60_000, Math.max(3 * 60_000, p.halaman * 60_000))
   const n = p.panjang ?? p.teks.length
   return Math.min(JEDA_SENYAP_MAKS_MS, Math.max(JEDA_SENYAP_MS, 20_000 + n * 80))
 }
@@ -99,7 +101,7 @@ export const WARNA_SENYAP = {
 }
 
 /** Detik tersisa, diperbarui tiap ¼ detik selama isi asli terbuka. */
-function useSisa(p: Pesan) {
+export function useSisa(p: Pesan) {
   const [sekarang, setSekarang] = useState(Date.now())
   const terbuka = sedangTerbuka(p)
   useEffect(() => {
@@ -116,6 +118,7 @@ function useSisa(p: Pesan) {
  */
 export function IsiSenyap({ p, teks, tandaAir }: { p: Pesan; teks: string; tandaAir: string }) {
   const sisa = useSisa(p)
+  if (p.halaman) return <KartuDokumenSenyap p={p} teks={teks} sisa={sisa} />
   if (!sedangTerbuka(p) || sisa === 0) {
     return (
       <View style={{ gap: 3 }}>
@@ -143,6 +146,38 @@ export function IsiSenyap({ p, teks, tandaAir }: { p: Pesan; teks: string; tanda
         <View style={{ height: 3, width: `${((sisa ?? 0) / jedaSenyap(p)) * 100}%`, backgroundColor: WARNA_SENYAP.aksen }} />
       </View>
       <Text style={{ fontSize: 11, color: WARNA_SENYAP.aksen, marginTop: 2, fontWeight: '600' }}>Musnah dalam {lamaBaca(sisa ?? 0)}</Text>
+    </View>
+  )
+}
+
+/** Gelembung dokumen senyap: terkunci sebelum dibuka; selama waktu baca, ketuk untuk membuka pembaca terkunci. */
+function KartuDokumenSenyap({ p, teks, sisa }: { p: Pesan; teks: string; sisa: number | null }) {
+  const W = WARNA_SENYAP
+  const terbuka = sedangTerbuka(p) && !!sisa
+  return (
+    <View style={{ gap: 6, minWidth: 220 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: terbuka ? W.aksen : 'rgba(255,255,255,0.08)' }}>
+        <View style={{ width: 34, height: 42, borderRadius: 5, backgroundColor: p.musnah ? '#2A3038' : '#B3261E', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>PDF</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: p.musnah ? W.redup : W.teks, fontWeight: '700', fontSize: 14.5 }}>Dokumen senyap</Text>
+          <Text style={{ color: W.redup, fontSize: 12 }}>{p.halaman} halaman · waktu baca {lamaBaca(jedaSenyap(p))}</Text>
+        </View>
+      </View>
+      {terbuka && teks ? <Text style={{ fontSize: 15, lineHeight: 20, color: W.teks }} selectable={false}>{teks}</Text> : null}
+      {terbuka ? (
+        <>
+          <View style={{ height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+            <View style={{ height: 3, width: `${((sisa ?? 0) / jedaSenyap(p)) * 100}%`, backgroundColor: W.aksen }} />
+          </View>
+          <Text style={{ fontSize: 11.5, color: W.aksen, fontWeight: '600' }}>Ketuk untuk membuka · musnah dalam {lamaBaca(sisa ?? 0)}</Text>
+        </>
+      ) : (
+        <Text style={{ fontSize: 11.5, color: p.musnah ? W.redup : W.aksen, fontWeight: '600' }}>
+          {p.musnah ? 'Dokumen sudah dimusnahkan' : 'Ketuk untuk membaca · terkunci biometrik'}
+        </Text>
+      )}
     </View>
   )
 }

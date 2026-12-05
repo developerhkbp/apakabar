@@ -199,6 +199,15 @@ public class SignalProtocolModule: Module {
     AsyncFunction("tulisBase64") { (data: String, nama: String) throws -> String in try Lampiran.tulisBase64(data: data, nama: nama) }
       .runOnQueue(antreanBerkas)
 
+    // Menghapus salinan lokal (dokumen senyap yang waktunya habis). Hanya di folder media aplikasi atau folder sementara.
+    AsyncFunction("hapusBerkas") { (jalur: String) -> Bool in
+      let url = URL(fileURLWithPath: jalur.replacingOccurrences(of: "file://", with: "")).standardizedFileURL.resolvingSymlinksInPath()
+      let izin = [SignalProtocolModule.folderMedia, FileManager.default.temporaryDirectory]
+        .map { $0.standardizedFileURL.resolvingSymlinksInPath().path + "/" }
+      guard izin.contains(where: { url.path.hasPrefix($0) }), FileManager.default.fileExists(atPath: url.path) else { return false }
+      return (try? FileManager.default.removeItem(at: url)) != nil
+    }.runOnQueue(antreanBerkas)
+
     AsyncFunction("simpanKeGaleri") { (sumber: String, nama: String, mime: String) -> Bool in
       Lampiran.simpanKeGaleri(sumber: sumber, nama: nama, mime: mime)
     }.runOnQueue(antreanBerkas)

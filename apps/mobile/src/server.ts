@@ -27,7 +27,9 @@ export type Pesan = { id: string; dari: string; teks: string; waktu: number; say
   /** Pesan mode senyap: tampil acak sampai diketuk; `dibukaPada` = saat isi asli mulai terlihat. */
   senyap?: boolean; dibukaPada?: number
   /** Isi asli pesan senyap sudah dihapus dari perangkat; `panjang` dipakai untuk menggambar huruf acak. */
-  musnah?: boolean; panjang?: number }
+  musnah?: boolean; panjang?: number
+  /** Dokumen senyap: jumlah halaman PDF (waktu baca 1 menit per halaman). */
+  halaman?: number }
 export type StatusAnggota = 'DIUNDANG' | 'MENUNGGU' | 'AKTIF' | 'DITANGGUHKAN'
 export type PeranAnggota = 'USER' | 'ADMIN' | 'ADMIN_UTAMA'
 export type Sesi = { id: string; nama: string; token: string; refresh: string; status?: StatusAnggota; peran?: PeranAnggota }
@@ -83,10 +85,13 @@ function segarkanTokenAktif(tokenLama: string): Promise<string> {
 }
 
 /** Kemampuan aplikasi ini; dilaporkan ke server agar pengirim tahu fitur apa yang aman dipakai ke perangkat ini. */
-export const FITUR_APLIKASI = ['senyap']
+export const FITUR_APLIKASI = ['senyap', 'senyap-dokumen']
 /** Peserta (lawan bicara / anggota grup) yang aplikasinya belum mendukung `fitur`. */
 export const belumDukung = (t: string, fitur: string, tujuan: { anggotaId?: string; grupId?: string }) =>
   api<{ belum: { id: string; nama: string }[]; jumlah: number }>('POST', '/perangkat/dukung', { fitur, ...tujuan }, t)
+
+/** Menandai blob sebagai dokumen senyap: dihapus dari server setelah `penerima` orang mengunduhnya (maks. 3 hari). */
+export const tandaiBerkasSenyap = (t: string, id: string, penerima: number) => api('POST', `/berkas/${id}/senyap`, { penerima }, t)
 
 async function api<T>(metode: string, jalur: string, badan?: unknown, token?: string): Promise<T> {
   // Selalu pakai token terbaru walau pemanggil membawa salinan lama.

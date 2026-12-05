@@ -71,9 +71,9 @@ export async function pilihFotoVideo(sudah: number): Promise<{ lolos: Terpilih[]
   )
 }
 
-export async function pilihDokumen(sudah: number): Promise<{ lolos: Terpilih[]; ditolak: string[] }> {
+export async function pilihDokumen(sudah: number, hanyaPdf = false): Promise<{ lolos: Terpilih[]; ditolak: string[] }> {
   if (sudah >= MAKS_BERKAS_PER_PESAN) return { lolos: [], ditolak: [`Maksimal ${MAKS_BERKAS_PER_PESAN} berkas per pesan`] }
-  const r = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true, type: '*/*' })
+  const r = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true, type: hanyaPdf ? 'application/pdf' : '*/*' })
   if (r.canceled) return { lolos: [], ditolak: [] }
   return saring(
     r.assets.map(a => ({ uri: a.uri, nama: a.name, mime: a.mimeType ?? 'application/octet-stream', ukuran: a.size ?? Signal.ukuranBerkas(a.uri) })),
@@ -262,7 +262,7 @@ function GambarZoom({ uri }: { uri: string }) {
 }
 
 /** Pembaca PDF internal (PdfRenderer bawaan Android): halaman dirender per layar lewat daftar. */
-export function HalamanPdf({ uri }: { uri: string }) {
+export function HalamanPdf({ uri, catat }: { uri: string; catat?: (jalur: string) => void }) {
   const [jumlah, setJumlah] = useState<number | null>(null)
   const lebar = Dimensions.get('window').width
   useEffect(() => { Signal.pdfJumlah(uri).then(setJumlah).catch(() => setJumlah(0)) }, [uri])
@@ -275,16 +275,16 @@ export function HalamanPdf({ uri }: { uri: string }) {
       initialNumToRender={2}
       windowSize={5}
       contentContainerStyle={{ gap: 6, paddingBottom: 24 }}
-      renderItem={({ item }) => <PdfHal uri={uri} indeks={item} lebar={lebar} />}
+      renderItem={({ item }) => <PdfHal uri={uri} indeks={item} lebar={lebar} catat={catat} />}
     />
   )
 }
 
-function PdfHal({ uri, indeks, lebar }: { uri: string; indeks: number; lebar: number }) {
+function PdfHal({ uri, indeks, lebar, catat }: { uri: string; indeks: number; lebar: number; catat?: (jalur: string) => void }) {
   const [h, setH] = useState<{ uri: string; w: number; h: number } | null>(null)
   useEffect(() => {
     let batal = false
-    Signal.pdfHalaman(uri, indeks, Math.round(lebar * 2)).then(x => { if (!batal) setH(x) }).catch(() => {})
+    Signal.pdfHalaman(uri, indeks, Math.round(lebar * 2)).then(x => { if (x) catat?.(x.uri); if (!batal) setH(x) }).catch(() => {})
     return () => { batal = true }
   }, [uri, indeks, lebar])
   const tinggi = h ? (lebar * h.h) / h.w : lebar * 1.4
@@ -412,6 +412,76 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
           <GambarZoom uri={uri} />
         )}
         {uri && label && !adalahVideo(l) ? <TandaAirLayar teks={label} /> : null}
+      </View>
+    </View>
+  )
+}
+
+/**
+ * Salinan lokal dokumen senyap: berkas hasil dekripsi dan gambar halaman yang sudah dirender.
+ * Semuanya dihapus begitu waktu baca habis atau aplikasi ditinggalkan.
+ */
+const salinanSenyap = new Map<string, Set<string>>()
+// Dicatat juga di brankas: bila aplikasi dimatikan paksa saat dokumen terbuka, salinannya tetap terhapus nanti.
+let salinanDimuat: Promise<void> | null = null
+const muatSalinan = () => (salinanDimuat ??= Signal.baca('salinanSenyap').then(t => {
+  if (t) for (const [id, d] of Object.entries(JSON.parse(t) as Record<string, string[]>)) salinanSenyap.set(id, new Set([...(salinanSenyap.get(id) ?? []), ...d]))
+}).catch(() => {}))
+const simpanSalinan = () => Signal.simpan('salinanSenyap', JSON.stringify(Object.fromEntries([...salinanSenyap].map(([k, v]) => [k, [...v]])))).catch(() => {})
+const catatSalinan = (id: string, jalur: string) => {
+  muatSalinan().then(() => {
+    const s = salinanSenyap.get(id) ?? new Set<string>()
+    if (s.has(jalur)) return
+    s.add(jalur)
+    salinanSenyap.set(id, s)
+    simpanSalinan()
+  })
+}
+
+/** Menghapus semua salinan lokal dokumen senyap (dipanggil saat pesan dimusnahkan). */
+export async function hapusSalinanSenyap(daftar: Lampiran[]) {
+  await muatSalinan()
+  for (const l of daftar) {
+    const jalur = salinanSenyap.get(l.id) ?? new Set<string>()
+    salinanSenyap.delete(l.id)
+    // berkas hasil unduhan selalu bernama <id><ekstensi> di folder media; dicoba juga bila belum pernah dibuka di sesi ini
+    if (unduhan.has(l.id)) { jalur.add(unduhan.get(l.id)!); unduhan.delete(l.id) }
+    for (const j of jalur) await Signal.hapusBerkas?.(j).catch(() => false)
+  }
+  simpanSalinan()
+}
+
+/**
+ * Pembaca dokumen senyap: hanya di dalam aplikasi, tanpa tombol unduh/bagikan, bertanda air nama dan nomor pembaca
+ * di seluruh layar, dengan hitungan mundur. Tertutup sendiri saat waktu baca habis.
+ */
+export function PenampilSenyap({ l, ambil, sisa, tutup }: { l: Lampiran; ambil: (l: Lampiran) => Promise<string>; sisa: string; tutup: () => void }) {
+  const [uri, setUri] = useState<string | null>(null)
+  const [galat, setGalat] = useState('')
+  const [label, setLabel] = useState<string | null>(null)
+  useEffect(() => { labelSaya().then(setLabel).catch(() => setLabel('ApaKabaR')) }, [])
+  useEffect(() => {
+    let batal = false
+    ambil(l)
+      .then(p => { catatSalinan(l.id, p); if (!batal) setUri(p.startsWith('file://') ? p : `file://${p}`) })
+      .catch(e => { if (!batal) setGalat((e as Error).message || 'Dokumen tidak dapat dibuka') })
+    return () => { batal = true }
+  }, [l])
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#07090B', zIndex: 60 }]}>
+      <StatusBar style="light" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 44, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: '#000' }}>
+        <TombolKembali onPress={tutup} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }} numberOfLines={1}>Dokumen senyap</Text>
+          <Text style={{ color: '#7CE0B5', fontSize: 12.5, fontWeight: '600' }}>Musnah dalam {sisa}</Text>
+        </View>
+      </View>
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        {galat ? <Text style={{ color: '#fff', textAlign: 'center', padding: 24 }}>{galat}</Text>
+          : !uri || !label ? <ActivityIndicator color="#fff" size="large" />
+            : <HalamanPdf uri={uri} catat={j => catatSalinan(l.id, j)} />}
+        {uri && label ? <TandaAirLayar teks={label} /> : null}
       </View>
     </View>
   )

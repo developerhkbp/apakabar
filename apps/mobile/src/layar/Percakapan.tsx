@@ -12,11 +12,11 @@ import { buka, ringkas, type Lampiran } from '../konten'
 import { GeserPesan } from '../geser'
 import { BilahRekam } from '../suara'
 import { TeksBertautan } from '../tautan'
-import { IsiLampiran,Penampil, pilihDokumen, pilihFotoVideo, ukuranTeks, type Terpilih } from '../lampiran'
+import { IsiLampiran, Penampil, PenampilSenyap, pilihDokumen, pilihFotoVideo, ukuranTeks, type Terpilih } from '../lampiran'
 import { keadaanKirim, TandaKirim } from '../tanda'
 import { IkonCentang, IkonKamera, IkonSenyap, IkonKirim, IkonKlip, IkonMik, IkonPapanKetik, IkonSenyum } from '../ikon'
 import { TombolKembali } from '../ui'
-import { adalahPenandaSenyap, IsiSenyap, ISI_SENYAP_NYALA, WARNA_SENYAP } from '../senyap'
+import { adalahPenandaSenyap, IsiSenyap, ISI_SENYAP_NYALA, lamaBaca, sedangTerbuka, useSisa, WARNA_SENYAP } from '../senyap'
 
 const EMOJI = (
   '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 😐 😑 😶 😏 😒 🙄 😬 😔 😪 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 ' +
@@ -56,7 +56,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   /** Mode senyap: tampilan hitam & fokus. `ubah` ada bila saya boleh menyalakan/mematikannya. */
   senyap?: { aktif: boolean; ubah?: () => void }
   /** Membuka isi asli pesan senyap (biometrik bila tersedia, lalu hitungan mundur 60 detik). */
-  bukaSenyap?: (p: Pesan) => void
+  /** Membuka pesan senyap (biometrik); false bila dibatalkan. */
+  bukaSenyap?: (p: Pesan) => Promise<boolean | void>
   /** Nama pembaca untuk tanda air pada isi pesan senyap yang terbuka. */
   tandaAir?: string
   /** Tarik ke bawah untuk menyegarkan (status, izin, kirim ulang pesan tertunda). */
@@ -108,6 +109,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   const W = WARNA_SENYAP
   // warna khas kanal resmi (mode senyap tidak berlaku di kanal)
   const K = kanal && !gelap ? { header: '#0F5F55', latar: '#E3F0EC', bilah: '#D5E9E3', garis: '#9CCBBE', teks: '#0F5F55' } : null
+  const [dokSenyap, setDokSenyap] = useState<{ id: string; l: Lampiran } | null>(null)
   const P = warna()
   const dasarAlat = senyap?.aktif ? '#1F7A5C' : K ? K.header : P.aksen
   const daftarRef = useRef<FlatList<Baris>>(null)
@@ -284,7 +286,11 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
                 onPress={item.saya && item.status === 'gagal' && !item.gagalJaringan && kirimUlang ? () => Alert.alert('Pesan belum terkirim', 'Kirim ulang pesan ini?', [
                   { text: 'Batal', style: 'cancel' },
                   { text: 'Kirim ulang', onPress: () => kirimUlang(item) },
-                ]) : sy && !item.musnah && item.dibukaPada == null && bukaSenyap ? () => bukaSenyap(item) : undefined}
+                ]) : sy && !item.musnah && item.halaman && k.lampiran?.[0] ? async () => {
+                  // dokumen senyap: buka (biometrik) lalu langsung tampil di pembaca terkunci
+                  if (item.dibukaPada == null) { if (!bukaSenyap || (await bukaSenyap(item)) === false) return }
+                  setDokSenyap({ id: item.id, l: k.lampiran![0] })
+                } : sy && !item.musnah && item.dibukaPada == null && bukaSenyap ? () => { bukaSenyap(item) } : undefined}
               >
                 {grup && !item.saya && namaPengirim ? <Text style={[s.pengirim, gelap ? { color: W.aksen } : null]}>{namaPengirim(item.dari)}</Text> : null}
                 {item.dihapus ? (
@@ -460,6 +466,11 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
               <IkonKamera ukuran={20} />
             </TombolAlat>
           ) : null}
+          {!sunting && senyap?.aktif ? (
+            <TombolAlat dasar={dasarAlat} label="Dokumen senyap (PDF)" disabled={!!progres} onPress={() => tambahBerkas(() => pilihDokumen(terpilih.length, true))}>
+              <IkonKlip ukuran={20} />
+            </TombolAlat>
+          ) : null}
           {!sunting && !senyap?.aktif ? (
             <TombolAlat dasar={dasarAlat} label="Dokumen" disabled={!!progres} onPress={() => tambahBerkas(() => pilihDokumen(terpilih.length))}>
               <IkonKlip ukuran={20} />
@@ -474,6 +485,16 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
       </View>
       </>}
       {dibuka ? <Penampil l={dibuka} ambil={ambil} tutup={() => setDibuka(null)} /> : null}
+      {dokSenyap ? <PembacaSenyap p={daftar.find(x => x.id === dokSenyap.id)} l={dokSenyap.l} ambil={ambil} tutup={() => setDokSenyap(null)} /> : null}
     </KeyboardAvoidingView>
   )
+}
+
+/** Pembaca dokumen senyap untuk satu pesan: tertutup sendiri saat pesan dimusnahkan atau waktunya habis. */
+function PembacaSenyap({ p, l, ambil, tutup }: { p?: Pesan; l: Lampiran; ambil: (l: Lampiran) => Promise<string>; tutup: () => void }) {
+  const sisa = useSisa(p ?? ({ teks: '' } as Pesan))
+  const habis = !p || p.musnah || !sedangTerbuka(p) || sisa === 0
+  useEffect(() => { if (habis) tutup() }, [habis])
+  if (habis) return null
+  return <PenampilSenyap l={l} ambil={ambil} sisa={lamaBaca(sisa ?? 0)} tutup={tutup} />
 }
