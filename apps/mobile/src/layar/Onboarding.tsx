@@ -21,7 +21,7 @@ const HALAMAN: Halaman[] = [
   },
   {
     lencana: '🕶', judul: 'Kunci biometrik & mode senyap', aksi: 'biometrik',
-    isi: 'Pesan dalam mode senyap tampil sebagai huruf acak dan baru terbaca setelah Anda verifikasi dengan sidik jari atau wajah, lalu musnah semenit kemudian. Hidupkan biometrik agar pesan senyap hanya bisa dibuka oleh Anda, dan ApaKabaR terkunci saat ditinggal.',
+    isi: 'Pesan dalam mode senyap tampil sebagai huruf acak dan baru terbaca setelah Anda verifikasi dengan sidik jari atau wajah, lalu musnah setelah waktu bacanya habis (minimal semenit, lebih lama untuk pesan panjang). Hidupkan biometrik agar pesan senyap hanya bisa dibuka oleh Anda, dan ApaKabaR terkunci saat ditinggal.',
   },
 ]
 

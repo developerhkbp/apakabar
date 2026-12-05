@@ -9,7 +9,8 @@ import type { Pesan } from './server'
  *   di riwayat percakapan, sehingga semua peserta berpindah mode bersamaan tanpa bantuan server.
  * - Pesan yang dikirim selama mode menyala membawa tanda `s:1` di dalam isi terenkripsinya.
  * - Penerima melihat huruf acak; isi asli baru tampil setelah diketuk (dan lolos biometrik bila tersedia).
- * - 60 detik setelah dibuka (bagi pengirim: 60 detik setelah terkirim), atau begitu aplikasi ditinggalkan,
+ * - Setelah waktu baca habis (min. 60 detik, lebih lama untuk pesan panjang; bagi pengirim dihitung sejak terkirim),
+ *   atau begitu aplikasi ditinggalkan,
  *   isi asli dihapus dari riwayat di perangkat dan gelembung kembali acak selamanya.
  */
 const PENANDA = '⁣🕶 '
@@ -17,8 +18,27 @@ export const ISI_SENYAP_NYALA = `${PENANDA}Menyalakan mode senyap`
 export const ISI_SENYAP_PADAM = `${PENANDA}Mematikan mode senyap`
 export const adalahPenandaSenyap = (teks: string) => teks.startsWith(PENANDA)
 
-/** Lama isi asli boleh terlihat setelah dibuka. */
+/** Waktu baca minimum isi asli setelah dibuka. */
 export const JEDA_SENYAP_MS = 60_000
+/** Batas atas waktu baca, untuk pesan sepanjang dokumen. */
+export const JEDA_SENYAP_MAKS_MS = 10 * 60_000
+
+/**
+ * Waktu baca sebanding dengan panjang pesan (±12 huruf per detik, ditambah 20 detik untuk mencerna):
+ * pesan pendek 60 detik, ±2.000 huruf 3 menit, paling lama 10 menit.
+ */
+export function jedaSenyap(p: Pesan) {
+  const n = p.panjang ?? p.teks.length
+  return Math.min(JEDA_SENYAP_MAKS_MS, Math.max(JEDA_SENYAP_MS, 20_000 + n * 80))
+}
+
+/** "45 detik" atau "3 menit 20 detik". */
+export function lamaBaca(ms: number) {
+  const d = Math.ceil(ms / 1000)
+  if (d < 60) return `${d} detik`
+  const m = Math.floor(d / 60), sisa = d % 60
+  return sisa ? `${m} menit ${sisa} detik` : `${m} menit`
+}
 
 /** Mode senyap menyala bila penanda senyap terakhir (yang belum dihapus) adalah "menyalakan". */
 export function modeSenyap(daftar: Pesan[]) {
@@ -35,18 +55,18 @@ export const sedangTerbuka = (p: Pesan) => !!p.senyap && !p.musnah && p.dibukaPa
 /** Sisa waktu (ms) sebelum isi asli dimusnahkan; null bila belum dibuka. */
 export function sisaSenyap(p: Pesan, sekarang = Date.now()) {
   if (!p.senyap || p.musnah || p.dibukaPada == null) return null
-  return Math.max(0, p.dibukaPada + JEDA_SENYAP_MS - sekarang)
+  return Math.max(0, p.dibukaPada + jedaSenyap(p) - sekarang)
 }
 
 /**
- * Pesan senyap yang harus dimusnahkan sekarang: sudah lewat 60 detik sejak dibuka, atau (bila `semua`)
+ * Pesan senyap yang harus dimusnahkan sekarang: waktu bacanya habis sejak dibuka, atau (bila `semua`)
  * semua yang sedang terbuka — dipakai saat aplikasi ditinggalkan. Pesan saya yang belum sampai server
  * (mengirim/gagal) dipertahankan agar bisa dikirim ulang.
  */
 export function harusMusnah(p: Pesan, sekarang: number, semua = false) {
   if (!p.senyap || p.musnah || p.dibukaPada == null) return false
   if (p.saya && (p.status === 'mengirim' || p.status === 'gagal')) return false
-  return semua || sekarang - p.dibukaPada >= JEDA_SENYAP_MS
+  return semua || sekarang - p.dibukaPada >= jedaSenyap(p)
 }
 
 /** Menghapus isi asli: hanya panjangnya yang tersisa (untuk menggambar huruf acak). */
@@ -103,12 +123,11 @@ export function IsiSenyap({ p, teks, tandaAir }: { p: Pesan; teks: string; tanda
           {acak(p.id, p.panjang ?? 24)}
         </Text>
         <Text style={{ fontSize: 11.5, color: p.musnah ? WARNA_SENYAP.redup : WARNA_SENYAP.aksen, fontWeight: '600' }}>
-          {p.musnah ? '🕶 Isi asli sudah dimusnahkan' : '🕶 Ketuk untuk membaca · musnah 60 detik setelah dibuka'}
+          {p.musnah ? 'Isi asli sudah dimusnahkan' : `Ketuk untuk membaca · waktu baca ${lamaBaca(jedaSenyap(p))}`}
         </Text>
       </View>
     )
   }
-  const detik = Math.ceil((sisa ?? 0) / 1000)
   return (
     <View style={{ overflow: 'hidden' }}>
       <Text style={{ fontSize: 15.5, lineHeight: 21, color: WARNA_SENYAP.teks }} selectable={false}>{teks}</Text>
@@ -121,9 +140,9 @@ export function IsiSenyap({ p, teks, tandaAir }: { p: Pesan; teks: string; tanda
         ))}
       </View>
       <View style={{ height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)', marginTop: 6, overflow: 'hidden' }}>
-        <View style={{ height: 3, width: `${((sisa ?? 0) / JEDA_SENYAP_MS) * 100}%`, backgroundColor: WARNA_SENYAP.aksen }} />
+        <View style={{ height: 3, width: `${((sisa ?? 0) / jedaSenyap(p)) * 100}%`, backgroundColor: WARNA_SENYAP.aksen }} />
       </View>
-      <Text style={{ fontSize: 11, color: WARNA_SENYAP.aksen, marginTop: 2, fontWeight: '600' }}>🕶 Musnah dalam {detik} detik</Text>
+      <Text style={{ fontSize: 11, color: WARNA_SENYAP.aksen, marginTop: 2, fontWeight: '600' }}>Musnah dalam {lamaBaca(sisa ?? 0)}</Text>
     </View>
   )
 }
