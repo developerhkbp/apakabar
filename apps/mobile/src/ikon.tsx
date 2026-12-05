@@ -99,3 +99,35 @@ export function IkonSenyap({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
     </Svg>
   )
 }
+
+/** Silang untuk tombol tutup. */
+export function IkonTutup({ warna = '#fff', ukuran = 22, tebal = 2.4 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M6 6l12 12M18 6L6 18" {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}
+
+/** Palet cat untuk memilih warna latar. */
+export function IkonPalet({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M12 21.5a9.5 9.5 0 1 1 9.5-9.5c0 2.1-1.7 3.4-3.8 3.4h-1.5a1.8 1.8 0 0 0-1.3 3.05 1.8 1.8 0 0 1-1.3 3.05H12z" {...dasar(warna, tebal)} />
+      <Circle cx={7.5} cy={11.5} r={1.4} fill={warna} />
+      <Circle cx={9.5} cy={7} r={1.4} fill={warna} />
+      <Circle cx={14.5} cy={7} r={1.4} fill={warna} />
+      <Circle cx={17.2} cy={11} r={1.4} fill={warna} />
+    </Svg>
+  )
+}
+
+/** Rantai untuk tautan. */
+export function IkonTautan({ warna = '#fff', ukuran = 22, tebal = 2.2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.7-2.7a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5" {...dasar(warna, tebal)} />
+      <Path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.7 2.7a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5" {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}
