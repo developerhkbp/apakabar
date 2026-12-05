@@ -113,6 +113,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   const [dokSenyap, setDokSenyap] = useState<{ id: string; l: Lampiran } | null>(null)
   const P = warna()
   const dasarAlat = senyap?.aktif ? '#1F7A5C' : K ? K.header : P.aksen
+  const terakhirKirim = useRef(0)
   const daftarRef = useRef<FlatList<Baris>>(null)
   const [papan, setPapan] = useState(false)
   useEffect(() => {
@@ -189,6 +190,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
       setProgres(null)
     }
   }
+  // tombol besar menjadi mik saat kolom kosong (tidak saat menyunting atau mode senyap)
+  const modeMik = !sunting && !senyap?.aktif && !progres && !teks.trim() && !terpilih.length
   return (
     <KeyboardAvoidingView style={[s.root, gelap ? { backgroundColor: W.latar } : null]} behavior="padding">
       <StatusBar style="light" />
@@ -447,17 +450,27 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
               placeholder={aksara ? 'Ketik huruf Latin…' : senyap?.aktif ? 'Pesan senyap' : kanal ? (kanal.sayaPemohon ? `Pesan ke kanal ${kanal.nama}` : `Balas atas nama ${kanal.nama}`) : 'Ketik pesan'} placeholderTextColor="#8696A0" multiline
             />
           </View>
+          {/* Satu tombol besar: kirim bila ada isi, mik bila kosong. Mik tidak lagi berada tepat di bawah tombol kirim. */}
           <Pressable
-            accessibilityLabel={sunting ? 'Simpan perubahan' : 'Kirim'}
-            disabled={!!progres || (!teks.trim() && !terpilih.length)}
-            style={[{ width: 48, height: 48, borderRadius: 24, backgroundColor: dasarAlat, alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: dasarAlat, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }, progres || (!teks.trim() && !terpilih.length) ? { opacity: 0.45 } : null]}
-            onPress={kirimSemua}
+            accessibilityLabel={modeMik ? 'Rekam pesan suara' : sunting ? 'Simpan perubahan' : 'Kirim'}
+            disabled={!!progres || (!modeMik && !teks.trim() && !terpilih.length)}
+            style={[{ width: 48, height: 48, borderRadius: 24, backgroundColor: dasarAlat, alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: dasarAlat, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }, progres || (!modeMik && !teks.trim() && !terpilih.length) ? { opacity: 0.45 } : null]}
+            onPress={() => {
+              if (modeMik) {
+                // ketukan kedua tak sengaja sesaat setelah mengirim tidak langsung merekam
+                if (Date.now() - terakhirKirim.current < 1200) return
+                Keyboard.dismiss(); setEmoji(false); setMerekam(true)
+                return
+              }
+              terakhirKirim.current = Date.now()
+              kirimSemua()
+            }}
           >
-            {progres ? <ActivityIndicator color="#fff" /> : (sunting ? <IkonCentang ukuran={24} /> : <View style={{ marginLeft: -2, marginTop: 2 }}><IkonKirim ukuran={23} dasar={dasarAlat} /></View>)}
+            {progres ? <ActivityIndicator color="#fff" /> : modeMik ? <IkonMik ukuran={23} /> : (sunting ? <IkonCentang ukuran={24} /> : <View style={{ marginLeft: -2, marginTop: 2 }}><IkonKirim ukuran={23} dasar={dasarAlat} /></View>)}
           </Pressable>
         </View>
         {/* Bilah alat sejajar tepat di atas papan ketik: emoji, aksara Batak, foto/video, dokumen, pesan suara */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6, height: 44 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingLeft: 6, paddingRight: 62, height: 44 }}>
           <TombolAlat dasar={dasarAlat} label={emoji ? 'Papan ketik' : 'Emoji'} onPress={() => { Keyboard.dismiss(); setEmoji(v => !v) }}>
             {emoji ? <IkonPapanKetik ukuran={21} /> : <IkonSenyum ukuran={21} />}
           </TombolAlat>
@@ -475,11 +488,6 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           {!sunting && !senyap?.aktif ? (
             <TombolAlat dasar={dasarAlat} label="Dokumen" disabled={!!progres} onPress={() => tambahBerkas(() => pilihDokumen(terpilih.length))}>
               <IkonKlip ukuran={20} />
-            </TombolAlat>
-          ) : null}
-          {!sunting && !senyap?.aktif ? (
-            <TombolAlat dasar={dasarAlat} label="Rekam pesan suara" disabled={!!progres} onPress={() => { Keyboard.dismiss(); setEmoji(false); setMerekam(true) }}>
-              <IkonMik ukuran={21} />
             </TombolAlat>
           ) : null}
         </View>
