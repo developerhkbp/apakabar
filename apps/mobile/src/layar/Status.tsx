@@ -8,6 +8,7 @@ import { useTarikSegarkan } from '../segarkan'
 import type { Anggota, ArsipStatus, GayaStatus, KomentarStatus, StatusHarian } from '../server'
 import { LATAR_BAWAAN, PanelStatus, PenyusunStatus as Penyusun, gayaHuruf } from './StatusGaya'
 import { TombolKembali } from '../ui'
+import { IkonSampah } from '../ikon'
 import { FONT_BATAK, keBatak } from '../aksara'
 import { gayaAksara, PratinjauAksara, TeksAksara, TombolAksara } from '../aksara-ui'
 
@@ -366,32 +367,6 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
   return (
     <KeyboardAvoidingView style={s.root} behavior="padding">
       <StatusBar style="light" />
-      <View style={[s.header, s.barisHeader]}>
-        <TombolKembali onPress={kembali} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.judul} numberOfLines={1}>{status.saya ? 'Status saya' : `Status ${status.nama}`}</Text>
-          <Text style={s.subjudul}>{sisaWaktu(status.kedaluwarsa)}</Text>
-        </View>
-        {saudara.length > 1 ? (() => {
-          const i = saudara.findIndex(x => x.id === status.id)
-          return (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <Pressable disabled={i >= saudara.length - 1} onPress={() => pilih(saudara[i + 1].id)} hitSlop={10} style={{ opacity: i >= saudara.length - 1 ? 0.35 : 1 }}><Text style={{ color: '#fff', fontSize: 22 }}>‹</Text></Pressable>
-              <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{saudara.length - i}/{saudara.length}</Text>
-              <Pressable disabled={i <= 0} onPress={() => pilih(saudara[i - 1].id)} hitSlop={10} style={{ opacity: i <= 0 ? 0.35 : 1 }}><Text style={{ color: '#fff', fontSize: 22 }}>›</Text></Pressable>
-            </View>
-          )
-        })() : null}
-        {hapusStatus ? (
-          <Pressable
-            hitSlop={12}
-            onPress={() => Alert.alert('Hapus status?', 'Komentar pada status ini juga ikut terhapus.', [
-              { text: 'Batal', style: 'cancel' },
-              { text: 'Hapus', style: 'destructive', onPress: () => hapusStatus().then(kembali).catch(e => Alert.alert('Gagal menghapus', (e as Error).message || 'Periksa koneksi lalu coba lagi.')) },
-            ])}
-          ><Text style={{ color: '#fff', fontSize: 20 }}>🗑</Text></Pressable>
-        ) : null}
-      </View>
       <FlatList
         data={daftar ?? []}
         refreshControl={tarik}
@@ -399,14 +374,35 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
         contentContainerStyle={{ paddingBottom: 12 }}
         ListHeaderComponent={
           <View>
-            <View style={{ height: Math.max(360, tinggiLayar - 210), backgroundColor: status.gaya?.latar ?? LATAR_BAWAAN }}>
+            <View style={{ height: Math.max(380, tinggiLayar - 150), backgroundColor: status.gaya?.latar ?? LATAR_BAWAAN }}>
               <PanelStatus teks={status.teks} suasana={status.suasana} gaya={status.gaya} />
-              <View style={{ position: 'absolute', left: 14, top: 12, right: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              {/* tampilan penuh: kontrol menumpang di atas warna status, tanpa header aplikasi */}
+              <View style={{ position: 'absolute', left: 6, top: insets.top + 6, right: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <TombolKembali onPress={kembali} />
                 <Avatar jenis="anggota" id={status.anggotaId} v={anggota.find(a => a.id === status.anggotaId)?.fotoV} nama={status.nama} ukuran={36} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14.5, fontWeight: '700', color: '#fff' }} numberOfLines={1}>{status.saya ? 'Anda' : status.nama}</Text>
-                  <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>{waktuDaftar(new Date(status.dibuatPada).getTime())}</Text>
+                  <Text style={{ fontSize: 14.5, fontWeight: '700', color: '#fff' }} numberOfLines={1}>{status.saya ? 'Status saya' : status.nama}</Text>
+                  <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }} numberOfLines={1}>{waktuDaftar(new Date(status.dibuatPada).getTime())} · {sisaWaktu(status.kedaluwarsa)}</Text>
                 </View>
+                {saudara.length > 1 ? (() => {
+                  const i = saudara.findIndex(x => x.id === status.id)
+                  return (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                      <Pressable disabled={i >= saudara.length - 1} onPress={() => pilih(saudara[i + 1].id)} hitSlop={10} style={{ opacity: i >= saudara.length - 1 ? 0.35 : 1 }}><Text style={{ color: '#fff', fontSize: 22 }}>‹</Text></Pressable>
+                      <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{saudara.length - i}/{saudara.length}</Text>
+                      <Pressable disabled={i <= 0} onPress={() => pilih(saudara[i - 1].id)} hitSlop={10} style={{ opacity: i <= 0 ? 0.35 : 1 }}><Text style={{ color: '#fff', fontSize: 22 }}>›</Text></Pressable>
+                    </View>
+                  )
+                })() : null}
+                {hapusStatus ? (
+                  <Pressable
+                    hitSlop={12}
+                    onPress={() => Alert.alert('Hapus status?', 'Komentar pada status ini juga ikut terhapus.', [
+                      { text: 'Batal', style: 'cancel' },
+                      { text: 'Hapus', style: 'destructive', onPress: () => hapusStatus().then(kembali).catch(e => Alert.alert('Gagal menghapus', (e as Error).message || 'Periksa koneksi lalu coba lagi.')) },
+                    ])}
+                  ><IkonSampah ukuran={22} /></Pressable>
+                ) : null}
               </View>
             </View>
           <View style={{ backgroundColor: '#fff', margin: 12, borderRadius: 16, padding: 16, elevation: 1 }}>

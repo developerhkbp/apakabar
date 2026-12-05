@@ -131,3 +131,12 @@ export function IkonTautan({ warna = '#fff', ukuran = 22, tebal = 2.2 }: P) {
     </Svg>
   )
 }
+
+/** Tempat sampah untuk hapus. */
+export function IkonSampah({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M4 7h16M9.5 7V4.8c0-.45.35-.8.8-.8h3.4c.45 0 .8.35.8.8V7M6.5 7l.9 12.2c.05.7.6 1.3 1.35 1.3h6.5c.75 0 1.3-.6 1.35-1.3L17.5 7M10 11v6M14 11v6" {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}
