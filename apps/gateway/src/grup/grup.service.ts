@@ -82,7 +82,9 @@ export class GrupService {
       where: { id: grupId },
       select: {
         id: true, nama: true, idDistribusi: true, fotoV: true, pemohonId: true, kanal: { select: { nama: true, kode: true, pimpinanTambahan: true } },
-        anggota: { where: { anggota: { status: 'AKTIF' } }, select: { peran: true, anggota: { select: { id: true, nama: true, fotoV: true } } } },
+        // hanya anggota yang sudah memasang aplikasi (punya perangkat): aplikasi membagikan kunci grup ke setiap anggota
+        // di daftar ini, dan satu anggota tanpa perangkat membuat seluruh pengiriman gagal
+        anggota: { where: { anggota: { status: 'AKTIF', perangkat: { isNot: null } } }, select: { peran: true, anggota: { select: { id: true, nama: true, fotoV: true } } } },
       },
     })
     if (!g) throw new NotFoundException('Grup tidak ditemukan')
