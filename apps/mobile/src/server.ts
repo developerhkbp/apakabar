@@ -287,7 +287,13 @@ export async function daftarGrupLengkap(t: string): Promise<RingkasGrup[]> {
 // ── Pengumuman ─────────────────────────────────────────────────────────────────
 export type StatusPengumuman = 'DRAFT' | 'USULAN' | 'DITOLAK' | 'RILIS'
 export type LampiranPengumuman = ({ jenis: 'berkas' } & Lampiran) | { jenis: 'tautan'; url: string; judul?: string }
-export type SasaranPengumuman = { semua?: boolean; kunci?: string[]; orang?: string[] }
+/** kunci: grup otomatis (PELAYAN, DISTRIK:x, …) atau jabatan (JABATAN:Praeses); batas: persempit ke grup tertentu (mis. distrik). */
+export type SasaranPengumuman = { semua?: boolean; kunci?: string[]; orang?: string[]; batas?: string[] }
+export type PratinjauPenerima = {
+  jumlah: number; rincian: { label: string; jumlah: number }[]; batas: string[]
+  orang: { id: string; nama: string; aktif: boolean }[]; penerima: { id: string; nama: string }[]; terpotong: boolean
+}
+export const pratinjauPenerima = (t: string, sasaran: SasaranPengumuman) => api<PratinjauPenerima>('POST', '/pengumuman/pratinjau-penerima', { sasaran }, t)
 export type Pengumuman = {
   id: string; kanalId: string; kanalNama: string; status: StatusPengumuman; judul: string; isi: string
   lampiran: LampiranPengumuman[]; sasaran: SasaranPengumuman; catatan: string | null

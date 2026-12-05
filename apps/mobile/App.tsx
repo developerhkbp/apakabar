@@ -827,6 +827,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         awal={l.awal}
         anggota={anggota}
         unggah={unggahUntukPengumuman}
+        ambil={ambilBerkasPengumuman}
         kembali={() => setLayar(l.balik)}
         selesai={id => setLayar({ j: 'pengumuman', id, balik: { j: 'kelolaPengumuman' } })}
       />

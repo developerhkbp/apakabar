@@ -5,8 +5,8 @@ import { ABU, GARIS, HIJAU, HIJAU_TUA, MERAH, s, TEKS, waktuDaftar } from '../ga
 import type { Lampiran } from '../konten'
 import { IsiLampiran, Penampil, pilihDokumen, pilihFotoVideo, unggahSemua, ukuranTeks } from '../lampiran'
 import {
-  aksiPengumuman, berandaPengumuman, buatPengumuman, detailPengumuman, hapusPengumuman, hitungPenerima, kelolaPengumuman, pilihanSasaran, ubahPengumuman,
-  type Anggota, type IsiPengumuman, type LampiranPengumuman, type Pengumuman, type PilihanSasaran, type SasaranPengumuman, type StatusPengumuman,
+  aksiPengumuman, berandaPengumuman, pratinjauPenerima, buatPengumuman, detailPengumuman, hapusPengumuman, hitungPenerima, kelolaPengumuman, pilihanSasaran, ubahPengumuman,
+  type Anggota, type IsiPengumuman, type LampiranPengumuman, type Pengumuman, type PilihanSasaran, type PratinjauPenerima, type SasaranPengumuman, type StatusPengumuman,
 } from '../server'
 import { TombolKembali } from '../ui'
 import { Kontak } from './Kontak'
@@ -154,6 +154,7 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
   const [galat, setGalat] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const [lihat, setLihat] = useState<Lampiran | null>(null)
+  const [tinjau, setTinjau] = useState(false)
   useEffect(() => { detailPengumuman(token, id).then(setP).catch(e => setGalat((e as Error).message)) }, [token, id])
 
   const jalankan = async (aksi: 'ajukan' | 'tarik' | 'rilis' | 'tolak', catatan?: string) => {
@@ -164,9 +165,7 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
       if (aksi === 'rilis') Alert.alert('Pengumuman dirilis', `Dikirim kepada ${r.jumlahPenerima ?? 0} anggota.`)
     } catch (e) { Alert.alert('Gagal', (e as Error).message) } finally { setSibuk(false) }
   }
-  const konfirmasiRilis = () => Alert.alert('Rilis pengumuman ini?', 'Semua penerima sasaran akan menerima notifikasi. Pengumuman yang sudah dirilis tidak dapat diubah.', [
-    { text: 'Batal', style: 'cancel' }, { text: 'Rilis', onPress: () => jalankan('rilis') },
-  ])
+  const konfirmasiRilis = () => setTinjau(true)
   const tolak = () => Alert.prompt
     ? Alert.prompt('Kembalikan usulan', 'Tulis catatan untuk pembuat (opsional).', c => jalankan('tolak', c ?? ''))
     : Alert.alert('Kembalikan usulan?', 'Usulan dikembalikan ke pembuat untuk diperbaiki.', [{ text: 'Batal', style: 'cancel' }, { text: 'Kembalikan', style: 'destructive', onPress: () => jalankan('tolak') }])
@@ -176,8 +175,7 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
   ])
 
   if (lihat) return <Penampil l={lihat} ambil={ambil} tutup={() => setLihat(null)} />
-  const berkas = (p?.lampiran ?? []).filter((l): l is { jenis: 'berkas' } & Lampiran => l.jenis === 'berkas')
-  const tautan = (p?.lampiran ?? []).filter((l): l is { jenis: 'tautan'; url: string; judul?: string } => l.jenis === 'tautan')
+  if (tinjau && p) return <PratinjauRilis token={token} p={p} ambil={ambil} batal={() => setTinjau(false)} rilis={() => { setTinjau(false); jalankan('rilis') }} />
   return (
     <View style={s.root}>
       <StatusBar style="light" />
@@ -201,27 +199,113 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
           {p.status === 'DITOLAK' && p.catatan ? (
             <View style={{ backgroundColor: '#FDECEA', borderRadius: 14, padding: 12 }}><Text style={{ color: MERAH, fontWeight: '700' }}>Catatan pimpinan</Text><Text style={{ color: TEKS }}>{p.catatan}</Text></View>
           ) : null}
-          <Text style={{ fontSize: 23, fontWeight: '800', color: '#111B21', lineHeight: 30 }}>{p.judul}</Text>
-          {p.isi ? <TeksKaya isi={p.isi} /> : null}
-          {berkas.length ? <IsiLampiran daftar={berkas} buka={setLihat} ambil={ambil} /> : null}
-          {tautan.map((t, i) => (
-            <Pressable key={i} onPress={() => Linking.openURL(t.url).catch(() => {})} style={{ borderRadius: 14, borderWidth: 1, borderColor: GARIS, backgroundColor: '#fff', padding: 12 }}>
-              <Text style={{ fontWeight: '700', color: '#0B57D0' }} numberOfLines={1}>🔗 {t.judul || t.url}</Text>
-              {t.judul ? <Text style={{ fontSize: 12, color: ABU }} numberOfLines={1}>{t.url}</Text> : null}
-            </Pressable>
-          ))}
+          <IsiTampil p={p} ambil={ambil} buka={setLihat} />
           {p.status !== 'RILIS' ? <RingkasSasaran sasaran={p.sasaran} token={token} /> : null}
           {sibuk ? <ActivityIndicator color={HIJAU_TUA} /> : null}
           <View style={{ gap: 8 }}>
             {p.bolehSunting ? <TombolAksi label="Sunting" onPress={() => sunting(p)} /> : null}
             {(p.status === 'DRAFT' || p.status === 'DITOLAK') && p.bolehSunting && !p.bolehRilis ? <TombolAksi label="Ajukan untuk disetujui" utama onPress={() => jalankan('ajukan')} /> : null}
             {p.status === 'USULAN' && !p.bolehRilis ? <TombolAksi label="Tarik kembali ke draft" onPress={() => jalankan('tarik')} /> : null}
-            {p.bolehRilis ? <TombolAksi label="Rilis sekarang" utama onPress={konfirmasiRilis} /> : null}
+            {p.bolehRilis ? <TombolAksi label="Tinjau & rilis" utama onPress={konfirmasiRilis} /> : null}
             {p.bolehRilis && p.status === 'USULAN' ? <TombolAksi label="Kembalikan ke pembuat" bahaya onPress={tolak} /> : null}
             {p.status !== 'RILIS' && (p.bolehSunting || p.bolehRilis) ? <TombolAksi label="Hapus" bahaya onPress={hapus} /> : null}
           </View>
         </ScrollView>
       )}
+    </View>
+  )
+}
+
+/** Judul, isi, lampiran, dan tautan pengumuman (dipakai di detail dan pratinjau rilis). */
+function IsiTampil({ p, ambil, buka }: { p: Pick<Pengumuman, 'judul' | 'isi' | 'lampiran'>; ambil: Ambil; buka: (l: Lampiran) => void }) {
+  const berkas = p.lampiran.filter((l): l is { jenis: 'berkas' } & Lampiran => l.jenis === 'berkas')
+  const tautan = p.lampiran.filter((l): l is { jenis: 'tautan'; url: string; judul?: string } => l.jenis === 'tautan')
+  return (
+    <View style={{ gap: 14 }}>
+      <Text style={{ fontSize: 23, fontWeight: '800', color: '#111B21', lineHeight: 30 }}>{p.judul}</Text>
+      {p.isi ? <TeksKaya isi={p.isi} /> : null}
+      {berkas.length ? <IsiLampiran daftar={berkas} buka={buka} ambil={ambil} /> : null}
+      {tautan.map((t, i) => (
+        <Pressable key={i} onPress={() => Linking.openURL(t.url).catch(() => {})} style={{ borderRadius: 14, borderWidth: 1, borderColor: GARIS, backgroundColor: '#fff', padding: 12 }}>
+          <Text style={{ fontWeight: '700', color: '#0B57D0' }} numberOfLines={1}>🔗 {t.judul || t.url}</Text>
+          {t.judul ? <Text style={{ fontSize: 12, color: ABU }} numberOfLines={1}>{t.url}</Text> : null}
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
+/** Bagian yang bisa dilipat (daftar nama). */
+function Lipat({ judul, children }: { judul: string; children: ReactNode }) {
+  const [buka, setBuka] = useState(false)
+  return (
+    <View style={{ backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: GARIS, overflow: 'hidden' }}>
+      <Pressable onPress={() => setBuka(!buka)} style={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 8 }}>
+        <Text style={{ flex: 1, fontWeight: '700', color: TEKS }}>{judul}</Text>
+        <Text style={{ color: '#1976D2', fontWeight: '700' }}>{buka ? 'Sembunyikan ▴' : 'Tampilkan ▾'}</Text>
+      </Pressable>
+      {buka ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>{children}</View> : null}
+    </View>
+  )
+}
+
+/** Pratinjau sebelum rilis: isi pengumuman persis seperti yang akan diterima, dan siapa saja penerimanya. */
+function PratinjauRilis({ token, p, ambil, batal, rilis }: { token: string; p: Pengumuman; ambil: Ambil; batal: () => void; rilis: () => void }) {
+  const [d, setD] = useState<PratinjauPenerima | null>(null)
+  const [galat, setGalat] = useState('')
+  const [lihat, setLihat] = useState<Lampiran | null>(null)
+  useEffect(() => { pratinjauPenerima(token, p.sasaran).then(setD).catch(e => setGalat((e as Error).message)) }, [token, p.sasaran])
+  if (lihat) return <Penampil l={lihat} ambil={ambil} tutup={() => setLihat(null)} />
+  const nama = (daftar: { id: string; nama: string; aktif?: boolean }[]) => (
+    <Text style={{ color: TEKS, lineHeight: 22 }}>{daftar.map(o => o.nama + (o.aktif === false ? ' (belum aktif)' : '')).join(', ')}</Text>
+  )
+  return (
+    <View style={s.root}>
+      <StatusBar style="light" />
+      <View style={[s.header, s.barisHeader]}>
+        <TombolKembali onPress={batal} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.judul}>Tinjau sebelum rilis</Text>
+          <Text style={s.subjudul} numberOfLines={1}>{p.kanalNama}</Text>
+        </View>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 50 }}>
+        <Text style={{ fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 }}>ISI PENGUMUMAN</Text>
+        <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: '#EBEFF3', padding: 14, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <LambangKanal nama={p.kanalNama} ukuran={34} />
+            <Text style={{ fontWeight: '700', color: HIJAU_TUA, flex: 1 }}>{p.kanalNama}</Text>
+          </View>
+          <IsiTampil p={p} ambil={ambil} buka={setLihat} />
+        </View>
+
+        <Text style={{ fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6, marginTop: 6 }}>PENERIMA</Text>
+        {galat ? <Text style={s.galat}>{galat}</Text> : null}
+        {!d && !galat ? <ActivityIndicator color={HIJAU_TUA} /> : null}
+        {d ? (
+          <>
+            <View style={{ backgroundColor: '#E8F2FC', borderRadius: 16, padding: 14, gap: 6 }}>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: HIJAU_TUA }}>{d.jumlah} anggota</Text>
+              {d.rincian.map((x, i) => (
+                <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
+                  <Text style={{ flex: 1, color: TEKS }}>• {x.label}</Text>
+                  <Text style={{ color: ABU, fontVariant: ['tabular-nums'] }}>{x.jumlah}</Text>
+                </View>
+              ))}
+              {d.batas.length ? <Text style={{ color: '#3B5A78', fontSize: 13 }}>Hanya di: {d.batas.join(', ')}</Text> : null}
+              {d.orang.length ? <Text style={{ color: TEKS }}>• {d.orang.length} orang dipilih langsung</Text> : null}
+            </View>
+            {d.orang.length ? <Lipat judul={`Orang yang dipilih langsung (${d.orang.length})`}>{nama(d.orang)}</Lipat> : null}
+            <Lipat judul={`Semua nama penerima (${d.jumlah})`}>
+              {nama(d.penerima)}
+              {d.terpotong ? <Text style={{ color: ABU, marginTop: 6 }}>…dan {d.jumlah - d.penerima.length} lainnya</Text> : null}
+            </Lipat>
+          </>
+        ) : null}
+        <Text style={{ color: ABU, fontSize: 12.5, lineHeight: 18 }}>Setelah dirilis, semua penerima mendapat notifikasi dan pengumuman tidak dapat diubah lagi.</Text>
+        <TombolAksi label={d ? `Rilis ke ${d.jumlah} anggota` : 'Rilis'} utama onPress={() => (d && d.jumlah > 0 ? rilis() : Alert.alert('Belum ada penerima', 'Pilih penerima terlebih dahulu.'))} />
+        <TombolAksi label="Kembali" onPress={batal} />
+      </ScrollView>
     </View>
   )
 }
@@ -241,6 +325,7 @@ function RingkasSasaran({ sasaran, token }: { sasaran: SasaranPengumuman; token:
     ...(sasaran.kunci ?? []).map(k => k.replace(/^[A-Z_]+:/, '')),
     ...((sasaran.orang?.length ?? 0) ? [`${sasaran.orang!.length} orang dipilih`] : []),
   ]
+  if (sasaran.batas?.length) bagian.push(`hanya di ${sasaran.batas.length} distrik terpilih`)
   return (
     <View style={{ backgroundColor: '#F4F7FA', borderRadius: 14, padding: 12, gap: 2 }}>
       <Text style={{ fontWeight: '700', color: TEKS }}>Sasaran{n !== null ? ` · ${n} penerima` : ''}</Text>
@@ -303,7 +388,7 @@ export function KelolaPengumuman({ token, kembali, buka, buat, ambil }: {
 
 // ── Editor ────────────────────────────────────────────────────────────────────
 
-export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai, unggah }: {
+export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai, unggah, ambil }: {
   token: string
   kanal: { id: string; nama: string; sayaPimpinan: boolean }
   awal?: Pengumuman
@@ -311,6 +396,7 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
   kembali: () => void
   selesai: (id: string) => void
   unggah: Unggah
+  ambil: Ambil
 }) {
   const [judul, setJudul] = useState(awal?.judul ?? '')
   const [isi, setIsi] = useState(awal?.isi ?? '')
@@ -341,19 +427,30 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
     } catch (e) { Alert.alert('Gagal mengunggah', (e as Error).message) } finally { setSibuk('') }
   }
   const data = (): IsiPengumuman => ({ judul: judul.trim(), isi, lampiran, sasaran })
-  const simpan = async (lanjut?: 'ajukan' | 'rilis') => {
+  const [idTersimpan, setIdTersimpan] = useState(awal?.id ?? null)
+  const [tinjau, setTinjau] = useState<Pengumuman | null>(null)
+  const simpan = async (lanjut?: 'ajukan' | 'tinjau') => {
     if (!judul.trim()) return Alert.alert('Judul wajib diisi')
     setSibuk('Menyimpan…')
     try {
-      let p = awal ? await ubahPengumuman(token, awal.id, data()) : await buatPengumuman(token, kanal.id, data())
-      if (lanjut) {
-        p = await aksiPengumuman(token, p.id, lanjut)
-        if (lanjut === 'rilis') Alert.alert('Pengumuman dirilis', `Dikirim kepada ${p.jumlahPenerima ?? 0} anggota.`)
-      }
+      let p = idTersimpan ? await ubahPengumuman(token, idTersimpan, data()) : await buatPengumuman(token, kanal.id, data())
+      setIdTersimpan(p.id)
+      if (lanjut === 'tinjau') return setTinjau(p)
+      if (lanjut) p = await aksiPengumuman(token, p.id, lanjut)
       selesai(p.id)
     } catch (e) { Alert.alert('Gagal', (e as Error).message) } finally { setSibuk('') }
   }
+  const rilisSekarang = async (p: Pengumuman) => {
+    setTinjau(null)
+    setSibuk('Merilis…')
+    try {
+      const x = await aksiPengumuman(token, p.id, 'rilis')
+      Alert.alert('Pengumuman dirilis', `Dikirim kepada ${x.jumlahPenerima ?? 0} anggota.`)
+      selesai(x.id)
+    } catch (e) { Alert.alert('Gagal merilis', (e as Error).message) } finally { setSibuk('') }
+  }
 
+  if (tinjau) return <PratinjauRilis token={token} p={tinjau} ambil={ambil} batal={() => setTinjau(null)} rilis={() => rilisSekarang(tinjau)} />
   if (bukaSasaran) return <PemilihSasaran token={token} anggota={anggota} awal={sasaran} kembali={() => setBukaSasaran(false)} pakai={x => { setSasaran(x); setBukaSasaran(false) }} />
 
   const berkas = lampiran.filter((l): l is { jenis: 'berkas' } & Lampiran => l.jenis === 'berkas')
@@ -443,7 +540,7 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
 
         {sibuk ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={HIJAU_TUA} /><Text style={{ color: ABU }}>{sibuk}</Text></View> : (
           <View style={{ gap: 8, marginTop: 6 }}>
-            {kanal.sayaPimpinan ? <TombolAksi label="Simpan & rilis" utama onPress={() => Alert.alert('Rilis pengumuman ini?', 'Semua penerima akan mendapat notifikasi.', [{ text: 'Batal', style: 'cancel' }, { text: 'Rilis', onPress: () => simpan('rilis') }])} /> : null}
+            {kanal.sayaPimpinan ? <TombolAksi label="Simpan & tinjau sebelum rilis" utama onPress={() => simpan('tinjau')} /> : null}
             {!kanal.sayaPimpinan && awal?.status !== 'USULAN' ? <TombolAksi label="Simpan & ajukan ke pimpinan" utama onPress={() => simpan('ajukan')} /> : null}
             <TombolAksi label={awal?.status === 'USULAN' ? 'Simpan perubahan' : 'Simpan sebagai draft'} onPress={() => simpan()} />
           </View>
@@ -456,21 +553,23 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
 // ── Pemilih sasaran ───────────────────────────────────────────────────────────
 
 const JUDUL_JENIS: Record<string, string> = {
-  PELAYAN: 'Pelayan', TOHONAN: 'Berdasarkan tohonan', DISTRIK: 'Distrik', CALON: 'Calon pelayan', LPP: 'Berdasarkan LPP',
+  JABATAN: 'Berdasarkan jabatan', PELAYAN: 'Pelayan', TOHONAN: 'Berdasarkan tohonan', DISTRIK: 'Distrik', CALON: 'Calon pelayan', LPP: 'Berdasarkan LPP',
   PEGAWAI: 'Pegawai', UNIT: 'Unit kerja pegawai', KANTOR_PUSAT: 'Kantor pusat',
 }
-const URUTAN_JENIS = ['PELAYAN', 'CALON', 'PEGAWAI', 'KANTOR_PUSAT', 'TOHONAN', 'LPP', 'DISTRIK', 'UNIT']
+const URUTAN_JENIS = ['PELAYAN', 'CALON', 'PEGAWAI', 'KANTOR_PUSAT', 'JABATAN', 'TOHONAN', 'LPP', 'DISTRIK', 'UNIT']
 
 function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: string; anggota: Anggota[]; awal: SasaranPengumuman; kembali: () => void; pakai: (s: SasaranPengumuman) => void }) {
   const [pilihan, setPilihan] = useState<PilihanSasaran[] | null>(null)
   const [semua, setSemua] = useState(!!awal.semua)
   const [kunci, setKunci] = useState<Set<string>>(new Set(awal.kunci ?? []))
   const [orang, setOrang] = useState<string[]>(awal.orang ?? [])
+  const [batas, setBatas] = useState<Set<string>>(new Set(awal.batas ?? []))
+  const [cariBatas, setCariBatas] = useState('')
   const [cari, setCari] = useState('')
   const [tambahOrang, setTambahOrang] = useState(false)
   const [jumlah, setJumlah] = useState<number | null>(null)
   useEffect(() => { pilihanSasaran(token).then(setPilihan).catch(e => Alert.alert('Gagal memuat pilihan', (e as Error).message)) }, [token])
-  const sasaran = useMemo<SasaranPengumuman>(() => ({ semua, kunci: [...kunci], orang }), [semua, kunci, orang])
+  const sasaran = useMemo<SasaranPengumuman>(() => ({ semua, kunci: [...kunci], orang, batas: [...batas] }), [semua, kunci, orang, batas])
   useEffect(() => {
     const t = setTimeout(() => hitungPenerima(token, sasaran).then(r => setJumlah(r.jumlah)).catch(() => {}), 350)
     return () => clearTimeout(t)
@@ -485,6 +584,14 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
     .map(j => ({ j, isi: (pilihan ?? []).filter(p => p.jenis === j && (!q || p.nama.toLowerCase().includes(q))) }))
     .filter(k => k.isi.length)
   const ubah = (k: string) => setKunci(x => { const b = new Set(x); if (b.has(k)) b.delete(k); else b.add(k); return b })
+  const ubahBatas = (k: string) => setBatas(x => { const b = new Set(x); if (b.has(k)) b.delete(k); else b.add(k); return b })
+  const qb = cariBatas.trim().toLowerCase()
+  const pilihanBatas = (pilihan ?? []).filter(p => p.jenis === 'DISTRIK' && (batas.has(p.kunci) || !qb || p.nama.toLowerCase().includes(qb)))
+  const chip = (p: PilihanSasaran, on: boolean, tekan: () => void) => (
+    <Pressable key={p.kunci} onPress={tekan} style={{ borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: on ? HIJAU_TUA : '#fff', borderWidth: 1, borderColor: on ? HIJAU_TUA : GARIS }}>
+      <Text style={{ color: on ? '#fff' : TEKS, fontWeight: '600' }}>{p.nama} <Text style={{ color: on ? '#CFE3F8' : ABU, fontWeight: '400' }}>{p.jumlah}</Text></Text>
+    </Pressable>
+  )
   return (
     <View style={s.root}>
       <StatusBar style="light" />
@@ -526,18 +633,21 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
               <View key={k.j}>
                 <Text style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6, fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 }}>{(JUDUL_JENIS[k.j] ?? k.j).toUpperCase()}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12 }}>
-                  {k.isi.map(p => {
-                    const on = kunci.has(p.kunci)
-                    return (
-                      <Pressable key={p.kunci} onPress={() => ubah(p.kunci)} style={{ borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: on ? HIJAU_TUA : '#fff', borderWidth: 1, borderColor: on ? HIJAU_TUA : GARIS }}>
-                        <Text style={{ color: on ? '#fff' : TEKS, fontWeight: '600' }}>{p.nama} <Text style={{ color: on ? '#CFE3F8' : ABU, fontWeight: '400' }}>{p.jumlah}</Text></Text>
-                      </Pressable>
-                    )
-                  })}
+                  {k.isi.map(p => chip(p, kunci.has(p.kunci), () => ubah(p.kunci)))}
                 </View>
               </View>
             ))}
           </>
+        ) : null}
+        {semua || kunci.size ? (
+          <View style={{ margin: 12, marginTop: 20, backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
+            <Text style={{ fontWeight: '800', color: TEKS }}>Batasi ke distrik (opsional){batas.size ? ` · ${batas.size} dipilih` : ''}</Text>
+            <Text style={{ fontSize: 12.5, color: ABU, lineHeight: 18 }}>Contoh: pilih tohonan Diakones atau jabatan Pendeta Resort di atas, lalu pilih beberapa distrik di sini. Hanya mereka yang di distrik itu yang menerima. Orang yang dipilih langsung tetap menerima.</Text>
+            <TextInput style={[s.input, { fontSize: 14.5, paddingVertical: 8 }]} value={cariBatas} onChangeText={setCariBatas} placeholder="Cari distrik" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {pilihanBatas.slice(0, 60).map(p => chip(p, batas.has(p.kunci), () => ubahBatas(p.kunci)))}
+            </View>
+          </View>
         ) : null}
       </ScrollView>
     </View>
