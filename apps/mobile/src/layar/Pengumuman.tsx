@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { IkonCentang } from '../ikon'
 import { ABU, GARIS, HIJAU, HIJAU_TUA, MERAH, s, TEKS, waktuDaftar } from '../gaya'
 import type { Lampiran } from '../konten'
 import { IsiLampiran, Penampil, pilihDokumen, pilihFotoVideo, unggahSemua, ukuranTeks } from '../lampiran'
@@ -552,12 +553,42 @@ export function EditorPengumuman({ token, kanal, awal, anggota, kembali, selesai
 }
 
 // ── Pemilih sasaran ───────────────────────────────────────────────────────────
+//
+// Dua pertanyaan saja: SIAPA (semua, pelayan, calon, pegawai, orang tertentu) dan DI MANA (seluruh HKBP atau
+// distrik tertentu). Rincian tiap kelompok (tohonan, jabatan, LPP, kantor) dibuka di lembar bawah, bukan dijejer
+// semuanya di satu halaman.
 
-const JUDUL_JENIS: Record<string, string> = {
-  JABATAN: 'Berdasarkan jabatan', PELAYAN: 'Pelayan', TOHONAN: 'Berdasarkan tohonan', DISTRIK: 'Distrik', CALON: 'Calon pelayan', LPP: 'Berdasarkan LPP',
-  PEGAWAI: 'Pegawai', UNIT: 'Unit kerja pegawai', KANTOR_PUSAT: 'Kantor pusat',
+type Kelompok = { id: string; judul: string; urai: string; jenis: string[]; semuaJenis: string; judulRinci: Record<string, string> }
+const KELOMPOK: Kelompok[] = [
+  { id: 'pelayan', judul: 'Pelayan', urai: 'Pendeta, guru huria, bibelvrouw, diakones, sintua', jenis: ['PELAYAN', 'TOHONAN', 'JABATAN'], semuaJenis: 'PELAYAN', judulRinci: { TOHONAN: 'Tohonan', JABATAN: 'Jabatan' } },
+  { id: 'calon', judul: 'Calon pelayan', urai: 'Termasuk peserta LPP', jenis: ['CALON', 'LPP'], semuaJenis: 'CALON', judulRinci: { LPP: 'Tahap LPP' } },
+  { id: 'pegawai', judul: 'Pegawai', urai: 'Pegawai kantor pusat dan kantor lainnya', jenis: ['PEGAWAI', 'KANTOR_PUSAT', 'UNIT'], semuaJenis: 'PEGAWAI', judulRinci: { KANTOR_PUSAT: 'Kantor pusat', UNIT: 'Unit kerja' } },
+]
+const jenisDari = (kunci: string) => kunci.split(':')[0]
+const balik = (set: Set<string>, k: string) => { const b = new Set(set); if (b.has(k)) b.delete(k); else b.add(k); return b }
+
+function KotakCentang({ aktif, bulat }: { aktif: boolean; bulat?: boolean }) {
+  const P = permukaan()
+  return (
+    <View style={{ width: 22, height: 22, borderRadius: bulat ? 11 : 7, borderWidth: 2, borderColor: aktif ? P.aksen : '#B0BAC4', backgroundColor: aktif ? P.aksen : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+      {aktif ? <IkonCentang ukuran={14} /> : null}
+    </View>
+  )
 }
-const URUTAN_JENIS = ['PELAYAN', 'CALON', 'PEGAWAI', 'KANTOR_PUSAT', 'JABATAN', 'TOHONAN', 'LPP', 'DISTRIK', 'UNIT']
+
+function BarisPilih({ judul, urai, nilai, aktif, tekan, bulat }: { judul: string; urai?: string; nilai?: string | null; aktif: boolean; tekan: () => void; bulat?: boolean }) {
+  const P = permukaan()
+  return (
+    <Pressable onPress={tekan} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13, backgroundColor: pressed ? P.kartuTekan : P.kartu })}>
+      <KotakCentang aktif={aktif} bulat={bulat} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15.5, fontWeight: '600', color: P.teks }}>{judul}</Text>
+        <Text style={{ fontSize: 12.5, color: nilai ? P.aksenTua : P.teksPudar, marginTop: 1 }} numberOfLines={1}>{nilai || urai}</Text>
+      </View>
+      {bulat ? null : <Text style={{ color: P.teksPudar, fontSize: 20 }}>›</Text>}
+    </Pressable>
+  )
+}
 
 function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: string; anggota: Anggota[]; awal: SasaranPengumuman; kembali: () => void; pakai: (s: SasaranPengumuman) => void }) {
   const [pilihan, setPilihan] = useState<PilihanSasaran[] | null>(null)
@@ -565,34 +596,51 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
   const [kunci, setKunci] = useState<Set<string>>(new Set(awal.kunci ?? []))
   const [orang, setOrang] = useState<string[]>(awal.orang ?? [])
   const [batas, setBatas] = useState<Set<string>>(new Set(awal.batas ?? []))
-  const [cariBatas, setCariBatas] = useState('')
-  const [cari, setCari] = useState('')
+  const [lembar, setLembar] = useState<Kelompok | 'distrik' | null>(null)
   const [tambahOrang, setTambahOrang] = useState(false)
   const [jumlah, setJumlah] = useState<number | null>(null)
   useEffect(() => { pilihanSasaran(token).then(setPilihan).catch(e => Alert.alert('Gagal memuat pilihan', (e as Error).message)) }, [token])
-  const sasaran = useMemo<SasaranPengumuman>(() => ({ semua, kunci: [...kunci], orang, batas: [...batas] }), [semua, kunci, orang, batas])
+  const sasaran = useMemo<SasaranPengumuman>(() => ({ semua, kunci: semua ? [] : [...kunci], orang: semua ? [] : orang, batas: [...batas] }), [semua, kunci, orang, batas])
   useEffect(() => {
     const t = setTimeout(() => hitungPenerima(token, sasaran).then(r => setJumlah(r.jumlah)).catch(() => {}), 350)
     return () => clearTimeout(t)
   }, [token, sasaran])
   const nama = useMemo(() => new Map(anggota.map(a => [a.id, a.nama])), [anggota])
+  const namaKunci = useMemo(() => new Map((pilihan ?? []).map(p => [p.kunci, p.nama])), [pilihan])
+  const P = permukaan()
 
   if (tambahOrang) {
-    return <Kontak anggota={anggota.filter(a => !orang.includes(a.id))} kembali={() => setTambahOrang(false)} pilih={a => { setOrang(x => [...x, a.id]); setTambahOrang(false) }} />
+    return <Kontak anggota={anggota.filter(a => !orang.includes(a.id))} kembali={() => setTambahOrang(false)} pilih={a => { setOrang(x => [...x, a.id]); setSemua(false); setTambahOrang(false) }} />
   }
-  const q = cari.trim().toLowerCase()
-  const kelompok = URUTAN_JENIS.concat([...new Set((pilihan ?? []).map(p => p.jenis))].filter(j => !URUTAN_JENIS.includes(j)))
-    .map(j => ({ j, isi: (pilihan ?? []).filter(p => p.jenis === j && (!q || p.nama.toLowerCase().includes(q))) }))
-    .filter(k => k.isi.length)
-  const ubah = (k: string) => setKunci(x => { const b = new Set(x); if (b.has(k)) b.delete(k); else b.add(k); return b })
-  const ubahBatas = (k: string) => setBatas(x => { const b = new Set(x); if (b.has(k)) b.delete(k); else b.add(k); return b })
-  const qb = cariBatas.trim().toLowerCase()
-  const pilihanBatas = (pilihan ?? []).filter(p => p.jenis === 'DISTRIK' && (batas.has(p.kunci) || !qb || p.nama.toLowerCase().includes(qb)))
-  const chip = (p: PilihanSasaran, on: boolean, tekan: () => void) => (
-    <Pressable key={p.kunci} onPress={tekan} style={{ borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: on ? HIJAU_TUA : permukaan().kartu, borderWidth: 1, borderColor: on ? HIJAU_TUA : GARIS }}>
-      <Text style={{ color: on ? '#fff' : TEKS, fontWeight: '600' }}>{p.nama} <Text style={{ color: on ? '#CFE3F8' : ABU, fontWeight: '400' }}>{p.jumlah}</Text></Text>
+
+  const terpilihDi = (k: Kelompok) => [...kunci].filter(x => k.jenis.includes(jenisDari(x)))
+  const ringkas = (k: Kelompok) => {
+    const t = terpilihDi(k)
+    if (!t.length) return null
+    const semuaK = (pilihan ?? []).find(p => p.jenis === k.semuaJenis)
+    if (semuaK && t.includes(semuaK.kunci)) return 'Semua'
+    return t.map(x => namaKunci.get(x) ?? x.replace(/^[A-Z_]+:/, '')).join(', ')
+  }
+  // pilihan lama yang tak termasuk kelompok mana pun (mis. draf lama yang menyasar distrik langsung)
+  const lainnya = [...kunci].filter(x => !KELOMPOK.some(k => k.jenis.includes(jenisDari(x))))
+  const ubahKunci = (k: string) => { setSemua(false); setKunci(x => balik(x, k)) }
+  const kalimat = () => {
+    const siapa = semua ? 'Semua anggota' : [
+      ...KELOMPOK.map(k => { const r = ringkas(k); return r ? (r === 'Semua' ? `semua ${k.judul.toLowerCase()}` : r) : null }).filter(Boolean),
+      ...lainnya.map(x => namaKunci.get(x) ?? x),
+      ...(orang.length ? [`${orang.length} orang`] : []),
+    ].join(', ')
+    if (!siapa) return 'Belum ada penerima'
+    return `${siapa.charAt(0).toUpperCase()}${siapa.slice(1)}${batas.size ? ` · di ${batas.size} distrik` : ' · seluruh HKBP'}`
+  }
+  const pisah = <View style={{ height: 1, backgroundColor: P.pemisah, marginLeft: 50 }} />
+  const chipHapus = (k: string, label: string, hapus: () => void) => (
+    <Pressable key={k} onPress={hapus} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: P.aksenMuda, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 }}>
+      <Text style={{ color: P.aksenTua, fontWeight: '600', fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: P.teksPudar }}>✕</Text>
     </Pressable>
   )
+
   return (
     <View style={s.root}>
       <StatusBar style="light" />
@@ -600,57 +648,109 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
         <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
           <Text style={s.judul}>Penerima</Text>
-          <Text style={s.subjudul}>{jumlah === null ? 'Menghitung…' : `${jumlah} anggota akan menerima`}</Text>
+          <Text style={s.subjudul} numberOfLines={1}>{jumlah === null ? 'Menghitung…' : `${jumlah} anggota akan menerima`}</Text>
         </View>
-        <Pressable onPress={() => pakai(sasaran)} style={{ backgroundColor: permukaan().kartu, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Text style={{ color: permukaan().aksenTua, fontWeight: '800' }}>Pakai</Text>
+      </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
+        <Text style={[s.seksi, { paddingTop: 20 }]}>SIAPA</Text>
+        <View style={s.kartu}>
+          <BarisPilih bulat judul="Semua anggota ApaKabaR" urai="Pelayan, calon pelayan, dan pegawai" aktif={semua}
+            tekan={() => { setSemua(true); setKunci(new Set()); setOrang([]) }} />
+          {KELOMPOK.map(k => (
+            <View key={k.id}>
+              {pisah}
+              <BarisPilih judul={k.judul} urai={k.urai} nilai={ringkas(k)} aktif={!semua && terpilihDi(k).length > 0} tekan={() => setLembar(k)} />
+            </View>
+          ))}
+          {pisah}
+          <BarisPilih judul="Orang tertentu" urai="Tambah nama satu per satu" nilai={orang.length ? `${orang.length} orang` : null}
+            aktif={!semua && orang.length > 0} tekan={() => setTambahOrang(true)} />
+        </View>
+        {!semua && (orang.length || lainnya.length) ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 14, marginTop: 4 }}>
+            {orang.map(id => chipHapus(id, nama.get(id) ?? 'Anggota', () => setOrang(x => x.filter(y => y !== id))))}
+            {lainnya.map(x => chipHapus(x, namaKunci.get(x) ?? x, () => ubahKunci(x)))}
+          </View>
+        ) : null}
+
+        <Text style={[s.seksi, { paddingTop: 20 }]}>DI MANA</Text>
+        <View style={s.kartu}>
+          <BarisPilih bulat judul="Seluruh HKBP" urai="Tanpa batas distrik" aktif={!batas.size} tekan={() => setBatas(new Set())} />
+          {pisah}
+          <BarisPilih judul="Distrik tertentu" urai="Hanya penerima di distrik yang dipilih"
+            nilai={batas.size ? [...batas].map(x => namaKunci.get(x) ?? x).join(', ') : null} aktif={batas.size > 0} tekan={() => setLembar('distrik')} />
+        </View>
+        <Text style={{ fontSize: 12.5, color: P.teksPudar, paddingHorizontal: 18, marginTop: 8, lineHeight: 18 }}>
+          Orang yang dipilih satu per satu tetap menerima walau di luar distrik yang dipilih.
+        </Text>
+      </ScrollView>
+
+      {/* bilah bawah: kalimat ringkas + Pakai */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: P.kartu, borderTopWidth: 1, borderTopColor: P.garis, padding: 14, paddingBottom: 22, gap: 10 }}>
+        <Text style={{ color: P.teks, fontSize: 14 }} numberOfLines={2}>{kalimat()}</Text>
+        <Pressable onPress={() => pakai(sasaran)} disabled={!jumlah}
+          style={({ pressed }) => ({ backgroundColor: P.aksen, opacity: !jumlah ? 0.45 : pressed ? 0.85 : 1, borderRadius: 16, paddingVertical: 13, alignItems: 'center' })}>
+          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>{jumlah ? `Pakai · ${jumlah} penerima` : 'Pilih penerima'}</Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12, backgroundColor: permukaan().kartu, margin: 12, borderRadius: 16, borderWidth: 1, borderColor: GARIS }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '800', color: permukaan().teks }}>Semua anggota ApaKabaR</Text>
-            <Text style={{ fontSize: 12.5, color: ABU }}>Pelayan, calon pelayan, dan pegawai yang aktif</Text>
-          </View>
-          <Switch value={semua} onValueChange={setSemua} trackColor={{ true: HIJAU }} />
-        </View>
-        {!semua ? (
-          <>
-            <View style={{ marginHorizontal: 12, backgroundColor: permukaan().kartu, borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
-              <Text style={{ fontWeight: '800', color: permukaan().teks }}>Orang tertentu{orang.length ? ` (${orang.length})` : ''}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {orang.map(id => (
-                  <Pressable key={id} onPress={() => setOrang(x => x.filter(y => y !== id))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E8F2FC', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}>
-                    <Text style={{ color: permukaan().aksenTua, fontWeight: '600' }}>{nama.get(id) ?? 'Anggota'}</Text>
-                    <Text style={{ color: ABU }}>✕</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Pressable onPress={() => setTambahOrang(true)}><Text style={{ color: '#1976D2', fontWeight: '700' }}>+ Tambah orang</Text></Pressable>
-            </View>
-            <TextInput style={[s.cari, { marginTop: 12 }]} value={cari} onChangeText={setCari} placeholder="Cari distrik, tohonan, LPP, unit…" />
-            {!pilihan ? <ActivityIndicator style={{ marginTop: 20 }} color={HIJAU_TUA} /> : null}
-            {kelompok.map(k => (
-              <View key={k.j}>
-                <Text style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6, fontSize: 12, fontWeight: '800', color: '#8696A0', letterSpacing: 0.6 }}>{(JUDUL_JENIS[k.j] ?? k.j).toUpperCase()}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12 }}>
-                  {k.isi.map(p => chip(p, kunci.has(p.kunci), () => ubah(p.kunci)))}
-                </View>
-              </View>
-            ))}
-          </>
-        ) : null}
-        {semua || kunci.size ? (
-          <View style={{ margin: 12, marginTop: 20, backgroundColor: permukaan().kartu, borderRadius: 16, borderWidth: 1, borderColor: GARIS, padding: 12, gap: 8 }}>
-            <Text style={{ fontWeight: '800', color: permukaan().teks }}>Batasi ke distrik (opsional){batas.size ? ` · ${batas.size} dipilih` : ''}</Text>
-            <Text style={{ fontSize: 12.5, color: ABU, lineHeight: 18 }}>Contoh: pilih tohonan Diakones atau jabatan Pendeta Resort di atas, lalu pilih beberapa distrik di sini. Hanya mereka yang di distrik itu yang menerima. Orang yang dipilih langsung tetap menerima.</Text>
-            <TextInput style={[s.input, { fontSize: 14.5, paddingVertical: 8 }]} value={cariBatas} onChangeText={setCariBatas} placeholder="Cari distrik" />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {pilihanBatas.slice(0, 60).map(p => chip(p, batas.has(p.kunci), () => ubahBatas(p.kunci)))}
-            </View>
-          </View>
-        ) : null}
-      </ScrollView>
+
+      {lembar ? (
+        <LembarPilihan
+          judul={lembar === 'distrik' ? 'Distrik' : lembar.judul}
+          bagian={lembar === 'distrik'
+            ? [{ judul: '', isi: (pilihan ?? []).filter(p => p.jenis === 'DISTRIK') }]
+            : [
+                { judul: '', isi: (pilihan ?? []).filter(p => p.jenis === lembar.semuaJenis).map(p => ({ ...p, nama: `Semua ${lembar.judul.toLowerCase()}` })) },
+                ...lembar.jenis.filter(j => j !== lembar.semuaJenis).map(j => ({ judul: lembar.judulRinci[j] ?? j, isi: (pilihan ?? []).filter(p => p.jenis === j) })),
+              ]}
+          terpilih={lembar === 'distrik' ? batas : kunci}
+          ubah={k => (lembar === 'distrik' ? setBatas(x => balik(x, k)) : ubahKunci(k))}
+          tutup={() => setLembar(null)}
+        />
+      ) : null}
     </View>
+  )
+}
+
+/** Lembar bawah berisi daftar centang (dengan pencarian bila panjang). */
+function LembarPilihan({ judul, bagian, terpilih, ubah, tutup }: {
+  judul: string; bagian: { judul: string; isi: PilihanSasaran[] }[]; terpilih: Set<string>; ubah: (kunci: string) => void; tutup: () => void
+}) {
+  const P = permukaan()
+  const [cari, setCari] = useState('')
+  const q = cari.trim().toLowerCase()
+  const total = bagian.reduce((n, b) => n + b.isi.length, 0)
+  const tampil = bagian.map(b => ({ ...b, isi: b.isi.filter(p => !q || p.nama.toLowerCase().includes(q)) })).filter(b => b.isi.length)
+  const n = bagian.reduce((x, b) => x + b.isi.filter(p => terpilih.has(p.kunci)).length, 0)
+  return (
+    <Modal transparent animationType="slide" visible onRequestClose={tutup} statusBarTranslucent>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={tutup} />
+      <View style={{ backgroundColor: P.kartu, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '78%', paddingBottom: 18 }}>
+        <View style={{ alignItems: 'center', paddingTop: 8 }}><View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: P.garis }} /></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 10, paddingBottom: 6 }}>
+          <Text style={{ flex: 1, fontSize: 17, fontWeight: '800', color: P.teks }}>{judul}{n ? ` · ${n} dipilih` : ''}</Text>
+          <Pressable onPress={tutup} hitSlop={10}><Text style={{ color: P.aksenTua, fontWeight: '800', fontSize: 15 }}>Selesai</Text></Pressable>
+        </View>
+        {total > 10 ? <TextInput style={[s.cari, { marginTop: 4 }]} value={cari} onChangeText={setCari} placeholder={`Cari ${judul.toLowerCase()}`} placeholderTextColor="#8696A0" /> : null}
+        {total === 0 ? <ActivityIndicator style={{ margin: 24 }} color={P.aksen} /> : null}
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {tampil.map((b, i) => (
+            <View key={i}>
+              {b.judul ? <Text style={[s.seksi, { paddingTop: 14 }]}>{b.judul.toUpperCase()}</Text> : null}
+              {b.isi.map(p => {
+                const on = terpilih.has(p.kunci)
+                return (
+                  <Pressable key={p.kunci} onPress={() => ubah(p.kunci)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: pressed ? P.kartuTekan : 'transparent' })}>
+                    <KotakCentang aktif={on} />
+                    <Text style={{ flex: 1, fontSize: 15, color: P.teks, fontWeight: on ? '700' : '500' }}>{p.nama}</Text>
+                    <Text style={{ fontSize: 13, color: P.teksPudar }}>{p.jumlah}</Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+    </Modal>
   )
 }
