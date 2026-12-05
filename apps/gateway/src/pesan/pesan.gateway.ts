@@ -251,7 +251,8 @@ export class PesanGateway implements OnGatewayConnection, OnGatewayDisconnect, O
   }
 
   /**
-   * Menghapus satu pesan grup untuk semua anggota. Boleh oleh pengirimnya sendiri, admin grup, atau admin aplikasi.
+   * Menghapus satu pesan grup untuk semua anggota (moderasi). Hanya admin grup atau admin aplikasi, dan hanya pesan
+   * orang lain: pesan yang sudah terkirim tidak dapat dihapus pengirimnya (boleh diubah, tidak boleh dikosongkan).
    * Server tak bisa membaca isi pesan; ia hanya menandai pesan (pengirim + idKlien) sebagai dihapus.
    * Salinan yang belum diterima dibuang, dan anggota luring menerima pesan kontrol (jenis 5) saat tersambung lagi.
    */
@@ -259,7 +260,8 @@ export class PesanGateway implements OnGatewayConnection, OnGatewayDisconnect, O
   async hapusPesan(ws: Koneksi, d: { grupId?: string; untukId?: string; pengirimId?: string; idKlien?: string }) {
     await ws.siap?.catch(() => undefined)
     if (!ws.anggotaId) return
-    if (!d?.grupId && d?.untukId && d.idKlien && d.idKlien.length <= 100) return this.hapusPribadi(ws, d.untukId, d.idKlien)
+    // percakapan 1:1: pesan yang sudah terkirim tidak dapat dihapus untuk semua (juga dari aplikasi versi lama)
+    if (!d?.grupId && d?.untukId) return this.kirimKe(ws, { t: 'galat', pesan: 'Pesan yang sudah terkirim tidak dapat dihapus. Ubah isinya bila perlu.' })
     if (!d?.grupId || !d.pengirimId || !d.idKlien || d.idKlien.length > 100) {
       return this.kirimKe(ws, { t: 'galat', pesan: 'Format permintaan tidak valid' })
     }
@@ -272,7 +274,8 @@ export class PesanGateway implements OnGatewayConnection, OnGatewayDisconnect, O
     ])
     const sayaDiGrup = anggotaGrup.find((a) => a.anggotaId === ws.anggotaId)
     if (!sayaDiGrup) return this.kirimKe(ws, { t: 'galat', pesan: 'Anda bukan anggota grup ini' })
-    const berwenang = d.pengirimId === ws.anggotaId || sayaDiGrup.peran === 'ADMIN_GRUP' || saya?.peran === 'ADMIN' || saya?.peran === 'ADMIN_UTAMA'
+    if (d.pengirimId === ws.anggotaId) return this.kirimKe(ws, { t: 'galat', pesan: 'Pesan yang sudah terkirim tidak dapat dihapus. Ubah isinya bila perlu.' })
+    const berwenang = sayaDiGrup.peran === 'ADMIN_GRUP' || saya?.peran === 'ADMIN' || saya?.peran === 'ADMIN_UTAMA'
     if (!berwenang) return this.kirimKe(ws, { t: 'galat', pesan: 'Hanya admin yang dapat menghapus pesan orang lain' })
 
     // pesan asli yang belum sempat diterima anggota luring dibuang agar tak pernah tampil
@@ -295,22 +298,6 @@ export class PesanGateway implements OnGatewayConnection, OnGatewayDisconnect, O
       select: { id: true, penerimaId: true, dibuatPada: true },
     })
     await Promise.all(baru.map((b) => this.antar(b.penerimaId, { t: 'masuk', id: b.id, dari: ws.anggotaId, grupId: d.grupId, jenis: 5, isi, idKlien: `hapus:${d.pengirimId}:${d.idKlien}`, waktu: b.dibuatPada.getTime() })))
-  }
-
-  /** Hapus untuk semua pada percakapan 1:1: hanya pengirim asli yang boleh menghapus pesannya sendiri. */
-  private async hapusPribadi(ws: Koneksi, untukId: string, idKlien: string) {
-    // jenis 3 (prekey) tidak dibuang karena memuat pembentukan sesi; jenis 2 yang belum diterima aman dibuang
-    await this.prisma.pesanAntrean.deleteMany({
-      where: { pengirimId: ws.anggotaId!, penerimaId: untukId, idKlien, jenis: 2, diterima: false },
-    })
-    const isi = JSON.stringify({ pengirimId: ws.anggotaId, idKlien })
-    const kunci = `hapus:${ws.anggotaId}:${idKlien}`
-    const baru = await this.prisma.pesanAntrean.createManyAndReturn({
-      data: [{ penerimaId: untukId, pengirimId: ws.anggotaId!, jenis: 5, isi, idKlien: kunci, kedaluwarsa: new Date(Date.now() + TTL_ANTREAN_MS) }],
-      skipDuplicates: true,
-      select: { id: true, penerimaId: true, dibuatPada: true },
-    })
-    await Promise.all(baru.map((b) => this.antar(b.penerimaId, { t: 'masuk', id: b.id, dari: ws.anggotaId, jenis: 5, isi, idKlien: kunci, waktu: b.dibuatPada.getTime() })))
   }
 
   /** Dipakai modul lain untuk mengabari anggota yang sedang online (mis. grup berubah). */
