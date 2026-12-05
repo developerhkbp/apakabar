@@ -194,6 +194,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const [menu, setMenu] = useState(false)
   const [online, setOnline] = useState<Record<string, boolean>>({})
   const [menuPesan, setMenuPesan] = useState<ItemMenu[] | null>(null)
+  const kunciKanal = useRef(new Set<string>())
   const [fotoSaya, setFotoSaya] = useState(0)
   const [statusList, setStatusList] = useState<StatusHarian[]>([])
   const [izin, setIzin] = useState<Record<string, StatusKontak>>({})
@@ -460,7 +461,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         return { ...p, reaksi: emoji ? { ...sisa, [oleh]: emoji } : sisa }
       }) }))
     o.onUbah = (kunci, pengirimId, ref, isiBaru) =>
-      setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(p => (p.dari === pengirimId && p.ref === ref && !p.dihapus && !p.senyap ? { ...p, teks: isiBaru, diubah: true } : p)) }))
+      kunciKanal.current.has(kunci) ? undefined // pembicaraan di kanal tidak boleh diubah, juga dari klien lain
+      : setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(p => (p.dari === pengirimId && p.ref === ref && !p.dihapus && !p.senyap ? { ...p, teks: isiBaru, diubah: true } : p)) }))
     o.onButuhIzin = untuk => {
       muatIzin(untuk)
       Alert.alert('Pesan belum terkirim', 'Anda perlu izin dulu dari penerima. Buka percakapannya lalu ketuk "Minta izin kirim pesan".')
@@ -676,6 +678,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
    * Percakapan kanal yang petugasnya tampil atas nama kanal bagi saya: semua kecuali kepala biro.
    * Pemohon melihat semua petugas sebagai kanal; petugas biasa tetap melihat nama pemohon.
    */
+  /** Percakapan kanal resmi: pesannya tidak dapat diteruskan maupun diubah. */
+  const adalahKanal = (kunci: string) => kunci.startsWith('g:') && !!grup.find(x => kunciGrup(x.id) === kunci)?.kanal
+  kunciKanal.current = new Set(grup.filter(x => x.kanal).map(x => kunciGrup(x.id)))
   const kanalSamaran = (kunci: string) => {
     if (!kunci.startsWith('g:')) return null
     const kn = grup.find(x => kunciGrup(x.id) === kunci)?.kanal
@@ -694,8 +699,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   /** Aksi geser pesan (kanan: balas; kiri: teruskan, favorit, hapus) untuk percakapan `kunci`. */
   const geserPesan = (kunci: string, untukSemua: (p: Pesan) => (() => void) | undefined) => ({
     balas: (p: Pesan) => setBalasan({ kunci, p }),
-    ubah: (p: Pesan) => { setBalasan(null); setSunting({ kunci, p }) },
-    teruskan: (p: Pesan) => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p, kunci), balik: layarRef.current }),
+    ubah: adalahKanal(kunci) ? undefined : (p: Pesan) => { setBalasan(null); setSunting({ kunci, p }) },
+    teruskan: adalahKanal(kunci) ? undefined : (p: Pesan) => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p, kunci), balik: layarRef.current }),
     favorit: (p: Pesan) => gantiFavorit(kunci, p),
     hapus: (p: Pesan) => {
       const semua = untukSemua(p)
@@ -716,8 +721,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const belum = p.status === 'gagal' || p.status === 'mengirim' // belum sampai server: tanpa balas/ubah/info/reaksi
     if (!p.dihapus && !belum && !p.senyap) {
       if (p.ref) item.push({ label: 'Balas', aksi: () => setBalasan({ kunci, p }) })
-      if (p.saya && p.ref) item.push({ label: 'Ubah pesan', aksi: () => { setBalasan(null); setSunting({ kunci, p }) } })
-      item.push({ label: 'Teruskan', aksi: () => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p, kunci), balik: layarRef.current }) })
+      const kanal = adalahKanal(kunci) // pembicaraan di kanal: tanpa ubah & teruskan
+      if (p.saya && p.ref && !kanal) item.push({ label: 'Ubah pesan', aksi: () => { setBalasan(null); setSunting({ kunci, p }) } })
+      if (!kanal) item.push({ label: 'Teruskan', aksi: () => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p, kunci), balik: layarRef.current }) })
       item.push({ label: p.favorit ? 'Hapus dari favorit' : 'Favoritkan', aksi: () => gantiFavorit(kunci, p) })
     }
     if (p.saya && !belum && !kanalSamaran(kunci)) item.push({ label: 'Info pesan', aksi: () => setLayar(info) })
@@ -796,6 +802,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         fotoPengirim={id => (kn && disamarkan(kn, id) ? <LambangKanal nama={kn.nama} ukuran={28} /> : <Avatar jenis="anggota" id={id} v={anggota.find(a => a.id === id)?.fotoV} nama={namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'} ukuran={28} />)}
         avatar={kn ? (kn.sayaPemohon ? <LambangKanal nama={kn.nama} ukuran={36} /> : <Avatar jenis="anggota" id={kn.pemohon.id} v={kn.pemohon.fotoV} nama={kn.pemohon.nama} ukuran={36} />) : <Avatar jenis="grup" id={g.id} v={grup.find(x => x.id === g.id)?.fotoV} nama={g.nama} ukuran={36} />}
         judul={g.nama}
+        kanal={kn ? { nama: kn.nama, sayaPemohon: kn.sayaPemohon } : undefined}
         saya={sesi.id}
         senyap={{ aktif: modeSenyap(pesan[k] ?? []), ubah: !kn && (g.peranSaya === 'ADMIN_GRUP' || adalahAdmin) ? () => ubahSenyap(k, modeSenyap(pesan[k] ?? [])) : undefined }}
         bukaSenyap={p => bukaSenyap(k, p)}

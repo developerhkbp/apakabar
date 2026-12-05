@@ -44,7 +44,9 @@ function TombolAlat({ label, onPress, disabled, children }: { label: string; onP
 }
 
 /** Percakapan 1:1 maupun grup. Untuk grup, `namaPengirim` menampilkan nama di atas gelembung masuk. */
-export function Percakapan({ senyap, bukaSenyap, tandaAir, balasan, batalBalas, namaBalas, fotoPengirim, avatar, judul, subjudul, grup, jumlahPenerima, daftar, kirim, kirimLampiran, ambil, kembali, bukaInfo, namaPengirim, tekanLama, kirimUlang, geser, bilahIzin, bilahAtas, saya, sunting, batalSunting, simpanSunting, tarik }: {
+export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batalBalas, namaBalas, fotoPengirim, avatar, judul, subjudul, grup, jumlahPenerima, daftar, kirim, kirimLampiran, ambil, kembali, bukaInfo, namaPengirim, tekanLama, kirimUlang, geser, bilahIzin, bilahAtas, saya, sunting, batalSunting, simpanSunting, tarik }: {
+  /** Percakapan kanal resmi: tampilan dibedakan (hijau kanal) agar jelas sedang berbicara dengan kanal. */
+  kanal?: { nama: string; sayaPemohon: boolean }
   /** Mode senyap: tampilan hitam & fokus. `ubah` ada bila saya boleh menyalakan/mematikannya. */
   senyap?: { aktif: boolean; ubah?: () => void }
   /** Membuka isi asli pesan senyap (biometrik bila tersedia, lalu hitungan mundur 60 detik). */
@@ -84,7 +86,7 @@ export function Percakapan({ senyap, bukaSenyap, tandaAir, balasan, batalBalas, 
   /** Foto kecil (±28) pengirim, ditampilkan di samping tiap pesan masuk. */
   fotoPengirim?: (id: string) => ReactNode
   /** Aksi geser pada pesan: kanan = balas, kiri = tombol Ubah/Teruskan/Favorit/Hapus. */
-  geser?: { balas?: (p: Pesan) => void; ubah?: (p: Pesan) => void; teruskan: (p: Pesan) => void; favorit: (p: Pesan) => void; hapus: (p: Pesan) => void }
+  geser?: { balas?: (p: Pesan) => void; ubah?: (p: Pesan) => void; teruskan?: (p: Pesan) => void; favorit: (p: Pesan) => void; hapus: (p: Pesan) => void }
   /** Menu saat gelembung ditekan lama (mis. hapus pesan). */
   tekanLama?: (p: Pesan) => void
   /** Pesan yang sedang dibalas (ditampilkan di atas kolom ketik). */
@@ -97,6 +99,8 @@ export function Percakapan({ senyap, bukaSenyap, tandaAir, balasan, batalBalas, 
   // Tampilan gelap: mode menyala, atau ada pesan senyap yang belum musnah (pembaca ikut masuk mode senyap).
   const gelap = !!senyap?.aktif || daftar.some(p => p.senyap && !p.musnah)
   const W = WARNA_SENYAP
+  // warna khas kanal resmi (mode senyap tidak berlaku di kanal)
+  const K = kanal && !gelap ? { header: '#0F5F55', latar: '#E3F0EC', bilah: '#D5E9E3', garis: '#9CCBBE', teks: '#0F5F55' } : null
   const daftarRef = useRef<FlatList<Baris>>(null)
   const [papan, setPapan] = useState(false)
   useEffect(() => {
@@ -176,7 +180,7 @@ export function Percakapan({ senyap, bukaSenyap, tandaAir, balasan, batalBalas, 
   return (
     <KeyboardAvoidingView style={[s.root, gelap ? { backgroundColor: W.latar } : null]} behavior="padding">
       <StatusBar style="light" />
-      <View style={[s.header, s.barisHeader, gelap ? { backgroundColor: W.header } : null]}>
+      <View style={[s.header, s.barisHeader, gelap ? { backgroundColor: W.header } : K ? { backgroundColor: K.header } : null]}>
         <TombolKembali onPress={kembali} />
         <Pressable style={[s.barisHeader, { flex: 1 }]} onPress={bukaInfo} disabled={!bukaInfo}>
           {avatar ?? (
@@ -187,6 +191,7 @@ export function Percakapan({ senyap, bukaSenyap, tandaAir, balasan, batalBalas, 
           <View style={{ flex: 1 }}>
             <Text style={s.judul} numberOfLines={1}>{judul}</Text>
             {gelap ? <Text style={[s.subjudul, { color: W.aksen }]} numberOfLines={1}>🕶 Mode senyap{subjudul ? ` · ${subjudul}` : ''}</Text>
+              : K ? <Text style={s.subjudul} numberOfLines={1}>🏛 KANAL RESMI{subjudul ? ` · ${subjudul}` : ''}</Text>
               : subjudul ? <Text style={s.subjudul} numberOfLines={1}>{subjudul}</Text> : null}
           </View>
         </Pressable>
@@ -199,11 +204,19 @@ export function Percakapan({ senyap, bukaSenyap, tandaAir, balasan, batalBalas, 
       </View>
       {/* Deretan kabar disembunyikan saat papan ketik terbuka, dan selama mode senyap (fokus pada percakapan). */}
       {papan || gelap ? null : bilahAtas}
-      <View style={{ flex: 1, backgroundColor: gelap ? W.ruang : '#E6EDF5' }}>
+      <View style={{ flex: 1, backgroundColor: gelap ? W.ruang : K ? K.latar : '#E6EDF5' }}>
         {gelap ? (
           <View style={[s.sistem, { backgroundColor: '#11261F' }]}>
             <Text style={[s.sistemTeks, { color: W.aksen }]}>
               🕶 Mode senyap. Pesan tampil sebagai huruf acak dan baru terbaca setelah diketuk. Isi aslinya musnah dari HP 60 detik setelah dibuka, atau saat aplikasi ditinggalkan. Tidak bisa disalin, diteruskan, atau difavoritkan.
+            </Text>
+          </View>
+        ) : K && kanal ? (
+          <View style={[s.sistem, { backgroundColor: '#FFFFFFEE', borderWidth: 1, borderColor: K.garis }]}>
+            <Text style={[s.sistemTeks, { color: K.teks }]}>
+              {kanal.sayaPemohon
+                ? `🏛 Anda sedang berbicara dengan kanal resmi ${kanal.nama}. Balasan dikirim atas nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`
+                : `🏛 Anda membalas atas nama kanal ${kanal.nama}. Pemohon hanya melihat nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`}
             </Text>
           </View>
         ) : (
@@ -337,7 +350,7 @@ export function Percakapan({ senyap, bukaSenyap, tandaAir, balasan, batalBalas, 
                 aksi={[
                   ...(adaAksara(item.teks) ? [{ label: latin.has(item.id) ? 'Aksara' : 'Latin', warna: '#0B4F8A', aksi: () => tukarLatin(item.id) }] : []),
                   ...(geser.ubah && item.saya && item.ref ? [{ label: 'Ubah', warna: '#2E7D32', aksi: () => geser.ubah!(item) }] : []),
-                  { label: 'Teruskan', warna: '#1976D2', aksi: () => geser.teruskan(item) },
+                  ...(geser.teruskan ? [{ label: 'Teruskan', warna: '#1976D2', aksi: () => geser.teruskan!(item) }] : []),
                   { label: item.favorit ? 'Lepas' : 'Favorit', warna: '#F5A623', aksi: () => geser.favorit(item) },
                   { label: 'Hapus', warna: '#E53935', aksi: () => geser.hapus(item) },
                 ]}
@@ -407,13 +420,13 @@ export function Percakapan({ senyap, bukaSenyap, tandaAir, balasan, batalBalas, 
         </View>
       ) : null}
       {aksara && !sunting ? <PratinjauAksara teks={teks} /> : null}
-      <View style={{ backgroundColor: gelap ? W.bilah : '#EEF2F7', paddingTop: 8, paddingBottom: papan ? 4 : Math.max(insets.bottom, 6), gap: 4 }}>
+      <View style={{ backgroundColor: gelap ? W.bilah : K ? K.bilah : '#EEF2F7', borderTopWidth: K ? 1 : 0, borderTopColor: K?.garis, paddingTop: 8, paddingBottom: papan ? 4 : Math.max(insets.bottom, 6), gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8 }}>
           <View style={{ flex: 1, backgroundColor: gelap ? W.kolom : '#fff', borderRadius: 24, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', elevation: 1 }}>
             <TextInput
               style={{ fontSize: 16.5, color: gelap ? W.teks : '#111', paddingVertical: 12, minHeight: 48, maxHeight: 170, textAlignVertical: 'center' }}
               value={teks} onChangeText={setTeks} onFocus={() => setEmoji(false)}
-              placeholder={aksara ? 'Ketik huruf Latin…' : senyap?.aktif ? 'Pesan senyap' : 'Ketik pesan'} placeholderTextColor="#8696A0" multiline
+              placeholder={aksara ? 'Ketik huruf Latin…' : senyap?.aktif ? 'Pesan senyap' : kanal ? (kanal.sayaPemohon ? `Pesan ke kanal ${kanal.nama}` : `Balas atas nama ${kanal.nama}`) : 'Ketik pesan'} placeholderTextColor="#8696A0" multiline
             />
           </View>
           <Pressable
