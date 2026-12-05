@@ -1334,23 +1334,17 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           onPress={() => { setBelumBaca(b => ({ ...b, [kunci]: 0 })); buka() }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 12 }}>
-            <View>
-              {avatar}
-              {grupIni ? (
-                <View style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: P.aksen, borderWidth: 2, borderColor: permukaan().kartu, alignItems: 'center', justifyContent: 'center' }}>
-                  <IkonGrup ukuran={12} tebal={2.4} />
-                </View>
-              ) : null}
-            </View>
+            <View>{avatar}</View>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[s.nama, { flexShrink: 1, fontWeight: n > 0 ? '800' : '700' }]} numberOfLines={1}>{judul}</Text>
+                <View style={{ flex: 1 }} />
+                {/* penanda grup di kanan atas baris, bukan di foto */}
                 {grupIni ? (
                   <View style={{ backgroundColor: P.aksenMuda, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 1 }}>
                     <Text style={{ fontSize: 10.5, fontWeight: '800', color: P.aksenTua, letterSpacing: 0.4 }}>GRUP{jumlah ? ` · ${jumlah}` : ''}</Text>
                   </View>
                 ) : null}
-                <View style={{ flex: 1 }} />
                 {diblokir ? <Text style={{ fontSize: 11, color: '#F57C00', fontWeight: '700' }}>DIBLOKIR</Text> : null}
                 {terakhir ? <Text style={{ fontSize: 12, color: n > 0 ? P.aksen : '#8696A0', fontWeight: n > 0 ? '700' : '400' }}>{waktuDaftar(terakhir.waktu)}</Text> : null}
               </View>
