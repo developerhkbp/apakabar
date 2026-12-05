@@ -2,7 +2,11 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Svg, { Path, Rect } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ABU, HIJAU_TUA } from '../gaya'
+import { HIJAU_TUA } from '../gaya'
+
+/** Bilah berdasar biru HKBP (sewarna header); ikon putih. */
+const DASAR = HIJAU_TUA
+const PUDAR = 'rgba(255,255,255,0.68)'
 
 export type Tab = 'obrolan' | 'pengumuman' | 'kanal' | 'profil'
 
@@ -61,7 +65,7 @@ function jalurAtas(w: number, cx: number) {
   return `M0,${t} H${cx - a} C${cx - a + 24},${t} ${cx - 36},${t + d} ${cx},${t + d} C${cx + 36},${t + d} ${cx + a - 24},${t} ${cx + a},${t} H${w}`
 }
 
-/** Tombol "Pesan baru": lingkaran biru dengan tanda + yang duduk di lekukan bilah. */
+/** Tombol "Pesan baru": lingkaran putih bertanda + biru yang duduk di lekukan bilah biru. */
 function TombolTengah({ tekan }: { tekan: () => void }) {
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
@@ -73,13 +77,13 @@ function TombolTengah({ tekan }: { tekan: () => void }) {
         style={({ pressed }) => ({
           // pusat tombol tepat di garis atas bilah, menyisakan celah merata di dalam lekukan
           marginTop: -(6 + TOMBOL / 2), width: TOMBOL, height: TOMBOL, borderRadius: TOMBOL / 2,
-          backgroundColor: pressed ? '#1565C0' : '#1976D2', alignItems: 'center', justifyContent: 'center',
-          elevation: 6, shadowColor: '#0B4F8A', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
+          backgroundColor: pressed ? '#E3EEF9' : '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#1976D2',
+          elevation: 6, shadowColor: '#06284A', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
           transform: [{ scale: pressed ? 0.94 : 1 }],
         })}
       >
-        <View style={{ position: 'absolute', width: 24, height: 3, borderRadius: 1.5, backgroundColor: '#fff' }} />
-        <View style={{ position: 'absolute', width: 3, height: 24, borderRadius: 1.5, backgroundColor: '#fff' }} />
+        <View style={{ position: 'absolute', width: 22, height: 3.5, borderRadius: 2, backgroundColor: DASAR }} />
+        <View style={{ position: 'absolute', width: 3.5, height: 22, borderRadius: 2, backgroundColor: DASAR }} />
       </Pressable>
     </View>
   )
@@ -102,27 +106,25 @@ export function BilahTab({ aktif, pilih, lencana, pesanBaru }: { aktif: Tab; pil
         <Svg pointerEvents="none" width={ukuran.w} height={ukuran.h} style={StyleSheet.absoluteFill}>
           {pesanBaru ? (
             <>
-              <Path d={`${atas} V${ukuran.h} H0 Z`} fill="#fff" />
-              <Path d={atas} stroke="#E6EBF0" strokeWidth={1} fill="none" />
+              <Path d={`${atas} V${ukuran.h} H0 Z`} fill={DASAR} />
             </>
           ) : (
             <>
-              <Rect x={0} y={TONJOL} width={ukuran.w} height={ukuran.h - TONJOL} fill="#fff" />
-              <Rect x={0} y={TONJOL} width={ukuran.w} height={1} fill="#E6EBF0" />
+              <Rect x={0} y={TONJOL} width={ukuran.w} height={ukuran.h - TONJOL} fill={DASAR} />
             </>
           )}
         </Svg>
       ) : null}
       {daftar.flatMap((t, i) => {
         const on = t === aktif
-        const warna = on ? HIJAU_TUA : ABU
+        const warna = on ? '#fff' : PUDAR
         const n = lencana?.[t] ?? 0
         const tombol = (
           <Pressable key={t} onPress={() => pilih(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={n ? `${LABEL[t]}, ${n} belum dibaca` : LABEL[t]} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
-            <View style={{ paddingHorizontal: 16, paddingVertical: 3, borderRadius: 14, backgroundColor: on ? '#E3EEF9' : 'transparent' }}>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 3, borderRadius: 14, backgroundColor: on ? 'rgba(255,255,255,0.18)' : 'transparent' }}>
               <Ikon tab={t} warna={warna} />
               {n > 0 ? (
-                <View style={{ position: 'absolute', top: -2, right: 4, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#E53935', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' }}>
+                <View style={{ position: 'absolute', top: -2, right: 4, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#E53935', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: DASAR }}>
                   <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>{n > 99 ? '99+' : n}</Text>
                 </View>
               ) : null}
