@@ -227,6 +227,7 @@ model Perangkat {
   versiToken        Int      @default(0) // dinaikkan saat perangkat diganti → token lama tidak berlaku
   integritasPada    DateTime? // pemeriksaan Play Integrity / App Attest terakhir yang lolos
   integritasHasil   String?
+  fitur             String[] @default([]) // kemampuan aplikasi yang terpasang (mis. "senyap"); versi lama kosong
   dibuatPada        DateTime @default(now())
   prekeySekaliPakai OneTimePrekey[]
 }
