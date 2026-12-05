@@ -262,7 +262,7 @@ function GambarZoom({ uri }: { uri: string }) {
 }
 
 /** Pembaca PDF internal (PdfRenderer bawaan Android): halaman dirender per layar lewat daftar. */
-function HalamanPdf({ uri }: { uri: string }) {
+export function HalamanPdf({ uri }: { uri: string }) {
   const [jumlah, setJumlah] = useState<number | null>(null)
   const lebar = Dimensions.get('window').width
   useEffect(() => { Signal.pdfJumlah(uri).then(setJumlah).catch(() => setJumlah(0)) }, [uri])

@@ -9,6 +9,7 @@ import { Avatar } from '../avatar'
 import { s } from '../gaya'
 import { Logo, Wordmark } from '../logo'
 import { TombolKembali } from '../ui'
+import { BACAAN, type IdBacaan } from './Bacaan'
 
 const VERSI = app.expo.version
 const PAKET = 'id.or.hkbp.apakabar'
@@ -35,9 +36,9 @@ const Seksi = ({ t }: { t: string }) => (
   <Text style={s.seksi}>{t}</Text>
 )
 
-export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, tema, ubahTema }: {
+export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, tema, ubahTema, bukaBacaan }: {
   sesi: Sesi; fotoV?: number; bukaProfil: () => void; kembali: () => void; keluar: () => void; tarik?: ReactElement<RefreshControlProps>
-  tema: Tema; ubahTema: (t: Tema) => void
+  tema: Tema; ubahTema: (t: Tema) => void; bukaBacaan: (id: IdBacaan) => void
 }) {
   const biometrik = useBiometrikAktif()
   const [sibukBio, setSibukBio] = useState(false)
@@ -159,6 +160,19 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
             <Baris judul="Tangkapan layar dilarang" isi="Layar aplikasi tidak dapat difoto atau direkam. Pratinjau di daftar aplikasi terbaru juga disembunyikan." />
           )}
           <Baris judul="Satu perangkat per akun" isi="Akun hanya aktif di satu perangkat. Masuk di perangkat baru akan mengeluarkan perangkat lama." />
+        </View>
+        <Seksi t="STANDAR KEAMANAN APLIKASI" />
+        <View style={s.kartu}>
+          {BACAAN.map(b => (
+            <Pressable key={b.id} onPress={() => bukaBacaan(b.id)} style={({ pressed }) => ({ paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#F4F7FA' : '#fff' })}>
+              <Text style={{ fontSize: 22 }}>📕</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, color: '#1B2733', fontWeight: '500' }}>{b.judul}</Text>
+                <Text style={{ fontSize: 13, color: '#667781', marginTop: 3, lineHeight: 18 }}>{b.urai}</Text>
+              </View>
+              <Text style={{ color: '#1976D2', fontSize: 20 }}>›</Text>
+            </Pressable>
+          ))}
         </View>
         <Seksi t="PESAN" />
         <View style={s.kartu}>

@@ -40,6 +40,7 @@ import { MenuPesan, type ItemMenu } from './src/layar/MenuPesan'
 import { Onboarding } from './src/layar/Onboarding'
 import { adaMasalah, PerangkatTidakAman, useKeamananPerangkat } from './src/layar/PerangkatTidakAman'
 import { Pengaturan } from './src/layar/Pengaturan'
+import { Bacaan, type IdBacaan } from './src/layar/Bacaan'
 import { LacakDokumen } from './src/layar/LacakDokumen'
 import { Logo, Wordmark } from './src/logo'
 import { useTarikSegarkan } from './src/segarkan'
@@ -151,6 +152,7 @@ type Layar =
   | { j: 'admin' }
   | { j: 'lacak' }
   | { j: 'pengaturan' }
+  | { j: 'bacaan'; id: IdBacaan }
   | { j: 'favorit' }
   | { j: 'status'; id: string; balik: Layar }
   | { j: 'bagikan'; teks: string; berkas: Terpilih[] }
@@ -234,6 +236,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         return true
       case 'infoGrup': setLayar({ j: 'grup', grup: l.grup }); return true
       case 'galeri': setLayar({ j: 'infoGrup', grup: l.grup }); return true
+      case 'bacaan': setLayar({ j: 'pengaturan' }); return true
       default: setLayar({ j: 'daftar' }); return true
     }
   }
@@ -1041,8 +1044,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     )
   }
 
+  if (layar.j === 'bacaan') return <Bacaan id={layar.id} kembali={() => setLayar({ j: 'pengaturan' })} />
   if (layar.j === 'pengaturan') {
-    return <Pengaturan tema={tema} ubahTema={t => { simpanTema(t); setTema(t) }} tarik={tarik} sesi={sesiSaya} fotoV={fotoSaya} bukaProfil={() => setLayar({ j: 'profil', jenis: 'saya', balik: layar })} kembali={() => setLayar({ j: 'daftar' })} keluar={onKeluar} />
+    return <Pengaturan tema={tema} ubahTema={t => { simpanTema(t); setTema(t) }} tarik={tarik} sesi={sesiSaya} fotoV={fotoSaya} bukaProfil={() => setLayar({ j: 'profil', jenis: 'saya', balik: layar })} kembali={() => setLayar({ j: 'daftar' })} keluar={onKeluar} bukaBacaan={id => setLayar({ j: 'bacaan', id })} />
   }
 
   if (layar.j === 'kontak') {
