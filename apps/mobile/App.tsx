@@ -667,15 +667,25 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }
   const tandaAir = `${sesi.nama} · ${jam(Date.now())}`
 
+  /** Bagi pemohon di percakapan kanal: kanal tempat petugas membalas (petugas tampil atas nama kanal, bukan perorangan). */
+  const kanalSamaran = (kunci: string) => {
+    if (!kunci.startsWith('g:')) return null
+    const kn = grup.find(x => kunciGrup(x.id) === kunci)?.kanal
+    return kn?.sayaPemohon ? kn : null
+  }
   /** Pengirim asli sebuah pesan (id + nama) untuk dibawa saat diteruskan. */
-  const asalPesan = (p: Pesan) => ({ d: p.saya ? sesi.id : p.dari, n: p.saya ? sesi.nama : namaAnggota.get(p.dari) ?? namaGrup[p.dari] ?? 'Anggota' })
+  const asalPesan = (p: Pesan, kunci?: string) => {
+    const kn = kunci && !p.saya ? kanalSamaran(kunci) : null
+    if (kn) return { d: `kanal:${kn.id}`, n: kn.nama }
+    return { d: p.saya ? sesi.id : p.dari, n: p.saya ? sesi.nama : namaAnggota.get(p.dari) ?? namaGrup[p.dari] ?? 'Anggota' }
+  }
   const gantiFavorit = (kunci: string, p: Pesan) =>
     setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(m => (m.id === p.id ? { ...m, favorit: !m.favorit } : m)) }))
   /** Aksi geser pesan (kanan: balas; kiri: teruskan, favorit, hapus) untuk percakapan `kunci`. */
   const geserPesan = (kunci: string, untukSemua: (p: Pesan) => (() => void) | undefined) => ({
     balas: (p: Pesan) => setBalasan({ kunci, p }),
     ubah: (p: Pesan) => { setBalasan(null); setSunting({ kunci, p }) },
-    teruskan: (p: Pesan) => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p), balik: layarRef.current }),
+    teruskan: (p: Pesan) => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p, kunci), balik: layarRef.current }),
     favorit: (p: Pesan) => gantiFavorit(kunci, p),
     hapus: (p: Pesan) => {
       const semua = untukSemua(p)
@@ -697,10 +707,10 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     if (!p.dihapus && !belum && !p.senyap) {
       if (p.ref) item.push({ label: 'Balas', aksi: () => setBalasan({ kunci, p }) })
       if (p.saya && p.ref) item.push({ label: 'Ubah pesan', aksi: () => { setBalasan(null); setSunting({ kunci, p }) } })
-      item.push({ label: 'Teruskan', aksi: () => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p), balik: layarRef.current }) })
+      item.push({ label: 'Teruskan', aksi: () => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p, kunci), balik: layarRef.current }) })
       item.push({ label: p.favorit ? 'Hapus dari favorit' : 'Favoritkan', aksi: () => gantiFavorit(kunci, p) })
     }
-    if (p.saya && !belum) item.push({ label: 'Info pesan', aksi: () => setLayar(info) })
+    if (p.saya && !belum && !kanalSamaran(kunci)) item.push({ label: 'Info pesan', aksi: () => setLayar(info) })
     item.push({ label: 'Hapus untuk saya', aksi: () => hapusLokal(kunci, p.id) })
     if (untukSemua) item.push({ label: 'Hapus untuk semua', bahaya: true, aksi: untukSemua })
     setMenuReaksi(!p.dihapus && !belum && !p.senyap && p.ref ? { saatIni: p.reaksi?.[sesi.id], pilih: e => reaksiPesan(kunci, p, e) } : null)
@@ -773,7 +783,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       <Percakapan
         jumlahPenerima={Math.max(1, g.jumlah - 1)}
         tarik={tarik}
-        fotoPengirim={id => <Avatar jenis="anggota" id={id} v={anggota.find(a => a.id === id)?.fotoV} nama={namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'} ukuran={28} />}
+        fotoPengirim={id => (kn?.sayaPemohon ? <LambangKanal nama={kn.nama} ukuran={28} /> : <Avatar jenis="anggota" id={id} v={anggota.find(a => a.id === id)?.fotoV} nama={namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'} ukuran={28} />)}
         avatar={kn ? (kn.sayaPemohon ? <LambangKanal nama={kn.nama} ukuran={36} /> : <Avatar jenis="anggota" id={kn.pemohon.id} v={kn.pemohon.fotoV} nama={kn.pemohon.nama} ukuran={36} />) : <Avatar jenis="grup" id={g.id} v={grup.find(x => x.id === g.id)?.fotoV} nama={g.nama} ukuran={36} />}
         judul={g.nama}
         saya={sesi.id}
@@ -791,7 +801,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           const isi = bungkusLampiran(teks, await unggahSemua(u => obrolan.current!.unggahBerkas(u), berkas, progres))
           await kirimKe(k, denganBalas(k, isi))
         }}
-        namaPengirim={id => namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota'}
+        namaPengirim={id => (kn?.sayaPemohon && id !== sesi.id ? kn.nama : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
         tekanLama={p => {
           // Server memeriksa ulang wewenangnya; di sini hanya menentukan apakah pilihan ditampilkan.
           const berwenang = (p.saya || adalahAdmin || g.peranSaya === 'ADMIN_GRUP') && !!p.ref
@@ -805,7 +815,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         batalSunting={() => setSunting(null)}
         simpanSunting={(p, t) => simpanUbah(k, p, t)}
         batalBalas={() => setBalasan(null)}
-        namaBalas={id => (id === sesi.id ? 'Anda' : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
+        namaBalas={id => (id === sesi.id ? 'Anda' : kn?.sayaPemohon ? kn.nama : namaAnggota.get(id) ?? namaGrup[id] ?? 'Anggota')}
       />
       </PengamanLayar>
       {menuPesan ? <MenuPesan item={menuPesan} reaksi={menuReaksi ?? undefined} tutup={() => { setMenuPesan(null); setMenuReaksi(null) }} /> : null}
