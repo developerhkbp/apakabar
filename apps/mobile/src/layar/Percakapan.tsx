@@ -13,7 +13,7 @@ import { BilahRekam } from '../suara'
 import { TeksBertautan } from '../tautan'
 import { IsiLampiran,Penampil, pilihDokumen, pilihFotoVideo, ukuranTeks, type Terpilih } from '../lampiran'
 import { keadaanKirim, TandaKirim } from '../tanda'
-import { TombolKembali } from '../ui'
+import { IkonKamera, TombolKembali } from '../ui'
 
 const EMOJI = (
   '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 😐 😑 😶 😏 😒 🙄 😬 😔 😪 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 ' +
@@ -30,6 +30,16 @@ function Centang({ p, total }: { p: Pesan; total: number }) {
   const biru = total > 0 && baca >= total
   const ganda = total > 0 && sampai >= total
   return <Text style={{ color: biru ? '#34B7F1' : '#667781', fontWeight: '700' }}>{ganda ? '✓✓' : '✓'}</Text>
+}
+
+/** Satu tombol bundar pada bilah alat di atas papan ketik. */
+function TombolAlat({ label, onPress, disabled, children }: { label: string; onPress: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#DCE3EA' : 'transparent', opacity: disabled ? 0.4 : 1 })}>
+      {children}
+    </Pressable>
+  )
 }
 
 /** Percakapan 1:1 maupun grup. Untuk grup, `namaPengirim` menampilkan nama di atas gelembung masuk. */
@@ -136,12 +146,6 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
       Alert.alert('Tidak dapat memilih berkas', (e as Error).message)
     }
   }
-  const menuLampiran = () =>
-    Alert.alert('Kirim lampiran', `Maksimal ${10} berkas per pesan. Foto & dokumen ≤ 25 MB, video ≤ 64 MB.`, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Foto / Video', onPress: () => tambahBerkas(() => pilihFotoVideo(terpilih.length)) },
-      { text: 'Dokumen', onPress: () => tambahBerkas(() => pilihDokumen(terpilih.length)) },
-    ])
   const kirimSemua = async () => {
     const t = aksara ? keBatak(teks.trim()) : teks.trim()
     if (progres) return
@@ -365,27 +369,46 @@ export function Percakapan({ balasan, batalBalas, namaBalas, fotoPengirim, avata
         </View>
       ) : null}
       {aksara && !sunting ? <PratinjauAksara teks={teks} /> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, paddingTop: 8, paddingBottom: papan ? 8 : Math.max(insets.bottom, 8) + 2, backgroundColor: '#EEF2F7' }}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#fff', borderRadius: 26, paddingHorizontal: 6, minHeight: 52, elevation: 1 }}>
-          <Pressable onPress={() => { Keyboard.dismiss(); setEmoji(v => !v) }} hitSlop={6} style={{ width: 40, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 22, opacity: 0.55 }}>{emoji ? '⌨️' : '☺'}</Text>
-          </Pressable>
-          <TextInput
-            style={{ flex: 1, fontSize: 16.5, color: '#111', paddingVertical: 14, paddingHorizontal: 2, minHeight: 52, maxHeight: 170, textAlignVertical: 'center' }}
-            value={teks} onChangeText={setTeks} onFocus={() => setEmoji(false)}
-            placeholder={aksara ? 'Ketik huruf Latin…' : 'Ketik pesan'} placeholderTextColor="#8696A0" multiline
-          />
-          {!sunting ? <View style={{ height: 52, justifyContent: 'center' }}><TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={36} /></View> : null}
-          <Pressable onPress={menuLampiran} disabled={!!progres} hitSlop={6} style={{ width: 40, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 21, opacity: 0.55, transform: [{ rotate: '-45deg' }] }}>📎</Text>
+      <View style={{ backgroundColor: '#EEF2F7', paddingTop: 8, paddingBottom: papan ? 4 : Math.max(insets.bottom, 6), gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8 }}>
+          <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 24, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', elevation: 1 }}>
+            <TextInput
+              style={{ fontSize: 16.5, color: '#111', paddingVertical: 12, minHeight: 48, maxHeight: 170, textAlignVertical: 'center' }}
+              value={teks} onChangeText={setTeks} onFocus={() => setEmoji(false)}
+              placeholder={aksara ? 'Ketik huruf Latin…' : 'Ketik pesan'} placeholderTextColor="#8696A0" multiline
+            />
+          </View>
+          <Pressable
+            accessibilityLabel={sunting ? 'Simpan perubahan' : 'Kirim'}
+            disabled={!!progres || (!teks.trim() && !terpilih.length)}
+            style={[{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#1976D2', alignItems: 'center', justifyContent: 'center', elevation: 2 }, progres || (!teks.trim() && !terpilih.length) ? { opacity: 0.45 } : null]}
+            onPress={kirimSemua}
+          >
+            {progres ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 20, marginLeft: sunting ? 0 : 2 }}>{sunting ? '✓' : '➤'}</Text>}
           </Pressable>
         </View>
-        <Pressable
-          style={[{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#1976D2', alignItems: 'center', justifyContent: 'center', elevation: 2 }, progres ? { opacity: 0.5 } : null]}
-          onPress={!sunting && !teks.trim() && !terpilih.length && !progres ? () => { Keyboard.dismiss(); setEmoji(false); setMerekam(true) } : kirimSemua}
-        >
-          {progres ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: !sunting && !teks.trim() && !terpilih.length ? 22 : 20, marginLeft: !sunting && !teks.trim() && !terpilih.length ? 0 : 2 }}>{sunting ? '✓' : !teks.trim() && !terpilih.length ? '🎤' : '➤'}</Text>}
-        </Pressable>
+        {/* Bilah alat sejajar tepat di atas papan ketik: emoji, aksara Batak, foto/video, dokumen, pesan suara */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6, height: 44 }}>
+          <TombolAlat label={emoji ? 'Papan ketik' : 'Emoji'} onPress={() => { Keyboard.dismiss(); setEmoji(v => !v) }}>
+            <Text style={{ fontSize: 21, color: '#54656F' }}>{emoji ? '⌨' : '☺'}</Text>
+          </TombolAlat>
+          {!sunting ? <TombolAksara aktif={aksara} ubah={() => setAksara(v => !v)} ukuran={38} /> : null}
+          {!sunting ? (
+            <TombolAlat label="Foto atau video" disabled={!!progres} onPress={() => tambahBerkas(() => pilihFotoVideo(terpilih.length))}>
+              <IkonKamera warna="#54656F" ukuran={20} />
+            </TombolAlat>
+          ) : null}
+          {!sunting ? (
+            <TombolAlat label="Dokumen" disabled={!!progres} onPress={() => tambahBerkas(() => pilihDokumen(terpilih.length))}>
+              <Text style={{ fontSize: 19, color: '#54656F', transform: [{ rotate: '-45deg' }] }}>📎</Text>
+            </TombolAlat>
+          ) : null}
+          {!sunting ? (
+            <TombolAlat label="Rekam pesan suara" disabled={!!progres} onPress={() => { Keyboard.dismiss(); setEmoji(false); setMerekam(true) }}>
+              <Text style={{ fontSize: 19 }}>🎤</Text>
+            </TombolAlat>
+          ) : null}
+        </View>
       </View>
       </>}
       {dibuka ? <Penampil l={dibuka} ambil={ambil} tutup={() => setDibuka(null)} /> : null}

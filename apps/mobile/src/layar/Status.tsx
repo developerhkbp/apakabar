@@ -233,8 +233,8 @@ const namaPendek = (nama: string) => {
   const k = nama.trim().split(/\s+/)
   return k[0]?.endsWith('.') && k[1] ? `${k[0]} ${k[1]}` : k[0] ?? nama
 }
-const LEBAR_KARTU = 112
-const TINGGI_KARTU = 158
+const LEBAR_KARTU = 86
+const TINGGI_KARTU = 104
 
 /** Tanda + putih (digambar, tanpa huruf) di lingkaran kecil. */
 function TandaTambah({ latar, tepi }: { latar: string; tepi: string }) {
@@ -254,7 +254,7 @@ function KartuTulis({ saya, buka, sudahAda }: { saya?: Saya; buka: () => void; s
       accessibilityRole="button"
       accessibilityLabel="Tulis status. Apa KabaR hari ini?"
       style={({ pressed }) => ({
-        width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 22, backgroundColor: HIJAU_TUA, padding: 12,
+        width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 18, backgroundColor: HIJAU_TUA, padding: 9,
         overflow: 'hidden', justifyContent: 'space-between', transform: [{ scale: pressed ? 0.97 : 1 }],
       })}
     >
@@ -262,13 +262,13 @@ function KartuTulis({ saya, buka, sudahAda }: { saya?: Saya; buka: () => void; s
       <View pointerEvents="none" style={{ position: 'absolute', width: 86, height: 86, borderRadius: 43, left: -34, bottom: -38, backgroundColor: 'rgba(66,165,245,0.32)' }} />
       <View style={{ alignSelf: 'flex-start' }}>
         <View style={{ padding: 2, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.92)' }}>
-          {saya ? <Avatar jenis="anggota" id={saya.id} v={saya.v} nama={saya.nama} ukuran={40} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#DFE5E7' }} />}
+          {saya ? <Avatar jenis="anggota" id={saya.id} v={saya.v} nama={saya.nama} ukuran={28} /> : <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#DFE5E7' }} />}
         </View>
         <TandaTambah latar={HIJAU} tepi={HIJAU_TUA} />
       </View>
       <View>
-        <Text style={{ color: '#fff', fontSize: 15.5, fontWeight: '800', lineHeight: 19 }}>Apa KabaR hari ini?</Text>
-        <Text style={{ color: '#BFDDF7', fontSize: 11.5, marginTop: 4 }}>{sudahAda ? 'Tambah kabar lagi' : 'Ketuk untuk berbagi'}</Text>
+        <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '800', lineHeight: 15 }}>Apa KabaR hari ini?</Text>
+        
       </View>
     </Pressable>
   )
@@ -284,13 +284,13 @@ function KartuKabar({ l, fotoV, buka }: { l: StatusHarian[]; fotoV?: number; buk
       accessibilityRole="button"
       accessibilityLabel={`Status ${x.saya ? 'saya' : x.nama}: ${x.teks}`}
       style={({ pressed }) => ({
-        width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 22, backgroundColor: w.latar, padding: 11,
+        width: LEBAR_KARTU, height: TINGGI_KARTU, borderRadius: 18, backgroundColor: w.latar, padding: 8,
         justifyContent: 'space-between', borderWidth: x.saya ? 2 : 0, borderColor: HIJAU, transform: [{ scale: pressed ? 0.97 : 1 }],
       })}
     >
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <View style={{ padding: 2, borderRadius: 22, borderWidth: 2, borderColor: w.aksen }}>
-          <Avatar jenis="anggota" id={x.anggotaId} v={fotoV} nama={x.nama} ukuran={32} />
+          <Avatar jenis="anggota" id={x.anggotaId} v={fotoV} nama={x.nama} ukuran={22} />
         </View>
         {l.length > 1 ? (
           <View style={{ backgroundColor: w.aksen, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 }}>
@@ -298,14 +298,11 @@ function KartuKabar({ l, fotoV, buka }: { l: StatusHarian[]; fotoV?: number; buk
           </View>
         ) : x.suasana ? <Text style={{ fontSize: 19 }}>{x.suasana}</Text> : null}
       </View>
-      <Text style={[{ fontSize: 13, lineHeight: 17, color: '#1B2733', fontWeight: '600' }, gayaAksara(x.teks)]} numberOfLines={3}>
+      <Text style={[{ fontSize: 11.5, lineHeight: 14, color: '#1B2733', fontWeight: '600' }, gayaAksara(x.teks)]} numberOfLines={2}>
         {l.length > 1 && x.suasana ? `${x.suasana} ` : ''}{x.teks}
       </Text>
       <View>
-        <Text style={{ fontSize: 12, fontWeight: '800', color: w.aksen }} numberOfLines={1}>{x.saya ? 'Kabar saya' : namaPendek(x.nama)}</Text>
-        <Text style={{ fontSize: 10.5, color: '#5B6B78', marginTop: 1 }} numberOfLines={1}>
-          {waktuDaftar(new Date(x.dibuatPada).getTime())}{x.jumlahKomentar ? ` · ${x.jumlahKomentar} komentar` : ''}
-        </Text>
+        <Text style={{ fontSize: 11, fontWeight: '800', color: w.aksen }} numberOfLines={1}>{x.saya ? 'Kabar saya' : namaPendek(x.nama)}</Text>
       </View>
     </Pressable>
   )
@@ -328,10 +325,10 @@ export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Sa
   const fotoV = useMemo(() => new Map(anggota.map(a => [a.id, a.fotoV])), [anggota])
   const lain = orang.filter(l => !l[0].saya).length
   return (
-    <View style={{ paddingTop: 16, paddingBottom: 8, backgroundColor: '#fff' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 18, marginBottom: 10 }}>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: '#111B21' }}>Kabar hari ini</Text>
-        {lain ? <Text style={{ fontSize: 12.5, color: '#8696A0', fontWeight: '600' }}>{lain} orang berbagi</Text> : null}
+    <View style={{ paddingTop: 8, paddingBottom: 6, backgroundColor: '#fff' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 6 }}>
+        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#111B21' }}>Kabar hari ini</Text>
+        {lain ? <Text style={{ fontSize: 11.5, color: '#8696A0', fontWeight: '600' }}>{lain} orang berbagi</Text> : null}
       </View>
       <FlatList
         horizontal
@@ -341,7 +338,7 @@ export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Sa
         keyExtractor={l => l[0].anggotaId}
         initialNumToRender={5}
         windowSize={5}
-        contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}
+        contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}
         ListHeaderComponent={<KartuTulis saya={saya} buka={() => setMenulis(true)} sudahAda={orang.some(l => l[0].saya)} />}
         renderItem={({ item: l }) => <KartuKabar l={l} fotoV={fotoV.get(l[0].anggotaId)} buka={buka} />}
       />
