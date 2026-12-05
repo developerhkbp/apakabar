@@ -23,7 +23,11 @@ export type Pesan = { id: string; dari: string; teks: string; waktu: number; say
   /** Reaksi emoji per pemberi (id anggota → emoji). */
   reaksi?: Record<string, string>
   /** Isi pesan pernah diubah oleh pengirimnya. */
-  diubah?: boolean }
+  diubah?: boolean
+  /** Pesan mode senyap: tampil acak sampai diketuk; `dibukaPada` = saat isi asli mulai terlihat. */
+  senyap?: boolean; dibukaPada?: number
+  /** Isi asli pesan senyap sudah dihapus dari perangkat; `panjang` dipakai untuk menggambar huruf acak. */
+  musnah?: boolean; panjang?: number }
 export type StatusAnggota = 'DIUNDANG' | 'MENUNGGU' | 'AKTIF' | 'DITANGGUHKAN'
 export type PeranAnggota = 'USER' | 'ADMIN' | 'ADMIN_UTAMA'
 export type Sesi = { id: string; nama: string; token: string; refresh: string; status?: StatusAnggota; peran?: PeranAnggota }

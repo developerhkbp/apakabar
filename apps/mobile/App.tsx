@@ -8,11 +8,13 @@ import {
   profilAnggota, simpanRiwayat, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
   GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
 } from './src/server'
-import { awalNama, EMAS_TUA, s, setTemaAdmin, waktuDaftar } from './src/gaya'
+import { awalNama, EMAS_TUA, jam, s, setTemaAdmin, waktuDaftar } from './src/gaya'
 import { Menunggu } from './src/layar/Menunggu'
 import { Admin } from './src/layar/Admin'
 import { BuatGrup, InfoGrup } from './src/layar/Grup'
-import { buka, bungkus, bungkusLampiran, cuplikanBalas, denganBalasan, gantiTeks, ringkas, untukDiteruskan } from './src/konten'
+import { buka, bungkus, bungkusLampiran, cuplikanBalas, denganBalasan, gantiTeks, jadikanSenyap, ringkas, untukDiteruskan } from './src/konten'
+import { harusMusnah, ISI_SENYAP_NYALA, ISI_SENYAP_PADAM, modeSenyap, musnahkan } from './src/senyap'
+import { biometrikTersedia, verifikasiBiometrik } from './src/biometrik'
 import { saring, unggahSemua, type Terpilih } from './src/lampiran'
 import { TombolKembali } from './src/ui'
 import { Galeri } from './src/layar/Galeri'
@@ -305,7 +307,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   setTemaAdmin(adalahAdmin) // header emas untuk admin (dipasang sebelum layar anak dirender)
   useEffect(() => () => setTemaAdmin(false), [])
 
-  const tambah = (kunci: string, p: Pesan) => setPesan(x => {
+  const tambah = (kunci: string, p0: Pesan) => setPesan(x => {
+    const k0 = p0.senyap ? null : buka(p0.teks)
+    const p: Pesan = k0?.senyap ? { ...p0, senyap: true, panjang: k0.teks.length, dibukaPada: p0.saya ? p0.waktu : undefined } : p0
     const lama = x[kunci] ?? []
     const urut = lama.length > 0 && lama[lama.length - 1].waktu > p.waktu // hanya bila pesan lama dikirim ulang
     return { ...x, [kunci]: urut ? [...lama, p].sort((a, b) => a.waktu - b.waktu) : [...lama, p] }
@@ -355,6 +359,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const b = balasan && balasan.kunci === kunci && balasan.p.ref ? { r: balasan.p.ref, d: balasan.p.dari, c: cuplikanBalas(balasan.p.teks) } : null
     if (b) setBalasan(null)
     const denganKutipan = (isi: string) => (b ? denganBalasan(isi, b) : isi)
+    if (modeSenyap(pesanRef.current[kunci] ?? [])) { await kirimKe(kunci, jadikanSenyap(denganKutipan(teks))); return }
     await kirimKe(kunci, denganKutipan(teks), false, undefined, cariTautan(teks) ? async () => denganKutipan(await siapkanIsi(teks)) : undefined)
   }
   /** iPhone: layar percakapan dipotret → lawan bicara / anggota grup diberi tahu lewat pesan terenkripsi. */
@@ -450,7 +455,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         return { ...p, reaksi: emoji ? { ...sisa, [oleh]: emoji } : sisa }
       }) }))
     o.onUbah = (kunci, pengirimId, ref, isiBaru) =>
-      setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(p => (p.dari === pengirimId && p.ref === ref && !p.dihapus ? { ...p, teks: isiBaru, diubah: true } : p)) }))
+      setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(p => (p.dari === pengirimId && p.ref === ref && !p.dihapus && !p.senyap ? { ...p, teks: isiBaru, diubah: true } : p)) }))
     o.onButuhIzin = untuk => {
       muatIzin(untuk)
       Alert.alert('Pesan belum terkirim', 'Anda perlu izin dulu dari penerima. Buka percakapannya lalu ketuk "Minta izin kirim pesan".')
@@ -616,7 +621,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const kunciTerbuka = layar.j === 'orang' ? layar.anggota.id : layar.j === 'grup' ? kunciGrup(layar.grup.id) : null
   useEffect(() => {
     if (!kunciTerbuka || !tersambung) return
-    const baru = (pesan[kunciTerbuka] ?? []).filter(p => !p.saya && p.ref && !p.dilapor && !p.dihapus)
+    const baru = (pesan[kunciTerbuka] ?? []).filter(p => !p.saya && p.ref && !p.dilapor && !p.dihapus && !(p.senyap && p.dibukaPada == null))
     if (!baru.length) return
     const perPengirim: Record<string, string[]> = {}
     for (const p of baru) (perPengirim[p.dari] ??= []).push(p.ref!)
@@ -624,6 +629,43 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const ids = new Set(baru.map(p => p.id))
     setPesan(x => ({ ...x, [kunciTerbuka]: (x[kunciTerbuka] ?? []).map(p => (ids.has(p.id) ? { ...p, dilapor: true } : p)) }))
   }, [kunciTerbuka, pesan, tersambung])
+
+  // ── Mode senyap ──────────────────────────────────────────────────────────────
+  /** Musnahkan isi asli pesan senyap yang sudah lewat 60 detik (atau semua yang terbuka bila `semua`). */
+  const jalankanPemusnah = useCallback((semua = false) => {
+    const kini = Date.now()
+    const ada = Object.values(pesanRef.current).some(d => d.some(p => harusMusnah(p, kini, semua)))
+    if (!ada) return
+    setPesan(x => Object.fromEntries(Object.entries(x).map(([k, d]) => [k, d.some(p => harusMusnah(p, kini, semua)) ? d.map(p => (harusMusnah(p, kini, semua) ? musnahkan(p) : p)) : d])))
+  }, [])
+  const adaTerbuka = useMemo(() => Object.values(pesan).some(d => d.some(p => p.senyap && !p.musnah && p.dibukaPada != null)), [pesan])
+  useEffect(() => {
+    if (!dimuat) return
+    jalankanPemusnah()
+    if (!adaTerbuka) return
+    const t = setInterval(() => jalankanPemusnah(), 1000)
+    return () => clearInterval(t)
+  }, [dimuat, adaTerbuka, jalankanPemusnah])
+  // Aplikasi ditinggalkan → semua isi senyap yang sedang terbuka langsung dimusnahkan.
+  useEffect(() => {
+    const l = AppState.addEventListener('change', st => { if (st === 'background') jalankanPemusnah(true) })
+    return () => l.remove()
+  }, [jalankanPemusnah])
+  /** Ketuk pesan senyap: verifikasi biometrik (bila perangkat punya) lalu isi asli terlihat 60 detik. */
+  const bukaSenyap = async (kunci: string, p: Pesan) => {
+    try {
+      const t = await biometrikTersedia()
+      if (t.ada && !(await verifikasiBiometrik('Buka pesan senyap'))) return
+    } catch { /* perangkat tanpa modul biometrik: tetap boleh dibuka */ }
+    ubahPesan(kunci, p.id, m => (m.musnah || m.dibukaPada != null ? m : { ...m, dibukaPada: Date.now() }))
+  }
+  const ubahSenyap = (kunci: string, aktif: boolean) => {
+    Alert.alert(aktif ? 'Matikan mode senyap?' : 'Nyalakan mode senyap?',
+      aktif ? 'Pesan berikutnya kembali seperti biasa dan tersimpan di riwayat.'
+        : 'Semua peserta akan diberi tahu. Pesan berikutnya tampil acak, harus diketuk untuk dibaca, dan isi aslinya musnah dari setiap HP 60 detik setelah dibuka.',
+      [{ text: 'Batal', style: 'cancel' }, { text: aktif ? 'Matikan' : 'Nyalakan', onPress: () => { kirimKe(kunci, aktif ? ISI_SENYAP_PADAM : ISI_SENYAP_NYALA) } }])
+  }
+  const tandaAir = `${sesi.nama} · ${jam(Date.now())}`
 
   /** Pengirim asli sebuah pesan (id + nama) untuk dibawa saat diteruskan. */
   const asalPesan = (p: Pesan) => ({ d: p.saya ? sesi.id : p.dari, n: p.saya ? sesi.nama : namaAnggota.get(p.dari) ?? namaGrup[p.dari] ?? 'Anggota' })
@@ -652,7 +694,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const bukaMenu = (kunci: string, p: Pesan, info: Layar, untukSemua?: () => void) => {
     const item: ItemMenu[] = []
     const belum = p.status === 'gagal' || p.status === 'mengirim' // belum sampai server: tanpa balas/ubah/info/reaksi
-    if (!p.dihapus && !belum) {
+    if (!p.dihapus && !belum && !p.senyap) {
       if (p.ref) item.push({ label: 'Balas', aksi: () => setBalasan({ kunci, p }) })
       if (p.saya && p.ref) item.push({ label: 'Ubah pesan', aksi: () => { setBalasan(null); setSunting({ kunci, p }) } })
       item.push({ label: 'Teruskan', aksi: () => setLayar({ j: 'teruskan', isi: p.teks, kunciAsal: kunci, asal: asalPesan(p), balik: layarRef.current }) })
@@ -661,7 +703,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     if (p.saya && !belum) item.push({ label: 'Info pesan', aksi: () => setLayar(info) })
     item.push({ label: 'Hapus untuk saya', aksi: () => hapusLokal(kunci, p.id) })
     if (untukSemua) item.push({ label: 'Hapus untuk semua', bahaya: true, aksi: untukSemua })
-    setMenuReaksi(!p.dihapus && !belum && p.ref ? { saatIni: p.reaksi?.[sesi.id], pilih: e => reaksiPesan(kunci, p, e) } : null)
+    setMenuReaksi(!p.dihapus && !belum && !p.senyap && p.ref ? { saatIni: p.reaksi?.[sesi.id], pilih: e => reaksiPesan(kunci, p, e) } : null)
     setMenuPesan(item)
   }
 
@@ -678,6 +720,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         bukaInfo={() => setLayar({ j: 'profil', jenis: 'anggota', anggota: lawan, balik: layar })}
         judul={lawan.nama}
         saya={sesi.id}
+        senyap={{ aktif: modeSenyap(pesan[lawan.id] ?? []), ubah: () => ubahSenyap(lawan.id, modeSenyap(pesan[lawan.id] ?? [])) }}
+        bukaSenyap={p => bukaSenyap(lawan.id, p)}
+        tandaAir={tandaAir}
         bilahAtas={<BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar })} />}
         bilahIzin={izin[lawan.id] && izin[lawan.id] !== 'IZIN' ? (
           <BilahIzin
@@ -732,6 +777,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         avatar={kn ? (kn.sayaPemohon ? <LambangKanal nama={kn.nama} ukuran={36} /> : <Avatar jenis="anggota" id={kn.pemohon.id} v={kn.pemohon.fotoV} nama={kn.pemohon.nama} ukuran={36} />) : <Avatar jenis="grup" id={g.id} v={grup.find(x => x.id === g.id)?.fotoV} nama={g.nama} ukuran={36} />}
         judul={g.nama}
         saya={sesi.id}
+        senyap={{ aktif: modeSenyap(pesan[k] ?? []), ubah: !kn && (g.peranSaya === 'ADMIN_GRUP' || adalahAdmin) ? () => ubahSenyap(k, modeSenyap(pesan[k] ?? [])) : undefined }}
+        bukaSenyap={p => bukaSenyap(k, p)}
+        tandaAir={tandaAir}
         bilahAtas={kn ? undefined : <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar })} />}
         subjudul={kn ? (kn.sayaPemohon ? 'Kanal resmi · pribadi & terenkripsi' : `Kanal ${kn.nama} · ${Math.max(0, g.jumlah - 1)} petugas`) : `${g.jumlah} anggota`}
         grup
@@ -787,7 +835,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         belumBaca={id => belumBaca[kunciGrup(id)] ?? 0}
         terakhir={id => {
           const p = (pesan[kunciGrup(id)] ?? []).slice(-1)[0]
-          return p ? { waktu: p.waktu, cuplikan: p.dihapus ? 'Pesan ini dihapus' : `${p.saya ? 'Anda: ' : ''}${ringkas(p.teks)}` } : null
+          return p ? { waktu: p.waktu, cuplikan: p.dihapus ? 'Pesan ini dihapus' : `${p.saya ? 'Anda: ' : ''}${p.senyap ? '🕶 Pesan senyap' : ringkas(p.teks)}` } : null
         }}
       />
     )
@@ -1118,7 +1166,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       else if (grupIni) pengirim = `${(anggota.find(a => a.id === terakhir.dari)?.nama ?? 'Anggota').split(' ')[0]}: `
     }
     const cuplikan = n > 0 && !terakhir ? (n > 1 ? `${n} pesan baru` : 'Pesan baru')
-      : terakhir ? (terakhir.dihapus ? 'Pesan ini dihapus' : `${pengirim}${ringkas(terakhir.teks)}`) : 'Ketuk untuk mulai mengobrol'
+      : terakhir ? (terakhir.dihapus ? 'Pesan ini dihapus' : `${pengirim}${terakhir.senyap ? '🕶 Pesan senyap' : ringkas(terakhir.teks)}`) : 'Ketuk untuk mulai mengobrol'
     // Pesan terakhir saya yang masih diproses: tampilkan putaran/jam kecil di depan cuplikan
     const tahap = terakhir ? keadaanKirim(terakhir) : null
     return (
