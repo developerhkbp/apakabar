@@ -225,6 +225,80 @@ enum Lampiran {
   }
 
   /// Mengubah foto (mis. HEIC/HEIF) menjadi JPEG dengan orientasi diterapkan. Null bila gagal didekode.
+  /// Penanda kebocoran: salinan JPEG foto dengan tanda air miring berulang + pita bawah berisi `teks`
+  /// (nama · nomor · waktu · kode pelacak). Dipakai saat foto diunduh/dibagikan keluar aplikasi.
+  static func tandaiGambar(sumber: String, teks: String) -> String? {
+    guard let cg = gambarKecil(URL(fileURLWithPath: bersihkan(sumber)), maks: 4096) else { return nil }
+    let w = CGFloat(cg.width), h = CGFloat(cg.height)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    let ns = teks as NSString
+    let gambar = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: format).image { ctx in
+      UIImage(cgImage: cg).draw(in: CGRect(x: 0, y: 0, width: w, height: h))
+      let c = ctx.cgContext
+      let sisi = min(w, h)
+
+      // tanda air miring berulang
+      let uk = max(14, sisi / 32)
+      let bayang = NSShadow()
+      bayang.shadowColor = UIColor(white: 0, alpha: 0.27)
+      bayang.shadowBlurRadius = 2
+      let atr: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: uk), .foregroundColor: UIColor(white: 1, alpha: 0.25), .shadow: bayang]
+      let langkah = ns.size(withAttributes: atr).width + uk * 3
+      let diag = hypot(w, h)
+      c.saveGState()
+      c.translateBy(x: w / 2, y: h / 2)
+      c.rotate(by: -.pi / 6)
+      c.translateBy(x: -w / 2, y: -h / 2)
+      var y = -diag / 2
+      var baris = 0
+      while y < h + diag / 2 {
+        var x = -diag / 2 + (baris % 2 == 1 ? langkah / 2 : 0)
+        while x < w + diag / 2 { ns.draw(at: CGPoint(x: x, y: y), withAttributes: atr); x += langkah }
+        y += uk * 5
+        baris += 1
+      }
+      c.restoreGState()
+
+      // pita bawah yang terbaca jelas
+      var ukPita = max(12, sisi / 40)
+      let pad = ukPita * 0.8
+      var atrPita: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: ukPita), .foregroundColor: UIColor.white]
+      while ns.size(withAttributes: atrPita).width > w - 2 * pad && ukPita > 8 {
+        ukPita *= 0.9
+        atrPita[.font] = UIFont.boldSystemFont(ofSize: ukPita)
+      }
+      let tinggi = ukPita * 2.2
+      UIColor(white: 0, alpha: 0.63).setFill()
+      c.fill(CGRect(x: 0, y: h - tinggi, width: w, height: tinggi))
+      let tinggiTeks = ns.size(withAttributes: atrPita).height
+      ns.draw(at: CGPoint(x: pad, y: h - tinggi + (tinggi - tinggiTeks) / 2), withAttributes: atrPita)
+    }
+    guard let jpeg = gambar.jpegData(compressionQuality: 0.92) else { return nil }
+    let tujuan = FileManager.default.temporaryDirectory.appendingPathComponent("tanda-\(UUID().uuidString).jpg")
+    do { try jpeg.write(to: tujuan) } catch { return nil }
+    return tujuan.path
+  }
+
+  static func bacaBase64(sumber: String) throws -> String {
+    try Data(contentsOf: URL(fileURLWithPath: bersihkan(sumber))).base64EncodedString()
+  }
+
+  /// Menulis salinan bertanda (base64) ke folder sementara dengan nama asli berkas; mengembalikan jalurnya.
+  static func tulisBase64(data: String, nama: String) throws -> String {
+    guard let isi = Data(base64Encoded: data, options: .ignoreUnknownCharacters) else {
+      throw NSError(domain: "Lampiran", code: 1, userInfo: [NSLocalizedDescriptionKey: "Data berkas tidak sah"])
+    }
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tanda/\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    var aman = nama.components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|")).joined(separator: "_")
+    if aman.trimmingCharacters(in: .whitespaces).isEmpty { aman = "berkas" }
+    let tujuan = folder.appendingPathComponent(aman)
+    try isi.write(to: tujuan)
+    return tujuan.path
+  }
+
   static func keJpeg(sumber: String) -> String? {
     guard let g = gambarKecil(URL(fileURLWithPath: bersihkan(sumber)), maks: 4096),
           let jpeg = UIImage(cgImage: g).jpegData(compressionQuality: 0.9) else { return nil }

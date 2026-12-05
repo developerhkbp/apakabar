@@ -253,5 +253,8 @@ class SignalProtocolModule : Module() {
     AsyncFunction("pdfJumlah") { sumber: String -> Lampiran.pdfJumlah(sumber) }
     AsyncFunction("pdfHalaman") { sumber: String, indeks: Int, lebar: Int -> Lampiran.pdfHalaman(sumber, indeks, lebar, appContext.reactContext!!.cacheDir) }
     Function("ukuranBerkas") { sumber: String -> Lampiran.ukuran(sumber) }
+    AsyncFunction("tandaiGambar") { sumber: String, teks: String -> Lampiran.tandaiGambar(sumber, teks, appContext.reactContext!!.cacheDir) }
+    AsyncFunction("bacaBase64") { sumber: String -> Lampiran.bacaBase64(sumber) }
+    AsyncFunction("tulisBase64") { data: String, nama: String -> Lampiran.tulisBase64(data, nama, appContext.reactContext!!.cacheDir) }
   }
 }

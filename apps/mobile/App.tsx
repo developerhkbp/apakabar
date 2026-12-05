@@ -40,6 +40,7 @@ import { MenuPesan, type ItemMenu } from './src/layar/MenuPesan'
 import { Onboarding } from './src/layar/Onboarding'
 import { adaMasalah, PerangkatTidakAman, useKeamananPerangkat } from './src/layar/PerangkatTidakAman'
 import { Pengaturan } from './src/layar/Pengaturan'
+import { LacakDokumen } from './src/layar/LacakDokumen'
 import { Logo, Wordmark } from './src/logo'
 import { useTarikSegarkan } from './src/segarkan'
 import { JamKecil, keadaanKirim, PutaranKecil } from './src/tanda'
@@ -148,6 +149,7 @@ type Layar =
   | { j: 'infoPesan'; kunci: string; id: string; grup?: RingkasGrup; lawan?: Anggota; balik: Layar }
   | { j: 'buatGrup' }
   | { j: 'admin' }
+  | { j: 'lacak' }
   | { j: 'pengaturan' }
   | { j: 'favorit' }
   | { j: 'status'; id: string; balik: Layar }
@@ -1130,6 +1132,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     )
   }
   if (layar.j === 'admin') return <Admin sesi={sesiSaya} kembali={() => setLayar({ j: 'daftar' })} />
+  if (layar.j === 'lacak' && peran === 'ADMIN_UTAMA') return <LacakDokumen kembali={() => setLayar({ j: 'daftar' })} />
 
   // Beranda hanya memuat obrolan yang sudah berjalan, yang terbaru di atas. Anggota lain (bisa ribuan)
   // tidak ditampilkan semua: dicari lewat kolom cari, atau dipilih dari "Obrolan baru".
@@ -1458,6 +1461,7 @@ function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, buka, kelua
         <View style={{ marginHorizontal: 12, marginTop: 14, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
           {baris('Kelola anggota', () => buka({ j: 'admin' }), { lencana: menunggu, urai: menunggu ? `${menunggu} permohonan menunggu` : undefined })}
           {baris('Grup baru', () => buka({ j: 'buatGrup' }))}
+          {peran === 'ADMIN_UTAMA' ? baris('Lacak kebocoran dokumen', () => buka({ j: 'lacak' }), { urai: 'Siapa mengunduh berkas apa' }) : null}
         </View>
       ) : null}
       <View style={{ marginHorizontal: 12, marginTop: 14, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>

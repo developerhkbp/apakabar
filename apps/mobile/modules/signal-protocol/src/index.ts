@@ -57,6 +57,12 @@ type Native = {
   /** Render satu halaman PDF menjadi JPEG di cache. */
   pdfHalaman(sumber: string, indeks: number, lebar: number): Promise<{ uri: string; w: number; h: number } | null>
   ukuranBerkas(sumber: string): number
+  /** Salinan JPEG foto bertanda air (nama · nomor · waktu · kode pelacak); jalur tanpa file://, null bila gagal. */
+  tandaiGambar(sumber: string, teks: string): Promise<string | null>
+  /** Isi berkas sebagai base64 (untuk menandai PDF di JS). */
+  bacaBase64(sumber: string): Promise<string>
+  /** Tulis base64 ke berkas sementara bernama `nama`; mengembalikan jalur tanpa file://. */
+  tulisBase64(data: string, nama: string): Promise<string>
   /** Khusus iOS: salinan berkas bernama asli (jalur tanpa file://) untuk lembar Bagikan. */
   salinDenganNama?(sumber: string, nama: string): Promise<string>
   /** Isi yang dibagikan dari aplikasi lain lewat menu Bagikan (dibaca sekali); uri kosong = berkas gagal disalin/terlalu besar. */

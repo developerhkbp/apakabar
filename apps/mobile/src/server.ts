@@ -289,6 +289,17 @@ export async function daftarGrupLengkap(t: string): Promise<RingkasGrup[]> {
   ]
 }
 
+// ── Jejak berkas (penanda kebocoran dokumen) ─────────────────────────────────
+export type JejakBerkas = {
+  id: string; kode: string; berkasId: string; namaBerkas: string; mime: string; jenis: 'UNDUH' | 'BAGIKAN'; ditandai: boolean; dibuatPada: string
+  anggota: { id: string; nama: string; nomorHp: string }
+}
+export const labelJejak = () => api<{ label: string }>('GET', '/jejak/label', undefined, tokenSekarang())
+export const catatJejak = (d: { berkasId: string; namaBerkas: string; mime: string; jenis: 'UNDUH' | 'BAGIKAN'; ditandai: boolean }) =>
+  api<{ kode: string; label: string }>('POST', '/jejak', d, tokenSekarang())
+export const lacakJejak = (q?: string) => api<JejakBerkas[]>('GET', `/jejak/lacak${q ? `?q=${encodeURIComponent(q)}` : ''}`, undefined, tokenSekarang())
+export const jejakPerBerkas = (berkasId: string) => api<JejakBerkas[]>('GET', `/jejak/lacak/berkas/${encodeURIComponent(berkasId)}`, undefined, tokenSekarang())
+
 // ── Pengumuman ─────────────────────────────────────────────────────────────────
 export type StatusPengumuman = 'DRAFT' | 'USULAN' | 'DITOLAK' | 'RILIS'
 export type LampiranPengumuman = ({ jenis: 'berkas' } & Lampiran) | { jenis: 'tautan'; url: string; judul?: string }

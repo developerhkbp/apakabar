@@ -50,6 +50,7 @@ model Anggota {
   keanggotaanGrup  AnggotaGrup[]
   statusHarian     StatusHarian[]
   komentarStatus   StatusKomentar[]
+  jejakBerkas      JejakBerkas[]
 }
 
 // Status harian ("Apa kabar Anda hari ini?"). Satu status aktif per anggota, berlaku 24 jam, tampil untuk teman
@@ -281,4 +282,28 @@ model Berkas {
   kedaluwarsa DateTime
 
   @@index([kedaluwarsa])
+}
+
+enum JenisJejak {
+  UNDUH
+  BAGIKAN
+}
+
+// Jejak berkas: setiap lampiran yang dikeluarkan dari aplikasi (unduh / bagikan) mendapat kode pelacak unik yang
+// ditanam bersama nama + nomor penerima di salinan berkasnya. Hanya catatan; isi berkas tidak pernah terbaca server.
+model JejakBerkas {
+  id         String     @id @default(cuid())
+  kode       String     @unique // mis. K7Q2-M9XA
+  anggotaId  String
+  anggota    Anggota    @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
+  berkasId   String // id blob lampiran (sama untuk semua penerima pesan yang sama)
+  namaBerkas String
+  mime       String
+  jenis      JenisJejak
+  ditandai   Boolean // penanda tertanam di salinan berkas (PDF/foto); false = hanya dicatat
+  dibuatPada DateTime   @default(now())
+
+  @@index([berkasId])
+  @@index([anggotaId, dibuatPada])
+  @@index([dibuatPada])
 }

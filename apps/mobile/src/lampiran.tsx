@@ -9,6 +9,7 @@ import Signal from '../modules/signal-protocol/src'
 import { adalahAudio, adalahFoto, adalahVideo, type Lampiran } from './konten'
 import { PemutarSuara } from './suara'
 import { TombolKembali } from './ui'
+import { labelSaya, siapkanSalinan } from './jejak'
 
 /** Pesan singkat: toast di Android, peringatan sederhana di iOS (iOS tidak punya toast). */
 const kabar = (pesan: string, lama = false) => {
@@ -193,6 +194,19 @@ export function IsiLampiran({ daftar, buka, tekanLama, ambil }: { daftar: Lampir
   )
 }
 
+/** Tanda air samar berulang (nama · nomor pembaca) di atas penampil, agar foto layar dari HP lain bisa ditelusuri. */
+function TandaAirLayar({ teks }: { teks: string }) {
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', justifyContent: 'space-around' }]}>
+      {Array.from({ length: 9 }, (_, i) => (
+        <Text key={i} numberOfLines={1} style={{ color: 'rgba(255,255,255,0.13)', fontSize: 15, fontWeight: '700', width: '220%', marginLeft: i % 2 ? '-40%' : '-70%', transform: [{ rotate: '-28deg' }] }}>
+          {`${teks}      ${teks}      ${teks}`}
+        </Text>
+      ))}
+    </View>
+  )
+}
+
 const jarak = (t: readonly { pageX: number; pageY: number }[]) => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY)
 
 /** Gambar yang bisa diperbesar: cubit dua jari, geser saat diperbesar, ketuk dua kali untuk zoom/kembali. */
@@ -296,6 +310,8 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
   const [ulang, setUlang] = useState(0)
   const [menyimpan, setMenyimpan] = useState(false)
   const dokumen = !(adalahFoto(l) || adalahVideo(l))
+  const [label, setLabel] = useState<string | null>(null)
+  useEffect(() => { labelSaya().then(setLabel).catch(() => {}) }, [])
 
   useEffect(() => {
     let batal = false
@@ -315,23 +331,40 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
     return () => { batal = true }
   }, [l, ulang])
 
+  // Setiap berkas yang keluar dari aplikasi dicatat (kode pelacak) dan diberi penanda nama + nomor penerima.
   const simpan = async () => {
     if (!uri || menyimpan) return
     setMenyimpan(true)
     try {
-      if (Platform.OS === 'ios' && dokumen) {
+      const iosDokumen = Platform.OS === 'ios' && dokumen
+      const b = await siapkanSalinan(l, uri, iosDokumen ? 'BAGIKAN' : 'UNDUH')
+      const kode = b.ditandai ? ` · kode ${b.kode}` : ''
+      if (iosDokumen) {
         // iOS tidak punya folder Unduhan bersama: simpan lewat lembar Bagikan → "Simpan ke File"
-        await bagikanBerkas(uri, l)
+        await bagikanBerkas(b.uri, { ...l, n: b.nama, m: b.mime })
       } else {
-        const heif = /^image\/hei[cf]/i.test(l.m)
-        const nama = heif ? l.n.replace(/\.hei[cf]$/i, '') + '.jpg' : l.n
-        const mime = heif ? 'image/jpeg' : l.m
-        const ok = await Signal.simpanKeGaleri(uri, nama, mime)
-        if (Platform.OS === 'ios') kabar(ok ? 'Tersimpan di app Foto' : 'Gagal menyimpan. Izinkan ApaKabaR menambah ke Foto di Pengaturan iPhone.', !ok)
-        else kabar(ok ? (dokumen ? 'Tersimpan di folder Unduhan (Apa Kabar)' : 'Tersimpan di galeri (album Apa Kabar)') : 'Gagal menyimpan')
+        const heif = /^image\/hei[cf]/i.test(b.mime)
+        const nama = heif ? b.nama.replace(/\.hei[cf]$/i, '') + '.jpg' : b.nama
+        const mime = heif ? 'image/jpeg' : b.mime
+        const ok = await Signal.simpanKeGaleri(b.uri, nama, mime)
+        if (Platform.OS === 'ios') kabar(ok ? `Tersimpan di app Foto${kode}` : 'Gagal menyimpan. Izinkan ApaKabaR menambah ke Foto di Pengaturan iPhone.', !ok)
+        else kabar(ok ? (dokumen ? `Tersimpan di folder Unduhan (Apa Kabar)${kode}` : `Tersimpan di galeri (album Apa Kabar)${kode}`) : 'Gagal menyimpan', true)
       }
-    } catch {
-      kabar('Gagal menyimpan. Perbarui aplikasi lalu coba lagi.', true)
+    } catch (e) {
+      const pesan = (e as Error)?.message
+      if (pesan) Alert.alert('Belum bisa diunduh', pesan)
+      else kabar('Gagal menyimpan. Perbarui aplikasi lalu coba lagi.', true)
+    }
+    setMenyimpan(false)
+  }
+  const bukaLain = async () => {
+    if (!uri || menyimpan) return
+    setMenyimpan(true)
+    try {
+      const b = await siapkanSalinan(l, uri, 'BAGIKAN')
+      await bagikanBerkas(b.uri, { ...l, n: b.nama, m: b.mime })
+    } catch (e) {
+      Alert.alert('Belum bisa dibuka di aplikasi lain', (e as Error)?.message || 'Coba lagi.')
     }
     setMenyimpan(false)
   }
@@ -344,7 +377,7 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
         <Text style={{ color: '#fff', fontSize: 15, flex: 1 }} numberOfLines={1}>{l.n}</Text>
         {uri ? (
           <Pressable onPress={simpan} hitSlop={14} disabled={menyimpan} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF26', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7 }}>
-            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>{menyimpan ? 'Menyimpan…' : '⬇ Unduh'}</Text>
+            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>{menyimpan ? 'Menyiapkan…' : '⬇ Unduh'}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -368,8 +401,8 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
               <Text style={{ fontSize: 56 }}>📄</Text>
               <Text style={{ color: '#fff', textAlign: 'center', fontSize: 15 }}>{l.n}</Text>
               <Text style={{ color: '#aaa', fontSize: 12.5 }}>{ukuranTeks(l.u)}</Text>
-              <Pressable onPress={() => { bagikanBerkas(uri, l).catch(() => {}) }} style={{ backgroundColor: '#1976D2', borderRadius: 22, paddingHorizontal: 24, paddingVertical: 11 }}>
-                <Text style={{ color: '#fff', fontWeight: '600' }}>Buka dengan aplikasi lain</Text>
+              <Pressable onPress={bukaLain} disabled={menyimpan} style={{ backgroundColor: '#1976D2', borderRadius: 22, paddingHorizontal: 24, paddingVertical: 11, opacity: menyimpan ? 0.6 : 1 }}>
+                <Text style={{ color: '#fff', fontWeight: '600' }}>{menyimpan ? 'Menyiapkan…' : 'Buka dengan aplikasi lain'}</Text>
               </Pressable>
             </View>
           )
@@ -378,6 +411,7 @@ export function Penampil({ l, ambil, tutup }: { l: Lampiran; ambil: (l: Lampiran
         ) : (
           <GambarZoom uri={uri} />
         )}
+        {uri && label && !adalahVideo(l) ? <TandaAirLayar teks={label} /> : null}
       </View>
     </View>
   )

@@ -5,6 +5,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -240,4 +243,70 @@ object Lampiran {
   }
 
   fun ukuran(sumber: String): Double = File(bersihkan(sumber)).length().toDouble()
+
+  /**
+   * Penanda kebocoran: salinan JPEG foto dengan tanda air miring berulang + pita bawah berisi `teks`
+   * (nama · nomor · waktu · kode pelacak). Dipakai saat foto diunduh/dibagikan keluar aplikasi.
+   */
+  fun tandaiGambar(sumber: String, teks: String, cache: File): String? {
+    val jalur = bersihkan(sumber)
+    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(jalur, o)
+    if (o.outWidth <= 0) return null
+    var s = 1
+    while (o.outWidth / s > 4096 || o.outHeight / s > 4096) s *= 2
+    var asli = BitmapFactory.decodeFile(jalur, BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
+    val arah = try { ExifInterface(jalur).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) } catch (e: Exception) { 1 }
+    val sudut = when (arah) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f }
+    if (sudut != 0f) asli = Bitmap.createBitmap(asli, 0, 0, asli.width, asli.height, Matrix().apply { postRotate(sudut) }, true)
+    val bmp = asli.copy(Bitmap.Config.ARGB_8888, true) ?: return null
+    val c = Canvas(bmp)
+    val w = bmp.width.toFloat()
+    val h = bmp.height.toFloat()
+    val sisi = minOf(w, h)
+
+    // tanda air miring berulang di seluruh gambar
+    val uk = maxOf(14f, sisi / 32f)
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      color = Color.WHITE; alpha = 64; textSize = uk; typeface = Typeface.DEFAULT_BOLD
+      setShadowLayer(2f, 0f, 0f, Color.argb(70, 0, 0, 0))
+    }
+    val langkah = p.measureText(teks) + uk * 3
+    val diag = Math.hypot(w.toDouble(), h.toDouble()).toFloat()
+    c.save()
+    c.rotate(-30f, w / 2f, h / 2f)
+    var y = -diag / 2f
+    var baris = 0
+    while (y < h + diag / 2f) {
+      var x = -diag / 2f + (if (baris % 2 == 1) langkah / 2f else 0f)
+      while (x < w + diag / 2f) { c.drawText(teks, x, y, p); x += langkah }
+      y += uk * 5f
+      baris++
+    }
+    c.restore()
+
+    // pita bawah yang terbaca jelas
+    val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = maxOf(12f, sisi / 40f); typeface = Typeface.DEFAULT_BOLD }
+    val pad = tp.textSize * 0.8f
+    while (tp.measureText(teks) > w - 2 * pad && tp.textSize > 8f) tp.textSize = tp.textSize * 0.9f
+    val tinggi = tp.textSize * 2.2f
+    c.drawRect(0f, h - tinggi, w, h, Paint().apply { color = Color.argb(160, 0, 0, 0) })
+    c.drawText(teks, pad, h - (tinggi - tp.textSize) / 2f - tp.descent() / 2f, tp)
+
+    val folder = File(cache, "tanda").apply { mkdirs() }
+    val tujuan = File(folder, "tanda-${System.currentTimeMillis()}.jpg")
+    FileOutputStream(tujuan).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+    return tujuan.absolutePath
+  }
+
+  fun bacaBase64(sumber: String): String = Base64.encodeToString(File(bersihkan(sumber)).readBytes(), Base64.NO_WRAP)
+
+  /** Menulis salinan bertanda (base64) ke cache dengan nama asli berkas; mengembalikan jalurnya. */
+  fun tulisBase64(data: String, nama: String, cache: File): String {
+    val folder = File(cache, "tanda/${System.currentTimeMillis()}").apply { mkdirs() }
+    val aman = nama.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "berkas" }
+    val tujuan = File(folder, aman)
+    tujuan.writeBytes(Base64.decode(data, Base64.DEFAULT))
+    return tujuan.absolutePath
+  }
 }

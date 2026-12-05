@@ -189,6 +189,16 @@ public class SignalProtocolModule: Module {
     AsyncFunction("keJpeg") { (sumber: String) -> String? in Lampiran.keJpeg(sumber: sumber) }
       .runOnQueue(antreanBerkas)
 
+    AsyncFunction("tandaiGambar") { (sumber: String, teks: String) -> String? in
+      Lampiran.tandaiGambar(sumber: sumber, teks: teks)
+    }.runOnQueue(antreanBerkas)
+
+    AsyncFunction("bacaBase64") { (sumber: String) throws -> String in try Lampiran.bacaBase64(sumber: sumber) }
+      .runOnQueue(antreanBerkas)
+
+    AsyncFunction("tulisBase64") { (data: String, nama: String) throws -> String in try Lampiran.tulisBase64(data: data, nama: nama) }
+      .runOnQueue(antreanBerkas)
+
     AsyncFunction("simpanKeGaleri") { (sumber: String, nama: String, mime: String) -> Bool in
       Lampiran.simpanKeGaleri(sumber: sumber, nama: nama, mime: mime)
     }.runOnQueue(antreanBerkas)
