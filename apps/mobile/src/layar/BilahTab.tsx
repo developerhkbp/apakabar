@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import Svg, { Path, Rect } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ABU, HIJAU_TUA } from '../gaya'
 
@@ -44,12 +46,22 @@ function Ikon({ tab, warna }: { tab: Tab; warna: string }) {
   )
 }
 
-/** Seberapa tinggi gelembung tombol tengah menonjol di atas bilah. */
-const TONJOL = 32
-
 const LABEL: Record<Tab, string> = { obrolan: 'Obrolan', pengumuman: 'Pengumuman', kanal: 'Channel', profil: 'Profil' }
 
-/** Tombol "Pesan baru" di tengah bilah: lingkaran biru yang menggelembung ke atas melewati garis bilah. */
+/** Tinggi ruang transparan di atas bilah, tempat tombol tengah menonjol. */
+const TONJOL = 34
+/** Ukuran tombol tengah dan lekukan bilah di sekelilingnya. */
+const TOMBOL = 58
+const LEKUK_LEBAR = 60 // setengah lebar mulut lekukan
+const LEKUK_DALAM = 36 // kedalaman lekukan dari garis atas bilah
+
+/** Garis atas bilah dengan lekukan mangkuk yang halus di tengah (tempat tombol Pesan baru duduk). */
+function jalurAtas(w: number, cx: number) {
+  const t = TONJOL, a = LEKUK_LEBAR, d = LEKUK_DALAM
+  return `M0,${t} H${cx - a} C${cx - a + 24},${t} ${cx - 36},${t + d} ${cx},${t + d} C${cx + 36},${t + d} ${cx + a - 24},${t} ${cx + a},${t} H${w}`
+}
+
+/** Tombol "Pesan baru": lingkaran biru dengan tanda + yang duduk di lekukan bilah. */
 function TombolTengah({ tekan }: { tekan: () => void }) {
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
@@ -57,28 +69,17 @@ function TombolTengah({ tekan }: { tekan: () => void }) {
         onPress={tekan}
         accessibilityRole="button"
         accessibilityLabel="Pesan baru"
-        hitSlop={6}
-        style={({ pressed }) => ({ alignItems: 'center', marginTop: -TONJOL, transform: [{ scale: pressed ? 0.93 : 1 }] })}
+        hitSlop={8}
+        style={({ pressed }) => ({
+          // pusat tombol tepat di garis atas bilah, menyisakan celah merata di dalam lekukan
+          marginTop: -(6 + TOMBOL / 2), width: TOMBOL, height: TOMBOL, borderRadius: TOMBOL / 2,
+          backgroundColor: pressed ? '#1565C0' : '#1976D2', alignItems: 'center', justifyContent: 'center',
+          elevation: 6, shadowColor: '#0B4F8A', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
+          transform: [{ scale: pressed ? 0.94 : 1 }],
+        })}
       >
-        {/* cincin putih = gelembung yang menonjol dari bilah */}
-        <View style={{
-          width: 68, height: 68, borderRadius: 34, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
-          elevation: 8, shadowColor: HIJAU_TUA, shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: -2 },
-        }}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#1976D2', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {/* kilau setengah atas agar tampak membulat */}
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 28, backgroundColor: 'rgba(255,255,255,0.14)' }} />
-            {/* gelembung obrolan dengan tanda + */}
-            <View style={{ width: 26, height: 26 }}>
-              <View style={{ width: 26, height: 21, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ position: 'absolute', width: 11, height: 2.6, borderRadius: 1.3, backgroundColor: '#1976D2' }} />
-                <View style={{ position: 'absolute', width: 2.6, height: 11, borderRadius: 1.3, backgroundColor: '#1976D2' }} />
-              </View>
-              <View style={{ position: 'absolute', left: 5, top: 19, width: 0, height: 0, borderTopWidth: 6, borderTopColor: '#fff', borderRightWidth: 6, borderRightColor: 'transparent' }} />
-            </View>
-          </View>
-        </View>
-        <Text style={{ fontSize: 11.5, fontWeight: '800', color: HIJAU_TUA, marginTop: 1 }}>Pesan baru</Text>
+        <View style={{ position: 'absolute', width: 24, height: 3, borderRadius: 1.5, backgroundColor: '#fff' }} />
+        <View style={{ position: 'absolute', width: 3, height: 24, borderRadius: 1.5, backgroundColor: '#fff' }} />
       </Pressable>
     </View>
   )
@@ -87,11 +88,31 @@ function TombolTengah({ tekan }: { tekan: () => void }) {
 export function BilahTab({ aktif, pilih, lencana, pesanBaru }: { aktif: Tab; pilih: (t: Tab) => void; lencana?: Partial<Record<Tab, number>>; pesanBaru?: () => void }) {
   const insets = useSafeAreaInsets()
   const daftar = Object.keys(LABEL) as Tab[]
+  const [ukuran, setUkuran] = useState({ w: 0, h: 0 })
+  const atas = ukuran.w ? jalurAtas(ukuran.w, ukuran.w / 2) : ''
   return (
-    // Bilah diperluas ke atas (transparan, sentuhan diteruskan ke daftar di belakangnya) agar bagian gelembung yang
-    // menonjol tetap bisa diketuk — di Android sentuhan di luar batas induk tidak sampai ke tombol.
-    <View pointerEvents="box-none" style={{ flexDirection: 'row', marginTop: -TONJOL, paddingTop: TONJOL + 6, paddingBottom: Math.max(insets.bottom, 8) }}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: TONJOL, bottom: 0, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E6EBF0' }} />
+    // Bilah diperluas ke atas (transparan, sentuhan diteruskan ke daftar di belakangnya) agar tombol yang menonjol
+    // tetap bisa diketuk — di Android sentuhan di luar batas induk tidak sampai ke tombol.
+    <View
+      pointerEvents="box-none"
+      onLayout={e => { const { width, height } = e.nativeEvent.layout; setUkuran({ w: width, h: height }) }}
+      style={{ flexDirection: 'row', marginTop: -TONJOL, paddingTop: TONJOL + 6, paddingBottom: Math.max(insets.bottom, 8) }}
+    >
+      {ukuran.w ? (
+        <Svg pointerEvents="none" width={ukuran.w} height={ukuran.h} style={StyleSheet.absoluteFill}>
+          {pesanBaru ? (
+            <>
+              <Path d={`${atas} V${ukuran.h} H0 Z`} fill="#fff" />
+              <Path d={atas} stroke="#E6EBF0" strokeWidth={1} fill="none" />
+            </>
+          ) : (
+            <>
+              <Rect x={0} y={TONJOL} width={ukuran.w} height={ukuran.h - TONJOL} fill="#fff" />
+              <Rect x={0} y={TONJOL} width={ukuran.w} height={1} fill="#E6EBF0" />
+            </>
+          )}
+        </Svg>
+      ) : null}
       {daftar.flatMap((t, i) => {
         const on = t === aktif
         const warna = on ? HIJAU_TUA : ABU
