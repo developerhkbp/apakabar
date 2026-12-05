@@ -15,7 +15,7 @@ import { Admin } from './src/layar/Admin'
 import { BuatGrup, InfoGrup } from './src/layar/Grup'
 import { buka, bungkus, bungkusLampiran, cuplikanBalas, denganBalasan, gantiTeks, jadikanSenyap, ringkas, untukDiteruskan } from './src/konten'
 import { harusMusnah, ISI_SENYAP_NYALA, ISI_SENYAP_PADAM, modeSenyap, musnahkan } from './src/senyap'
-import { biometrikTersedia, verifikasiBiometrik } from './src/biometrik'
+import { biometrikAktif, verifikasiBiometrik } from './src/biometrik'
 import { hapusSalinanSenyap, saring, unggahSemua, type Terpilih } from './src/lampiran'
 import { TombolKembali } from './src/ui'
 import { IkonGrup } from './src/ikon'
@@ -393,7 +393,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const denganKutipan = (isi: string) => (b ? denganBalasan(isi, b) : isi)
     if (modeSenyap(pesanRef.current[kunci] ?? [])) {
       // peserta baru / perangkat lama: jangan kirim sama sekali daripada terbaca biasa
-      if (!(await semuaDukungSenyap(kunci))) { if (b) setBalasan(balasan); return false }
+      if (!(await wajibBiometrik('mengirim pesan senyap')) || !(await semuaDukungSenyap(kunci))) { if (b) setBalasan(balasan); return false }
       await kirimKe(kunci, jadikanSenyap(denganKutipan(teks))); return
     }
     await kirimKe(kunci, denganKutipan(teks), false, undefined, cariTautan(teks) ? async () => denganKutipan(await siapkanIsi(teks)) : undefined)
@@ -691,12 +691,23 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const l = AppState.addEventListener('change', st => { if (st === 'background') jalankanPemusnah(true) })
     return () => l.remove()
   }, [jalankanPemusnah])
-  /** Ketuk pesan senyap: verifikasi biometrik (bila perangkat punya) lalu isi asli terlihat 60 detik. */
+  /**
+   * Mode senyap selalu memakai biometrik: menyalakan, mengirim, dan membaca pesan senyap hanya bisa
+   * bila "Kunci dengan biometrik" sudah menyala di Pengaturan.
+   */
+  const wajibBiometrik = async (aksi: string) => {
+    if (await biometrikAktif()) return true
+    Alert.alert('Kunci biometrik belum aktif',
+      `Untuk ${aksi}, nyalakan dulu "Kunci dengan biometrik" di Pengaturan. Mode senyap selalu memakai sidik jari atau wajah Anda.`,
+      [{ text: 'Nanti', style: 'cancel' }, { text: 'Buka Pengaturan', onPress: () => setLayar({ j: 'pengaturan' }) }])
+    return false
+  }
+  /** Ketuk pesan senyap: wajib lolos biometrik, lalu isi asli terlihat selama waktu bacanya. */
   const bukaSenyap = async (kunci: string, p: Pesan) => {
+    if (!(await wajibBiometrik(p.halaman ? 'membuka dokumen senyap' : 'membaca pesan senyap'))) return false
     try {
-      const t = await biometrikTersedia()
-      if (t.ada && !(await verifikasiBiometrik(p.halaman ? 'Buka dokumen senyap' : 'Buka pesan senyap'))) return false
-    } catch { /* perangkat tanpa modul biometrik: tetap boleh dibuka */ }
+      if (!(await verifikasiBiometrik(p.halaman ? 'Buka dokumen senyap' : 'Buka pesan senyap'))) return false
+    } catch { return false }
     ubahPesan(kunci, p.id, m => (m.musnah || m.dibukaPada != null ? m : { ...m, dibukaPada: Date.now() }))
     return true
   }
@@ -730,6 +741,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
    */
   const kirimDokumenSenyap = async (kunci: string, teks: string, berkas: Terpilih[], progres: (n: number, total: number) => void, penerima: number) => {
     if (berkas.some(b => b.mime !== 'application/pdf' && !/\.pdf$/i.test(b.nama))) throw new Error('Dalam mode senyap hanya dokumen PDF yang dapat dikirim.')
+    if (!(await biometrikAktif())) throw new Error('Nyalakan dulu "Kunci dengan biometrik" di Pengaturan untuk mengirim dokumen senyap.')
     const galat = await periksaDukungan(kunci, 'senyap-dokumen')
     if (galat) throw new Error(galat)
     for (let i = 0; i < berkas.length; i++) {
@@ -742,6 +754,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     }
   }
   const ubahSenyap = async (kunci: string, aktif: boolean) => {
+    if (!aktif && !(await wajibBiometrik('menyalakan mode senyap'))) return
     if (!aktif && !(await semuaDukungSenyap(kunci))) return
     Alert.alert(aktif ? 'Matikan mode senyap?' : 'Nyalakan mode senyap?',
       aktif ? 'Pesan berikutnya kembali seperti biasa dan tersimpan di riwayat.'
@@ -1355,7 +1368,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 40 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
               <Logo ukuran={30} />
-              <Wordmark tinggi={24} varian={adalahAdmin ? 'putih' : 'terang'} />
+              <Wordmark tinggi={30} varian={adalahAdmin ? 'putih' : 'terang'} />
               {adalahAdmin ? (
                 <View style={{ backgroundColor: '#fff', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
                   <Text style={{ color: EMAS_TUA, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 }}>{peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN'}</Text>
