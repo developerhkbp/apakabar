@@ -1315,7 +1315,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       ) : (<>
       <FlatList
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: q ? 10 : 0, paddingBottom: 96 }}
+        contentContainerStyle={{ paddingTop: q ? 10 : 0, paddingBottom: 40 }}
         refreshControl={tarik}
         data={data}
         keyExtractor={(b, i) => (b.t === 'seksi' ? `s${b.label}` : b.t === 'grup' ? `g${b.g.id}` : `a${b.a.id}`) + i}
@@ -1336,7 +1336,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         ListEmptyComponent={q ? <Text style={s.kosong}>Tidak ada yang cocok dengan “{cari.trim()}”.</Text> : (
           <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: '#fff', borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#EBEFF3' }}>
             <Text style={{ fontSize: 16, fontWeight: '800', color: '#111B21' }}>Belum ada obrolan</Text>
-            <Text style={{ fontSize: 13.5, color: '#667781', textAlign: 'center', lineHeight: 19 }}>Ketuk tombol Obrolan baru di kanan bawah untuk mulai mengobrol.</Text>
+            <Text style={{ fontSize: 13.5, color: '#667781', textAlign: 'center', lineHeight: 19 }}>Ketuk tombol Pesan baru di tengah bawah untuk mulai mengobrol.</Text>
           </View>
         )}
         initialNumToRender={14}
@@ -1347,29 +1347,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           return barisObrolan(item.a.nama, item.a.id, false, () => setLayar({ j: 'orang', anggota: item.a }), <Avatar jenis="anggota" id={item.a.id} v={item.a.fotoV} nama={item.a.nama} />, item.a.id)
         }}
       />
-      <Pressable
-        onPress={() => setLayar({ j: 'kontak' })}
-        accessibilityRole="button"
-        accessibilityLabel="Obrolan baru"
-        style={({ pressed }) => ({
-          position: 'absolute', right: 16, bottom: 16, height: 56, borderRadius: 20, paddingLeft: 16, paddingRight: 20,
-          flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#1976D2', elevation: 6,
-          shadowColor: '#0B4F8A', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, transform: [{ scale: pressed ? 0.96 : 1 }],
-        })}
-      >
-        {/* ikon gelembung obrolan dengan tanda + (digambar dengan View, tanpa emoji) */}
-        <View style={{ width: 24, height: 24 }}>
-          <View style={{ width: 24, height: 20, borderRadius: 7, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ position: 'absolute', width: 10, height: 2.4, borderRadius: 1, backgroundColor: '#1976D2' }} />
-            <View style={{ position: 'absolute', width: 2.4, height: 10, borderRadius: 1, backgroundColor: '#1976D2' }} />
-          </View>
-          <View style={{ position: 'absolute', left: 4, top: 18, width: 0, height: 0, borderTopWidth: 6, borderTopColor: '#fff', borderRightWidth: 6, borderRightColor: 'transparent' }} />
-        </View>
-        <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>Obrolan baru</Text>
-      </Pressable>
       </>)}
       </View>
-      <BilahTab aktif={tab} pilih={pilihTab} lencana={{ obrolan: totalBelumBaca, kanal: belumBacaKanal() }} />
+      <BilahTab aktif={tab} pilih={pilihTab} lencana={{ obrolan: totalBelumBaca, kanal: belumBacaKanal() }} pesanBaru={() => setLayar({ j: 'kontak' })} />
       {menu ? (
         <Pressable style={s.tabirMenu} onPress={() => setMenu(false)}>
           <View style={s.menu}>

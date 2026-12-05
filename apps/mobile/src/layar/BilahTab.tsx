@@ -44,17 +44,59 @@ function Ikon({ tab, warna }: { tab: Tab; warna: string }) {
   )
 }
 
+/** Seberapa tinggi gelembung tombol tengah menonjol di atas bilah. */
+const TONJOL = 32
+
 const LABEL: Record<Tab, string> = { obrolan: 'Obrolan', pengumuman: 'Pengumuman', kanal: 'Channel', profil: 'Profil' }
 
-export function BilahTab({ aktif, pilih, lencana }: { aktif: Tab; pilih: (t: Tab) => void; lencana?: Partial<Record<Tab, number>> }) {
-  const insets = useSafeAreaInsets()
+/** Tombol "Pesan baru" di tengah bilah: lingkaran biru yang menggelembung ke atas melewati garis bilah. */
+function TombolTengah({ tekan }: { tekan: () => void }) {
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E6EBF0', paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) }}>
-      {(Object.keys(LABEL) as Tab[]).map(t => {
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <Pressable
+        onPress={tekan}
+        accessibilityRole="button"
+        accessibilityLabel="Pesan baru"
+        hitSlop={6}
+        style={({ pressed }) => ({ alignItems: 'center', marginTop: -TONJOL, transform: [{ scale: pressed ? 0.93 : 1 }] })}
+      >
+        {/* cincin putih = gelembung yang menonjol dari bilah */}
+        <View style={{
+          width: 68, height: 68, borderRadius: 34, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
+          elevation: 8, shadowColor: HIJAU_TUA, shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: -2 },
+        }}>
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#1976D2', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {/* kilau setengah atas agar tampak membulat */}
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 28, backgroundColor: 'rgba(255,255,255,0.14)' }} />
+            {/* gelembung obrolan dengan tanda + */}
+            <View style={{ width: 26, height: 26 }}>
+              <View style={{ width: 26, height: 21, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ position: 'absolute', width: 11, height: 2.6, borderRadius: 1.3, backgroundColor: '#1976D2' }} />
+                <View style={{ position: 'absolute', width: 2.6, height: 11, borderRadius: 1.3, backgroundColor: '#1976D2' }} />
+              </View>
+              <View style={{ position: 'absolute', left: 5, top: 19, width: 0, height: 0, borderTopWidth: 6, borderTopColor: '#fff', borderRightWidth: 6, borderRightColor: 'transparent' }} />
+            </View>
+          </View>
+        </View>
+        <Text style={{ fontSize: 11.5, fontWeight: '800', color: HIJAU_TUA, marginTop: 1 }}>Pesan baru</Text>
+      </Pressable>
+    </View>
+  )
+}
+
+export function BilahTab({ aktif, pilih, lencana, pesanBaru }: { aktif: Tab; pilih: (t: Tab) => void; lencana?: Partial<Record<Tab, number>>; pesanBaru?: () => void }) {
+  const insets = useSafeAreaInsets()
+  const daftar = Object.keys(LABEL) as Tab[]
+  return (
+    // Bilah diperluas ke atas (transparan, sentuhan diteruskan ke daftar di belakangnya) agar bagian gelembung yang
+    // menonjol tetap bisa diketuk — di Android sentuhan di luar batas induk tidak sampai ke tombol.
+    <View pointerEvents="box-none" style={{ flexDirection: 'row', marginTop: -TONJOL, paddingTop: TONJOL + 6, paddingBottom: Math.max(insets.bottom, 8) }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: TONJOL, bottom: 0, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E6EBF0' }} />
+      {daftar.flatMap((t, i) => {
         const on = t === aktif
         const warna = on ? HIJAU_TUA : ABU
         const n = lencana?.[t] ?? 0
-        return (
+        const tombol = (
           <Pressable key={t} onPress={() => pilih(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={n ? `${LABEL[t]}, ${n} belum dibaca` : LABEL[t]} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
             <View style={{ paddingHorizontal: 16, paddingVertical: 3, borderRadius: 14, backgroundColor: on ? '#E3EEF9' : 'transparent' }}>
               <Ikon tab={t} warna={warna} />
@@ -67,6 +109,8 @@ export function BilahTab({ aktif, pilih, lencana }: { aktif: Tab; pilih: (t: Tab
             <Text style={{ fontSize: 11.5, fontWeight: on ? '800' : '600', color: warna }}>{LABEL[t]}</Text>
           </Pressable>
         )
+        // tombol Pesan baru disisipkan tepat di tengah (di antara tab ke-2 dan ke-3)
+        return pesanBaru && i === daftar.length / 2 - 1 ? [tombol, <TombolTengah key="pesanBaru" tekan={pesanBaru} />] : [tombol]
       })}
     </View>
   )
