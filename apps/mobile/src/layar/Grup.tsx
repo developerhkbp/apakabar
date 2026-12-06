@@ -102,15 +102,23 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
   useEffect(() => { muat() }, [muat])
   const tarik = useTarikSegarkan(muat)
 
-  // Anda paling atas, lalu admin grup, lalu urut nama; pencarian mencocokkan nama atau @username.
-  const daftarAnggota = useMemo(() => {
+  // Dipisah per bagian: admin utama (karena jabatan / pembuat grup), admin, lalu anggota. Di tiap bagian Anda paling
+  // atas lalu urut nama; pencarian mencocokkan nama atau @username.
+  type BarisInfo = { jenis: 'judul'; kunci: string; teks: string; n: number } | { jenis: 'orang'; kunci: string; a: DetailGrup['anggota'][number]; pertama: boolean; terakhir: boolean }
+  const daftarAnggota = useMemo<BarisInfo[]>(() => {
     if (!g) return []
     const q = cari.trim().toLowerCase().replace(/^@/, '')
-    const urut = [...g.anggota].sort((a, b) =>
-      Number(b.id === sesi.id) - Number(a.id === sesi.id)
-      || Number(b.peran === 'ADMIN_GRUP') - Number(a.peran === 'ADMIN_GRUP')
-      || a.nama.localeCompare(b.nama, 'id'))
-    return q ? urut.filter(a => a.nama.toLowerCase().includes(q) || (a.username ?? '').includes(q)) : urut
+    const cocok = g.anggota.filter(a => !q || a.nama.toLowerCase().includes(q) || (a.username ?? '').includes(q))
+    const urut = (l: typeof cocok) => [...l].sort((a, b) => Number(b.id === sesi.id) - Number(a.id === sesi.id) || a.nama.localeCompare(b.nama, 'id'))
+    const bagian = [
+      { teks: 'ADMIN UTAMA', l: urut(cocok.filter(a => a.peran === 'ADMIN_GRUP' && a.utama)) },
+      { teks: 'ADMIN', l: urut(cocok.filter(a => a.peran === 'ADMIN_GRUP' && !a.utama)) },
+      { teks: 'ANGGOTA', l: urut(cocok.filter(a => a.peran !== 'ADMIN_GRUP')) },
+    ]
+    return bagian.filter(b => b.l.length).flatMap(b => [
+      { jenis: 'judul' as const, kunci: `j:${b.teks}`, teks: b.teks, n: b.l.length },
+      ...b.l.map((a, i) => ({ jenis: 'orang' as const, kunci: a.id, a, pertama: i === 0, terakhir: i === b.l.length - 1 })),
+    ])
   }, [g, cari, sesi.id])
 
   const adminAplikasi = sesi.peran === 'ADMIN' || sesi.peran === 'ADMIN_UTAMA'
@@ -178,7 +186,6 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
 
   const P = permukaan()
   const warnaHero = (StyleSheet.flatten(s.header)?.backgroundColor as string | undefined) ?? P.header
-  const jumlahAdmin = g.anggota.filter(a => a.peran === 'ADMIN_GRUP').length
   const MERAH = '#E53935'
   const kartu = { backgroundColor: P.kartu, borderRadius: 20, borderWidth: 1, borderColor: P.garis } as const
   const judulBagian = (teks: string, kanan?: string) => (
@@ -286,7 +293,7 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
       <FlatList
         data={daftarAnggota}
         refreshControl={tarik}
-        keyExtractor={a => a.id}
+        keyExtractor={b => b.kunci}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 40 }}
         ListHeaderComponent={(
@@ -297,9 +304,8 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
               {aksiCepat('Foto grup', <IkonKamera warna={P.aksenTua} />, bukaProfilGrup, pengelola ? 'Lihat & ganti' : 'Lihat')}
               {pengelola ? aksiCepat('Tambah', <IkonTambahOrang warna={P.aksenTua} />, () => { kosongkan(); setMenambah(true) }, 'Anggota baru') : null}
             </View>
-            {judulBagian(`${g.anggota.length} ANGGOTA`, jumlahAdmin ? `${jumlahAdmin} admin grup` : undefined)}
             {g.anggota.length > 8 ? (
-              <View style={[kartu, { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 14 }]}>
+              <View style={[kartu, { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginTop: 18, paddingHorizontal: 14 }]}>
                 <IkonCari ukuran={18} warna={P.teksPudar} />
                 <TextInput
                   value={cari}
@@ -314,11 +320,11 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
           </View>
         )}
         ListEmptyComponent={<Text style={[s.kosong, { marginHorizontal: 12 }]}>Tidak ada anggota yang cocok.</Text>}
-        renderItem={({ item, index }) => {
+        renderItem={({ item: b }) => {
+          if (b.jenis === 'judul') return judulBagian(b.teks, `${b.n} orang`)
+          const { a: item, pertama, terakhir } = b
           const saya = item.id === sesi.id
           const bisaKelola = pengelola && !saya
-          const pertama = index === 0
-          const terakhir = index === daftarAnggota.length - 1
           return (
             <Pressable
               onPress={() => kelolaAnggota(item)}
@@ -339,11 +345,6 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
                   {item.username ? `@${item.username}` : saya ? item.nama : ' '}
                 </Text>
               </View>
-              {item.peran === 'ADMIN_GRUP' ? (
-                <View style={{ backgroundColor: P.aksenMuda, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}>
-                  <Text style={{ color: P.aksenTua, fontSize: 11, fontWeight: '800', letterSpacing: 0.4 }}>ADMIN</Text>
-                </View>
-              ) : null}
               {bisaKelola ? <Chevron /> : null}
             </Pressable>
           )
