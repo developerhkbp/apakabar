@@ -298,7 +298,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
               : K ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                   <View style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>RESMI</Text>
+                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>KANTOR PUSAT</Text>
                   </View>
                   {subjudul ? <Text style={[s.subjudul, { marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>{subjudul}</Text> : null}
                 </View>
@@ -322,7 +322,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           <View style={s.sistem}>
             <Text style={s.sistemTeks}>
               {kanal.sayaPemohon
-                ? `Anda sedang berbicara dengan kanal resmi ${kanal.nama}. Balasan dikirim atas nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`
+                ? `Anda sedang berbicara dengan kanal ${kanal.nama}, Kantor Pusat HKBP. Balasan dikirim atas nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`
                 : `Anda membalas atas nama kanal ${kanal.nama}. Pemohon hanya melihat nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`}
             </Text>
           </View>

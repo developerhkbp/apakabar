@@ -1013,7 +1013,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         tandaAir={tandaAir}
         belumAwal={belumAwalTerbuka}
         bilahAtas={kn ? undefined : <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar })} />}
-        subjudul={kn ? (kn.sayaPemohon ? 'Kanal resmi · pribadi & terenkripsi' : `Kanal ${kn.nama} · ${Math.max(0, g.jumlah - 1)} petugas`) : `${g.jumlah} anggota`}
+        subjudul={kn ? (kn.sayaPemohon ? 'Kanal Kantor Pusat · pribadi & terenkripsi' : `Kanal ${kn.nama} · ${Math.max(0, g.jumlah - 1)} petugas`) : `${g.jumlah} anggota`}
         grup
         daftar={pesan[k] ?? []}
         kembali={keluarGrup}

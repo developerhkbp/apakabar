@@ -110,7 +110,7 @@ export function TabKanal({ token, buka, bukaChat, belumBacaKanal, header, terakh
       {galat ? <Text style={s.kosong}>{galat}</Text> : null}
       {tugas.length ? <Text style={gayaSeksi}>KANAL TEMPAT ANDA BERTUGAS</Text> : null}
       {tugas.map(baris)}
-      {lain.length ? <Text style={gayaSeksi}>{tugas.length ? 'KANAL LAIN' : 'KANAL RESMI BIRO HKBP'}</Text> : null}
+      {lain.length ? <Text style={gayaSeksi}>{tugas.length ? 'KANAL LAIN' : 'KANAL KANTOR PUSAT'}</Text> : null}
       {lain.map(baris)}
       {daftar?.length ? (
         <Text style={{ color: ABU, fontSize: 12.5, textAlign: 'center', paddingHorizontal: 28, paddingTop: 14, lineHeight: 18 }}>
@@ -279,7 +279,7 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
         <TombolKembali onPress={kembali} />
         <View style={{ flex: 1 }}>
           <Text style={s.judul} numberOfLines={1}>{d?.nama ?? namaAwal}</Text>
-          <Text style={s.subjudul}>{d ? `Kanal resmi · ${d.jumlahPetugas} petugas` : 'Kanal resmi'}</Text>
+          <Text style={s.subjudul}>{d ? `Kanal Kantor Pusat · ${d.jumlahPetugas} petugas` : 'Kanal Kantor Pusat'}</Text>
         </View>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} refreshControl={tarik}>
