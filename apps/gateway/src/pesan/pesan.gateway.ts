@@ -27,7 +27,12 @@ interface Koneksi extends WebSocket {
   anggotaId?: string
   siap?: Promise<void> // selesai setelah autentikasi; pesan yang datang lebih awal menunggu ini
   jendela?: { mulai: number; jumlah: number }
+  /** false = ping terakhir belum dijawab; diputus pada pemeriksaan berikutnya */
+  hidup?: boolean
 }
+
+/** Selang pemeriksaan sambungan: HP yang hilang sinyal/aplikasi dimatikan paksa terlepas dari daftar online dalam ±1 menit. */
+const SELANG_PING_MS = 30_000
 
 /**
  * Relay ciphertext. Server hanya meneruskan dan mengantre byte terenkripsi;
@@ -42,6 +47,7 @@ export class PesanGateway implements OnGatewayConnection, OnGatewayDisconnect, O
   private readonly online = new Map<string, Koneksi>()
   private pembersih?: NodeJS.Timeout
   private denyut?: NodeJS.Timeout
+  private pemeriksa?: NodeJS.Timeout
   /** Identitas replika ini; dipakai agar pesan antar-replika tidak berputar ke pengirimnya. */
   readonly instans = randomUUID()
 
@@ -64,6 +70,17 @@ export class PesanGateway implements OnGatewayConnection, OnGatewayDisconnect, O
         for (const id of this.online.keys()) this.redis.tandaiOnline(id, this.instans)
       }, 30_000)
     }
+    // Sambungan mati diam-diam (tanpa frame penutup) tidak pernah memicu handleDisconnect; ping memastikannya.
+    this.pemeriksa = setInterval(() => {
+      for (const ws of this.online.values()) {
+        if (ws.hidup === false) {
+          ws.terminate()
+          continue
+        }
+        ws.hidup = false
+        try { ws.ping() } catch { /* sambungan sudah tertutup */ }
+      }
+    }, SELANG_PING_MS)
     this.pembersih = setInterval(() => {
       this.prisma.pesanAntrean.deleteMany({ where: { kedaluwarsa: { lt: new Date() } } }).catch(() => undefined)
     }, 3600_000)
@@ -71,6 +88,7 @@ export class PesanGateway implements OnGatewayConnection, OnGatewayDisconnect, O
   onModuleDestroy() {
     if (this.pembersih) clearInterval(this.pembersih)
     if (this.denyut) clearInterval(this.denyut)
+    if (this.pemeriksa) clearInterval(this.pemeriksa)
   }
 
   private dariReplikaLain(m: PesanAntarReplika) {
@@ -103,6 +121,9 @@ export class PesanGateway implements OnGatewayConnection, OnGatewayDisconnect, O
   }
 
   handleConnection(ws: Koneksi, req: IncomingMessage) {
+    ws.hidup = true
+    ws.on('pong', () => { ws.hidup = true })
+    ws.on('message', () => { ws.hidup = true })
     ws.siap = this.sambut(ws, req)
     ws.siap.catch(() => undefined)
   }

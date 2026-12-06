@@ -380,6 +380,8 @@ export class Obrolan {
   private ws?: WebSocket
   private nomor = 0
   private tutup = false
+  /** Aplikasi di latar belakang: sambungan sengaja ditutup (tampil offline, pesan baru datang lewat push). */
+  private tidur = false
   private pewaktu?: ReturnType<typeof setTimeout>
   private antrean: Promise<void> = Promise.resolve() // pesan masuk diproses berurutan (kunci grup harus lebih dulu dari pesannya)
   private menungguTerkirim = new Map<string, () => void>()
@@ -460,24 +462,43 @@ export class Obrolan {
     }
   }
 
+  /** Aplikasi masuk latar belakang: tutup sambungan agar tampil offline dan pesan baru membangunkan lewat push. */
+  istirahat() {
+    if (this.tutup || this.tidur) return
+    this.tidur = true
+    if (this.pewaktu) clearTimeout(this.pewaktu)
+    this.ws?.close()
+  }
+
+  /** Aplikasi kembali dibuka: sambung lagi (pesan yang tertahan di server diambil). */
+  bangun() {
+    if (this.tutup || !this.tidur) return
+    this.tidur = false
+    if (this.pewaktu) clearTimeout(this.pewaktu)
+    if (this.ws && (this.ws.readyState === 0 || this.ws.readyState === 1)) return
+    this.sambung()
+  }
+
   async sambung() {
     this.tutup = false
     try {
       await this.segarkan()
     } catch {
-      if (!this.tutup) this.pewaktu = setTimeout(() => this.sambung(), 3000)
+      if (!this.tutup && !this.tidur) this.pewaktu = setTimeout(() => this.sambung(), 3000)
       return
     }
+    if (this.tutup || this.tidur) return
     this.muatProfil()
     this.isiUlangPrekey().catch(() => {})
     this.daftarkanPush()
     api('PUT', '/perangkat/fitur', { fitur: FITUR_APLIKASI }, this.sesi.token).catch(() => {})
     const ws = new WebSocket(`${BASE.replace('http', 'ws')}/ws?token=${this.sesi.token}`)
     this.ws = ws
-    ws.onopen = () => this.onKoneksi(true)
+    ws.onopen = () => { if (this.ws === ws) this.onKoneksi(true) }
     ws.onclose = () => {
+      if (this.ws !== ws) return // sambungan lama yang sudah digantikan
       this.onKoneksi(false)
-      if (!this.tutup) this.pewaktu = setTimeout(() => this.sambung(), 2000)
+      if (!this.tutup && !this.tidur) this.pewaktu = setTimeout(() => this.sambung(), 2000)
     }
     ws.onmessage = e => {
       const m = JSON.parse(String(e.data))

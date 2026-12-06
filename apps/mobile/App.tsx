@@ -521,7 +521,14 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     muatAnggota()
     muatGrup()
     const t = setInterval(muatAnggota, 15000)
-    return () => { clearInterval(t); o.putus() }
+    // Latar belakang lebih dari 5 detik: sambungan ditutup → tampil offline bagi orang lain dan pesan baru datang sebagai notifikasi.
+    let jedaLatar: ReturnType<typeof setTimeout> | undefined
+    const l = AppState.addEventListener('change', st => {
+      if (jedaLatar) clearTimeout(jedaLatar)
+      if (st === 'active') o.bangun()
+      else if (st === 'background') jedaLatar = setTimeout(() => o.istirahat(), 5000)
+    })
+    return () => { clearInterval(t); if (jedaLatar) clearTimeout(jedaLatar); l.remove(); o.putus() }
   }, [sesi, muatGrup, muatAnggota, muatIzin, muatKontak])
 
   // Admin: jumlah permohonan yang menunggu persetujuan
@@ -896,7 +903,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         kirim={teks => kirimTeks(lawan.id, teks)}
         kirimUlang={p => kirimUlang(lawan.id, p)}
         geser={geserPesan(lawan.id, () => undefined)}
-        subjudul={online[lawan.id] ? 'online' : undefined}
+        subjudul={tersambung && online[lawan.id] ? 'online' : undefined}
         balasan={balasan?.kunci === lawan.id ? balasan.p : null}
         sunting={sunting?.kunci === lawan.id ? sunting.p : null}
         batalSunting={() => setSunting(null)}
@@ -1227,7 +1234,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       <Profil
         jenis="anggota" id={a.id} nama={a.nama} v={anggota.find(x => x.id === a.id)?.fotoV} bolehUbah={false}
         simpanFoto={async () => {}}
-        muat={() => profilAnggota(sesi.token, a.id)} online={online[a.id]}
+        muat={() => profilAnggota(sesi.token, a.id)} online={tersambung && online[a.id]}
         segarkan={() => Promise.all([muatAnggota(), muatKontak()])}
         kirimPesan={() => setLayar({ j: 'orang', anggota: a })}
         menu={d => {
