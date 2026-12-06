@@ -103,6 +103,7 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
   buka: (id: string) => void
 }) {
   const [banyak, setBanyak] = useState(false)
+  const [semua, setSemua] = useState(false)
   const penuh = daftar.length >= MAKS_STATUS_AKTIF
   const tampilRiwayat = banyak ? riwayat : riwayat.slice(0, 5)
   const [sibuk, setSibuk] = useState(false)
@@ -117,8 +118,75 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
     },
   ])
 
+  const P = permukaan()
+  const total = daftar.length + riwayat.length
+  // Ringkasan: dua status terbaru (yang masih tayang maupun yang sudah berakhir), sisanya lewat "Lihat semua".
+  const terbaru = [
+    ...daftar.map(x => ({ id: x.id, teks: x.teks, suasana: x.suasana, gaya: x.gaya, waktu: Date.parse(x.dibuatPada), aktif: true, ket: `${sisaWaktu(x.kedaluwarsa)} · ${x.jumlahKomentar} komentar` })),
+    ...riwayat.map(x => ({ id: x.id, teks: x.teks, suasana: x.suasana, gaya: x.gaya, waktu: Date.parse(x.dibuatPada), aktif: false, ket: 'Tersimpan di HP ini' })),
+  ].sort((a, b) => b.waktu - a.waktu).slice(0, 2)
+  const kepala = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text style={{ flex: 1, fontSize: 17, fontWeight: '800', color: P.teks, letterSpacing: -0.2 }}>Status saya</Text>
+      <View style={{ backgroundColor: penuh ? '#FDECEC' : P.aksenMuda, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}>
+        <Text style={{ color: penuh ? '#C62828' : P.aksenTua, fontSize: 11.5, fontWeight: '800' }}>{daftar.length}/{MAKS_STATUS_AKTIF} AKTIF</Text>
+      </View>
+      {semua ? (
+        <Pressable onPress={() => setSemua(false)} hitSlop={8} style={{ marginLeft: 4 }}>
+          <Text style={{ color: P.aksenTua, fontWeight: '700', fontSize: 14 }}>Ringkas</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  )
+
+  if (!semua) {
+    return (
+      <View style={{ backgroundColor: P.kartu, borderRadius: 22, padding: 16, marginTop: 22, gap: 14, borderWidth: 1, borderColor: P.garis }}>
+        {kepala}
+        <KolomTulisStatus saya={saya} tambah={tambah} penuh={penuh} />
+        {terbaru.length ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {terbaru.map(x => (
+              <Pressable
+                key={x.id}
+                onPress={() => (x.aktif ? buka(x.id) : setSemua(true))}
+                style={({ pressed }) => ({ flex: 1, height: 168, borderRadius: 18, padding: 12, overflow: 'hidden', backgroundColor: x.gaya?.latar ?? LATAR_BAWAAN, opacity: pressed ? 0.88 : 1, justifyContent: 'space-between' })}
+              >
+                <View style={{ flexDirection: 'row' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>
+                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: x.aktif ? '#4ADE80' : 'rgba(255,255,255,0.6)' }} />
+                    <Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5 }}>{x.aktif ? 'TAYANG' : 'BERAKHIR'}</Text>
+                  </View>
+                </View>
+                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700', lineHeight: 20, textAlign: 'center' }} numberOfLines={4}>
+                  {`${x.suasana ? `${x.suasana} ` : ''}${x.teks}`}
+                </Text>
+                <View>
+                  <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>{waktuDaftar(x.waktu)}</Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 11 }} numberOfLines={1}>{x.ket}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <Text style={{ fontSize: 13, color: P.teksPudar, textAlign: 'center' }}>Belum ada status. Tulis kabar singkat untuk dibagikan selama 24 jam.</Text>
+        )}
+        {total ? (
+          <Pressable
+            onPress={() => setSemua(true)}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, borderRadius: 14, backgroundColor: pressed ? P.aksenMuda : P.kartuTekan })}
+          >
+            <Text style={{ color: P.aksenTua, fontWeight: '700', fontSize: 14.5 }}>Lihat semua status ({total})</Text>
+            <View style={{ width: 7, height: 7, borderRightWidth: 2, borderTopWidth: 2, borderColor: P.aksenTua, transform: [{ rotate: '45deg' }] }} />
+          </Pressable>
+        ) : null}
+      </View>
+    )
+  }
+
   return (
-    <View style={{ backgroundColor: permukaan().kartu, borderRadius: 18, padding: 16, marginTop: 22, gap: 12 }}>
+    <View style={{ backgroundColor: P.kartu, borderRadius: 22, padding: 16, marginTop: 22, gap: 12, borderWidth: 1, borderColor: P.garis }}>
+      {kepala}
       <KolomTulisStatus saya={saya} tambah={tambah} penuh={penuh} />
       {daftar.length ? <Text style={{ fontSize: 13, fontWeight: '600', color: penuh ? '#C62828' : '#6B7A86', marginTop: 4 }}>Status saya · {daftar.length}/{MAKS_STATUS_AKTIF}{penuh ? ' · batas tercapai' : ''}</Text> : null}
       {daftar.map(st => (
