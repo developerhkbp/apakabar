@@ -336,10 +336,9 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
   const posisi = urutan.findIndex(x => x.id === status.id)
   const berikut = posisi >= 0 ? urutan[posisi + 1] : undefined
   const sebelum = posisi > 0 ? urutan[posisi - 1] : undefined
-  const geser = useRef(new Animated.Value(arahMasuk ? arahMasuk * lebar : 0)).current
-  useEffect(() => {
-    if (arahMasuk) Animated.timing(geser, { toValue: 0, duration: 180, useNativeDriver: true }).start()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Panel tetangga ikut digambar di kiri/kanan, jadi saat digeser yang terlihat langsung status berikutnya
+  // (bukan latar kosong). Setelah pindah, layar baru dipasang di posisi 0 sehingga tidak ada animasi masuk lagi.
+  const geser = useRef(new Animated.Value(0)).current
   const pindah = useRef<(arah: 1 | -1) => void>(() => {})
   pindah.current = (arah: 1 | -1) => {
     const tujuan = arah === 1 ? berikut : sebelum
@@ -433,7 +432,13 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
         contentContainerStyle={{ paddingBottom: 12 }}
         ListHeaderComponent={
           <View>
+            <View style={{ backgroundColor: '#0B0D10', overflow: 'hidden' }}>
             <Animated.View {...pengendali.panHandlers} style={{ height: Math.max(380, tinggiLayar - 150), backgroundColor: status.gaya?.latar ?? LATAR_BAWAAN, transform: [{ translateX: geser }] }}>
+              {([[sebelum, -1], [berikut, 1]] as const).map(([x, sisi]) => x ? (
+                <View key={x.id} pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: lebar, left: sisi * lebar, backgroundColor: x.gaya?.latar ?? LATAR_BAWAAN }}>
+                  <PanelStatus teks={x.teks} suasana={x.suasana} gaya={x.gaya} />
+                </View>
+              ) : null)}
               {/* tahan untuk berhenti; lepas untuk lanjut */}
               <Pressable style={{ flex: 1 }} onPressIn={() => setDitahan(true)} onPressOut={() => setDitahan(false)} accessibilityHint="Tahan untuk menghentikan sementara">
                 <PanelStatus teks={status.teks} suasana={status.suasana} gaya={status.gaya} />
@@ -480,6 +485,7 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
                 ) : null}
               </View>
             </Animated.View>
+            </View>
           <View style={{ backgroundColor: permukaan().kartu, margin: 12, borderRadius: 16, padding: 16, elevation: 1 }}>
             <Text style={{ fontSize: 13, fontWeight: '700', color: permukaan().teksPudar, marginTop: 16 }}>{status.saya ? 'Komentar' : 'Komentar Anda'}{daftar ? ` (${daftar.length})` : ''}</Text>
             {!status.saya ? <Text style={{ fontSize: 12, color: permukaan().teksPudar, marginTop: 4 }}>Komentar bersifat pribadi: hanya Anda dan {status.nama} yang bisa membacanya.</Text> : null}
