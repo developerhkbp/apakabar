@@ -224,7 +224,6 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const bukaProfilSaya = () => { setLayar({ j: 'daftar' }); setTab('profil') }
   const [tema, setTema] = useState<Tema>(temaAktif())
   useEffect(() => { muatTema().then(setTema) }, [])
-  const [menu, setMenu] = useState(false)
   const [online, setOnline] = useState<Record<string, boolean>>({})
   const [menuPesan, setMenuPesan] = useState<ItemMenu[] | null>(null)
   const kunciKanal = useRef(new Set<string>())
@@ -259,7 +258,6 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const backRef = useRef<() => boolean>(() => false)
   backRef.current = () => {
     if (menuPesan) { setMenuPesan(null); return true }
-    if (menu) { setMenu(false); return true }
     const l = layar
     switch (l.j) {
       case 'daftar':
@@ -1350,7 +1348,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   }
 
   const belumBacaKanal = (kanalId?: string) => grup.filter(g => g.kanal && (!kanalId || g.kanal.id === kanalId)).reduce((n, g) => n + (belumBaca[kunciGrup(g.id)] ?? 0), 0)
-  const pilihTab = (t: Tab) => { if (cariBuka) tutupCari(); setMenu(false); setTab(t) }
+  const pilihTab = (t: Tab) => { if (cariBuka) tutupCari(); setTab(t) }
   const belumBacaBaris = (x: Berjalan) => belumBaca[x.b.t === 'grup' ? kunciGrup(x.b.g.id) : x.b.t === 'orang' ? x.b.a.id : ''] ?? 0
   const totalBelumBaca = berjalanSemua.reduce((n, x) => n + (belumBaca[x.b.t === 'grup' ? kunciGrup(x.b.g.id) : x.b.t === 'orang' ? x.b.a.id : ''] ?? 0), 0)
 
@@ -1408,15 +1406,6 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
                 </View>
                 {/* titik sambungan: hijau = online, kuning = sedang menyambung */}
                 <View style={{ position: 'absolute', right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: tersambung ? '#4ADE80' : '#FBBF24', borderWidth: 2, borderColor: permukaan().kartu }} />
-              </Pressable>
-              <Pressable
-                onPress={() => setMenu(true)}
-                hitSlop={6}
-                accessibilityLabel={adalahAdmin && menunggu > 0 ? `Menu, ${menunggu} permohonan menunggu` : 'Menu'}
-                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', gap: 3 }}
-              >
-                {[0, 1, 2].map(i => <View key={i} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: permukaan().kartu }} />)}
-                {adalahAdmin && menunggu > 0 ? <View style={{ position: 'absolute', top: 5, right: 5, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF5252', borderWidth: 1.5, borderColor: permukaan().kartu }} /> : null}
               </Pressable>
             </View>
           </View>
@@ -1535,45 +1524,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       />
       </>)}
       </View>
-      <BilahTab aktif={tab} pilih={pilihTab} lencana={{ obrolan: totalBelumBaca, kanal: belumBacaKanal() }} pesanBaru={() => setLayar({ j: 'kontak' })} />
-      {menu ? (
-        <Pressable style={s.tabirMenu} onPress={() => setMenu(false)}>
-          <View style={s.menu}>
-            {adalahAdmin ? (
-              <>
-                <Pressable style={s.menuItem} onPress={() => { setMenu(false); setLayar({ j: 'buatGrup' }) }}>
-                  <Text style={s.menuTeks}>Grup baru</Text>
-                </Pressable>
-                <Pressable style={s.menuItem} onPress={() => { setMenu(false); setLayar({ j: 'admin' }) }}>
-                  <Text style={s.menuTeks}>Kelola anggota</Text>
-                  {menunggu > 0 ? <View style={s.lencana}><Text style={s.lencanaTeks}>{menunggu}</Text></View> : null}
-                </Pressable>
-              </>
-            ) : null}
-            <Pressable style={s.menuItem} onPress={() => { setMenu(false); bukaProfilSaya() }}>
-              <Text style={s.menuTeks}>Profil saya</Text>
-            </Pressable>
-            <Pressable style={s.menuItem} onPress={() => { setMenu(false); setLayar({ j: 'favorit' }) }}>
-              <Text style={s.menuTeks}>Pesan berbintang{favorit.length ? ` (${favorit.length})` : ''}</Text>
-            </Pressable>
-            <Pressable style={s.menuItem} onPress={() => { setMenu(false); setLayar({ j: 'pengaturan' }) }}>
-              <Text style={s.menuTeks}>Pengaturan</Text>
-            </Pressable>
-            <Pressable
-              style={s.menuItem}
-              onPress={() => {
-                setMenu(false)
-                Alert.alert('Keluar?', 'Kunci dan riwayat pesan di perangkat ini akan dihapus.', [
-                  { text: 'Batal', style: 'cancel' },
-                  { text: 'Keluar', style: 'destructive', onPress: onKeluar },
-                ])
-              }}
-            >
-              <Text style={[s.menuTeks, { color: '#E53935' }]}>Keluar</Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      ) : null}
+      <BilahTab aktif={tab} pilih={pilihTab} lencana={{ obrolan: totalBelumBaca, kanal: belumBacaKanal(), profil: adalahAdmin ? menunggu : 0 }} pesanBaru={() => setLayar({ j: 'kontak' })} />
     </View>
   )
 }
