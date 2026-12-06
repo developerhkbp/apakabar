@@ -46,7 +46,8 @@ export type DetailGrup = {
   idDistribusi: string
   peranSaya: PeranGrup | null
   fotoV?: number
-  anggota: { id: string; nama: string; peran: PeranGrup; fotoV?: number }[]
+  /** `bergabung` = waktu masuk grup (ms), dipakai untuk mengirim ulang penanda mode senyap ke anggota baru. */
+  anggota: { id: string; nama: string; peran: PeranGrup; fotoV?: number; bergabung?: number }[]
 }
 export type AnggotaAdmin = { id: string; nama: string; nomorHp: string; status: StatusAnggota; peran: PeranAnggota; dibuatPada: string }
 

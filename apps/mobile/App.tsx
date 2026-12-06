@@ -14,7 +14,7 @@ import { Menunggu } from './src/layar/Menunggu'
 import { Admin } from './src/layar/Admin'
 import { BuatGrup, InfoGrup } from './src/layar/Grup'
 import { buka, bungkus, bungkusLampiran, cuplikanBalas, denganBalasan, gantiTeks, jadikanSenyap, ringkas, untukDiteruskan } from './src/konten'
-import { harusMusnah, ISI_SENYAP_NYALA, ISI_SENYAP_PADAM, modeSenyap, musnahkan } from './src/senyap'
+import { harusMusnah, ISI_SENYAP_NYALA, ISI_SENYAP_PADAM, modeSenyap, musnahkan, penandaNyala } from './src/senyap'
 import { biometrikAktif, verifikasiBiometrik } from './src/biometrik'
 import { hapusSalinanSenyap, saring, unggahSemua, type Terpilih } from './src/lampiran'
 import { TombolKembali } from './src/ui'
@@ -712,6 +712,42 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     const t = setInterval(() => jalankanPemusnah(), 1000)
     return () => clearInterval(t)
   }, [dimuat, adaTerbuka, jalankanPemusnah])
+  // pesan senyap yang 7 hari tidak dibuka: diperiksa tiap 10 menit (dan saat aplikasi dibuka)
+  useEffect(() => {
+    if (!dimuat) return
+    const t = setInterval(() => jalankanPemusnah(), 10 * 60_000)
+    return () => clearInterval(t)
+  }, [dimuat, jalankanPemusnah])
+  /**
+   * Anggota yang masuk grup saat mode senyap menyala tidak menerima penanda "menyalakan" (riwayat lama tidak ikut).
+   * Penyala mode — atau, bila ia sudah tidak di grup, admin grup dengan id terkecil — mengirim ulang penandanya.
+   * Diperiksa setiap daftar grup berubah (anggota ditambah manual maupun otomatis).
+   */
+  const cekPenandaSenyap = useRef(false)
+  useEffect(() => {
+    if (!dimuat || cekPenandaSenyap.current) return
+    const calon = grup.flatMap(g => {
+      if (g.kanal) return []
+      const m = penandaNyala(pesanRef.current[kunciGrup(g.id)] ?? [])
+      if (!m) return []
+      const penyala = m.saya ? sesi.id : m.dari
+      return penyala === sesi.id || g.peranSaya === 'ADMIN_GRUP' ? [{ g, m, penyala }] : []
+    })
+    if (!calon.length) return
+    cekPenandaSenyap.current = true
+    ;(async () => {
+      for (const { g, m, penyala } of calon) {
+        const d = await detailGrup(sesi.token, g.id).catch(() => null)
+        if (!d) continue
+        if (penyala !== sesi.id) {
+          if (d.anggota.some(a => a.id === penyala)) continue
+          const admin = d.anggota.filter(a => a.peran === 'ADMIN_GRUP').map(a => a.id).sort()[0]
+          if (admin !== sesi.id) continue
+        }
+        if (d.anggota.some(a => a.id !== sesi.id && (a.bergabung ?? 0) > m.waktu)) await kirimKe(kunciGrup(g.id), ISI_SENYAP_NYALA, true)
+      }
+    })().catch(() => {}).finally(() => { cekPenandaSenyap.current = false })
+  }, [dimuat, grup]) // eslint-disable-line react-hooks/exhaustive-deps
   // Aplikasi ditinggalkan → semua isi senyap yang sedang terbuka langsung dimusnahkan.
   useEffect(() => {
     const l = AppState.addEventListener('change', st => { if (st === 'background') { senyapTerverifikasi.current = null; jalankanPemusnah(true) } })

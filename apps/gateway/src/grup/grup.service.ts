@@ -84,7 +84,7 @@ export class GrupService {
         id: true, nama: true, idDistribusi: true, fotoV: true, pemohonId: true, kanal: { select: { nama: true, kode: true, pimpinanTambahan: true } },
         // hanya anggota yang sudah memasang aplikasi (punya perangkat): aplikasi membagikan kunci grup ke setiap anggota
         // di daftar ini, dan satu anggota tanpa perangkat membuat seluruh pengiriman gagal
-        anggota: { where: { anggota: { status: 'AKTIF', perangkat: { isNot: null } } }, select: { peran: true, anggota: { select: { id: true, nama: true, fotoV: true } } } },
+        anggota: { where: { anggota: { status: 'AKTIF', perangkat: { isNot: null } } }, select: { peran: true, bergabungPada: true, anggota: { select: { id: true, nama: true, fotoV: true } } } },
       },
     })
     if (!g) throw new NotFoundException('Grup tidak ditemukan')
@@ -106,8 +106,8 @@ export class GrupService {
       peranSaya: saya?.peran ?? null,
       anggota: g.anggota
         .map((a) => (samar && a.anggota.id !== p.id && a.anggota.id !== g.pemohonId
-          ? { id: a.anggota.id, nama: samar, fotoV: 0, peran: a.peran }
-          : { id: a.anggota.id, nama: a.anggota.nama, fotoV: a.anggota.fotoV, peran: a.peran }))
+          ? { id: a.anggota.id, nama: samar, fotoV: 0, peran: a.peran, bergabung: a.bergabungPada.getTime() }
+          : { id: a.anggota.id, nama: a.anggota.nama, fotoV: a.anggota.fotoV, peran: a.peran, bergabung: a.bergabungPada.getTime() }))
         .sort((a, b) => a.nama.localeCompare(b.nama)),
     }
   }

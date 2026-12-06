@@ -126,8 +126,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   // Daftar tampilan: pesan disisipi pemisah hari ("Hari ini", "Kemarin", tanggal)
   const baris = useMemo(() => {
     const r: Baris[] = []
-    // pesan senyap yang sudah musnah tidak ditampilkan sama sekali
-    const tampil = daftar.filter(p => !(p.senyap && p.musnah))
+    // pesan senyap yang sudah musnah tetap tampil sebagai jejak huruf acak (hanya isi aslinya yang dihapus)
+    const tampil = daftar
     tampil.forEach((p, i) => {
       if (i === 0 || !sehari(tampil[i - 1].waktu, p.waktu)) r.push({ t: 'hari', id: 'h' + p.id, label: labelHari(p.waktu) })
       r.push({ t: 'pesan', p })

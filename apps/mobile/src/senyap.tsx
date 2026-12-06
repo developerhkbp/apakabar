@@ -12,6 +12,9 @@ import type { Pesan } from './server'
  * - Setelah waktu baca habis (min. 60 detik, lebih lama untuk pesan panjang; bagi pengirim dihitung sejak terkirim),
  *   atau begitu aplikasi ditinggalkan,
  *   isi asli dihapus dari riwayat di perangkat dan gelembung kembali acak selamanya.
+ * - Pesan senyap yang tidak pernah dibuka: isi aslinya dimusnahkan setelah 7 hari. Jejaknya (gelembung acak) tetap ada.
+ * - Anggota yang masuk grup saat mode menyala tidak menerima penanda lama; penyala mode mengirim ulang penanda
+ *   untuknya. Sampai penanda itu tiba, pesan senyap dari orang lain juga dianggap tanda bahwa mode menyala.
  */
 const PENANDA = '⁣🕶 '
 export const ISI_SENYAP_NYALA = `${PENANDA}Menyalakan mode senyap`
@@ -20,6 +23,8 @@ export const adalahPenandaSenyap = (teks: string) => teks.startsWith(PENANDA)
 
 /** Waktu baca minimum isi asli setelah dibuka. */
 export const JEDA_SENYAP_MS = 60_000
+/** Pesan senyap yang tidak dibuka sampai batas ini: isi aslinya dimusnahkan (gelembung acak tetap). */
+export const BATAS_TAK_DIBUKA_MS = 7 * 24 * 3600_000
 /** Batas atas waktu baca, untuk pesan sepanjang dokumen. */
 export const JEDA_SENYAP_MAKS_MS = 10 * 60_000
 
@@ -42,13 +47,27 @@ export function lamaBaca(ms: number) {
   return sisa ? `${m} menit ${sisa} detik` : `${m} menit`
 }
 
-/** Mode senyap menyala bila penanda senyap terakhir (yang belum dihapus) adalah "menyalakan". */
+/**
+ * Mode senyap menyala bila penanda senyap terakhir (yang belum dihapus) adalah "menyalakan". Pesan senyap dari
+ * orang lain yang lebih baru dari penanda mana pun juga berarti mode menyala (anggota baru belum punya penandanya).
+ */
 export function modeSenyap(daftar: Pesan[]) {
   for (let i = daftar.length - 1; i >= 0; i--) {
     const p = daftar[i]
-    if (!p.dihapus && adalahPenandaSenyap(p.teks)) return p.teks === ISI_SENYAP_NYALA
+    if (p.dihapus) continue
+    if (p.senyap && !p.saya) return true
+    if (!p.musnah && adalahPenandaSenyap(p.teks)) return p.teks === ISI_SENYAP_NYALA
   }
   return false
+}
+
+/** Penanda "menyalakan" yang membuat mode senyap menyala saat ini (null bila mode tidak dinyalakan lewat penanda). */
+export function penandaNyala(daftar: Pesan[]) {
+  for (let i = daftar.length - 1; i >= 0; i--) {
+    const p = daftar[i]
+    if (!p.dihapus && !p.senyap && adalahPenandaSenyap(p.teks)) return p.teks === ISI_SENYAP_NYALA ? p : null
+  }
+  return null
 }
 
 /** Isi asli pesan senyap sedang terlihat (belum musnah). */
@@ -66,8 +85,10 @@ export function sisaSenyap(p: Pesan, sekarang = Date.now()) {
  * (mengirim/gagal) dipertahankan agar bisa dikirim ulang.
  */
 export function harusMusnah(p: Pesan, sekarang: number, semua = false) {
-  if (!p.senyap || p.musnah || p.dibukaPada == null) return false
+  if (!p.senyap || p.musnah) return false
   if (p.saya && (p.status === 'mengirim' || p.status === 'gagal')) return false
+  // tidak pernah dibuka: isi asli dimusnahkan setelah 7 hari
+  if (p.dibukaPada == null) return sekarang - p.waktu >= BATAS_TAK_DIBUKA_MS
   return semua || sekarang - p.dibukaPada >= jedaSenyap(p)
 }
 
@@ -125,9 +146,10 @@ export function IsiSenyap({ p, teks, tandaAir }: { p: Pesan; teks: string; tanda
         <Text style={{ fontSize: 15.5, lineHeight: 21, color: WARNA_SENYAP.acak, letterSpacing: 0.6 }} accessibilityLabel="Pesan senyap tersembunyi">
           {acak(p.id, p.panjang ?? 24)}
         </Text>
-        <Text style={{ fontSize: 11.5, color: p.musnah ? WARNA_SENYAP.redup : WARNA_SENYAP.aksen, fontWeight: '600' }}>
-          {p.musnah ? 'Isi asli sudah dimusnahkan' : `Ketuk untuk membaca · waktu baca ${lamaBaca(jedaSenyap(p))}`}
-        </Text>
+        {/* isi asli sudah musnah: hanya jejak huruf acak yang tersisa, tanpa keterangan */}
+        {p.musnah ? null : (
+          <Text style={{ fontSize: 11.5, color: WARNA_SENYAP.aksen, fontWeight: '600' }}>{`Ketuk untuk membaca · waktu baca ${lamaBaca(jedaSenyap(p))}`}</Text>
+        )}
       </View>
     )
   }
@@ -173,10 +195,8 @@ function KartuDokumenSenyap({ p, teks, sisa }: { p: Pesan; teks: string; sisa: n
           </View>
           <Text style={{ fontSize: 11.5, color: W.aksen, fontWeight: '600' }}>Ketuk untuk membuka · musnah dalam {lamaBaca(sisa ?? 0)}</Text>
         </>
-      ) : (
-        <Text style={{ fontSize: 11.5, color: p.musnah ? W.redup : W.aksen, fontWeight: '600' }}>
-          {p.musnah ? 'Dokumen sudah dimusnahkan' : 'Ketuk untuk membaca · terkunci biometrik'}
-        </Text>
+      ) : p.musnah ? null : (
+        <Text style={{ fontSize: 11.5, color: W.aksen, fontWeight: '600' }}>Ketuk untuk membaca · terkunci biometrik</Text>
       )}
     </View>
   )
