@@ -110,7 +110,7 @@ export function PenyusunStatus({ tampil, tutup, simpan }: { tampil: boolean; tut
     if (!/^https?:\/\/[^\s/]+\.[^\s]+/i.test(url)) { Alert.alert('Alamat tautan belum benar'); return }
     setMemuatTautan(true)
     try {
-      const p = await ambilPratinjau(url).catch(() => undefined)
+      const p = await ambilPratinjau(url, { alamatGambar: true }).catch(() => undefined)
       setTautan({ url, judul: p?.judul || url, deskripsi: p?.deskripsi, situs: p?.situs, gambar: p?.gambar })
       setIsiTautan(null)
     } finally { setMemuatTautan(false) }

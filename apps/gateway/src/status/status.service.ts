@@ -118,7 +118,10 @@ export class StatusService implements OnModuleInit, OnModuleDestroy {
     const t = g.tautan as Record<string, unknown> | undefined
     if (t && typeof t === 'object' && typeof t.url === 'string' && /^https?:\/\/\S+$/i.test(t.url) && t.url.length <= 2000) {
       const teks = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined)
-      const gambar = typeof t.gambar === 'string' && t.gambar.startsWith('data:image/') && t.gambar.length <= 80_000 ? t.gambar : undefined
+      // Aplikasi baru mengirim alamat gambar (dimuat penerima); aplikasi lama mengirim gambar base64 kecil.
+      const gambar = typeof t.gambar === 'string'
+        && ((/^https:\/\/\S+$/i.test(t.gambar) && t.gambar.length <= 2000) || (t.gambar.startsWith('data:image/') && t.gambar.length <= 80_000))
+        ? t.gambar : undefined
       hasil.tautan = { url: t.url, judul: teks(t.judul, 200) ?? t.url, deskripsi: teks(t.deskripsi, 300), situs: teks(t.situs, 100), gambar }
     }
     return Object.keys(hasil).length ? (hasil as Prisma.InputJsonValue) : undefined

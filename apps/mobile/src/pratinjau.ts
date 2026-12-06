@@ -53,7 +53,7 @@ async function ambil(url: string, sinyal: AbortSignal, ua = UA_PRATINJAU) {
  * Mengambil metadata tautan di perangkat pengirim (bukan di server), lalu menyertakannya di pesan terenkripsi.
  * Mengembalikan undefined bila situs tak bisa dijangkau atau tak punya metadata; pesan tetap terkirim sebagai teks.
  */
-export async function ambilPratinjau(url: string): Promise<Pratinjau | undefined> {
+export async function ambilPratinjau(url: string, opsi?: { alamatGambar?: boolean }): Promise<Pratinjau | undefined> {
   const kendali = new AbortController()
   const t = setTimeout(() => kendali.abort(), BATAS_WAKTU_MS)
   try {
@@ -84,6 +84,11 @@ export async function ambilPratinjau(url: string): Promise<Pratinjau | undefined
     if (g) {
       try {
         const alamat = new URL(g, url).toString()
+        // status: cukup alamat gambarnya (https), dimuat sendiri oleh penerima; tidak menebalkan kiriman
+        if (opsi?.alamatGambar) {
+          if (alamat.startsWith('https://') && alamat.length <= 2000) p.gambar = alamat
+          return p
+        }
         const r = await ambil(alamat, kendali.signal)
         const tipe = (r.headers.get('content-type') ?? '').split(';')[0]
         if (r.ok && /^image\/(jpeg|png|webp|gif)$/.test(tipe) && Number(r.headers.get('content-length') ?? 0) <= MAKS_GAMBAR) {
