@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ActivityIndicator, Alert, Animated, FlatList, PanResponder, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from '../avatar'
 import { HIJAU, HIJAU_TUA, s, waktuDaftar, warna as permukaan } from '../gaya'
@@ -267,16 +267,21 @@ function KartuKabar({ l, fotoV, buka }: { l: StatusHarian[]; fotoV?: number; buk
  * Deretan "Kabar hari ini" di beranda. Kartu pertama langsung bertanya "Apa kabar hari ini?" dan membuka lembar
  * penyusun status; sesudahnya satu kartu per orang (kabar saya lebih dulu, lalu yang terbaru).
  */
+/** Status dikelompokkan per orang (kabar saya dulu, lalu yang terbaru); dalam satu orang, terbaru dulu. */
+export function kelompokStatus(daftar: StatusHarian[]) {
+  const m = new Map<string, StatusHarian[]>()
+  for (const x of daftar) { const l = m.get(x.anggotaId); if (l) l.push(x); else m.set(x.anggotaId, [x]) }
+  return [...m.values()]
+    .map(l => [...l].sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada)))
+    .sort((a, b) => Number(b[0].saya) - Number(a[0].saya) || b[0].dibuatPada.localeCompare(a[0].dibuatPada))
+}
+/** Urutan tontonan status: semua status satu orang, lalu orang berikutnya (sama dengan deretan di beranda). */
+export const urutanStatus = (daftar: StatusHarian[]) => kelompokStatus(daftar).flat()
+
 export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Saya; daftar: StatusHarian[]; anggota: Anggota[]; buka: (id: string) => void; tambah: (teks: string, suasana?: string, gaya?: GayaStatus) => Promise<void> }) {
   const [menulis, setMenulis] = useState(false)
   // Satu kartu per orang (status terbarunya, plus jumlah status) supaya deretan tetap ringkas walau status sudah banyak.
-  const orang = useMemo(() => {
-    const m = new Map<string, StatusHarian[]>()
-    for (const x of daftar) { const l = m.get(x.anggotaId); if (l) l.push(x); else m.set(x.anggotaId, [x]) }
-    return [...m.values()]
-      .map(l => l.sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada)))
-      .sort((a, b) => Number(b[0].saya) - Number(a[0].saya) || b[0].dibuatPada.localeCompare(a[0].dibuatPada))
-  }, [daftar])
+  const orang = useMemo(() => kelompokStatus(daftar), [daftar])
   const fotoV = useMemo(() => new Map(anggota.map(a => [a.id, a.fotoV])), [anggota])
   const lain = orang.filter(l => !l[0].saya).length
   return (
@@ -303,11 +308,15 @@ export function BarisStatus({ daftar, anggota, buka, tambah, saya }: { saya?: Sa
 }
 
 /** Satu status beserta komentarnya. */
-export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kirim, hapusKomentar, hapusStatus, kembali, berubah }: {
+export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggota, saya, muat, kirim, hapusKomentar, hapusStatus, kembali, berubah }: {
   status: StatusHarian
-  /** Semua status aktif milik orang yang sama, terbaru dulu; pilih = pindah ke salah satunya. */
+  /** Semua status aktif milik orang yang sama, terbaru dulu. */
   saudara: StatusHarian[]
-  pilih: (id: string) => void
+  /** Urutan tontonan semua status (lihat `urutanStatus`): geser kiri = berikutnya, geser kanan = sebelumnya. */
+  urutan: StatusHarian[]
+  /** Arah datang (1 = dari kanan, -1 = dari kiri) untuk animasi masuk setelah digeser. */
+  arahMasuk?: 1 | -1
+  pilih: (id: string, arah?: 1 | -1) => void
   anggota: Anggota[]
   saya: string
   muat: () => Promise<KomentarStatus[]>
@@ -319,7 +328,37 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
   berubah: () => unknown
 }) {
   const insets = useSafeAreaInsets()
-  const tinggiLayar = useWindowDimensions().height
+  const { height: tinggiLayar, width: lebar } = useWindowDimensions()
+
+  // Geser kiri/kanan: status berikutnya/sebelumnya; habis status satu orang -> orang berikutnya; habis semua -> tutup
+  const posisi = urutan.findIndex(x => x.id === status.id)
+  const berikut = posisi >= 0 ? urutan[posisi + 1] : undefined
+  const sebelum = posisi > 0 ? urutan[posisi - 1] : undefined
+  const geser = useRef(new Animated.Value(arahMasuk ? arahMasuk * lebar : 0)).current
+  useEffect(() => {
+    if (arahMasuk) Animated.timing(geser, { toValue: 0, duration: 180, useNativeDriver: true }).start()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const pindah = useRef<(arah: 1 | -1) => void>(() => {})
+  pindah.current = (arah: 1 | -1) => {
+    const tujuan = arah === 1 ? berikut : sebelum
+    if (!tujuan) {
+      if (arah === 1) { kembali(); return }
+      Animated.spring(geser, { toValue: 0, useNativeDriver: true }).start()
+      return
+    }
+    Keyboard.dismiss()
+    Animated.timing(geser, { toValue: -arah * lebar, duration: 160, useNativeDriver: true }).start(() => pilih(tujuan.id, arah))
+  }
+  const pengendali = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderMove: (_, g) => geser.setValue(g.dx),
+    onPanResponderRelease: (_, g) => {
+      if (g.dx < -lebar * 0.22 || g.vx < -0.6) pindah.current(1)
+      else if (g.dx > lebar * 0.22 || g.vx > 0.6) pindah.current(-1)
+      else Animated.spring(geser, { toValue: 0, useNativeDriver: true }).start()
+    },
+    onPanResponderTerminate: () => Animated.spring(geser, { toValue: 0, useNativeDriver: true }).start(),
+  })).current
   const [daftar, setDaftar] = useState<KomentarStatus[] | null>(null)
   const [galat, setGalat] = useState('')
   const [isi, setIsi] = useState('')
@@ -374,8 +413,16 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
         contentContainerStyle={{ paddingBottom: 12 }}
         ListHeaderComponent={
           <View>
-            <View style={{ height: Math.max(380, tinggiLayar - 150), backgroundColor: status.gaya?.latar ?? LATAR_BAWAAN }}>
+            <Animated.View {...pengendali.panHandlers} style={{ height: Math.max(380, tinggiLayar - 150), backgroundColor: status.gaya?.latar ?? LATAR_BAWAAN, transform: [{ translateX: geser }] }}>
               <PanelStatus teks={status.teks} suasana={status.suasana} gaya={status.gaya} />
+              {/* penanda posisi di antara status orang ini */}
+              {saudara.length > 1 ? (
+                <View style={{ position: 'absolute', left: 10, right: 10, top: insets.top + 2, flexDirection: 'row', gap: 4 }}>
+                  {saudara.map(x => (
+                    <View key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: x.id === status.id ? '#fff' : 'rgba(255,255,255,0.35)' }} />
+                  ))}
+                </View>
+              ) : null}
               {/* tampilan penuh: kontrol menumpang di atas warna status, tanpa header aplikasi */}
               <View style={{ position: 'absolute', left: 6, top: insets.top + 6, right: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <TombolKembali onPress={kembali} />
@@ -384,16 +431,13 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
                   <Text style={{ fontSize: 14.5, fontWeight: '700', color: '#fff' }} numberOfLines={1}>{status.saya ? 'Status saya' : status.nama}</Text>
                   <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }} numberOfLines={1}>{waktuDaftar(new Date(status.dibuatPada).getTime())} · {sisaWaktu(status.kedaluwarsa)}</Text>
                 </View>
-                {saudara.length > 1 ? (() => {
-                  const i = saudara.findIndex(x => x.id === status.id)
-                  return (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                      <Pressable disabled={i >= saudara.length - 1} onPress={() => pilih(saudara[i + 1].id)} hitSlop={10} style={{ opacity: i >= saudara.length - 1 ? 0.35 : 1 }}><Text style={{ color: '#fff', fontSize: 22 }}>‹</Text></Pressable>
-                      <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{saudara.length - i}/{saudara.length}</Text>
-                      <Pressable disabled={i <= 0} onPress={() => pilih(saudara[i - 1].id)} hitSlop={10} style={{ opacity: i <= 0 ? 0.35 : 1 }}><Text style={{ color: '#fff', fontSize: 22 }}>›</Text></Pressable>
-                    </View>
-                  )
-                })() : null}
+                {urutan.length > 1 ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                    <Pressable disabled={!sebelum} onPress={() => pindah.current(-1)} hitSlop={10} accessibilityLabel="Status sebelumnya" style={{ opacity: sebelum ? 1 : 0.35 }}><Text style={{ color: '#fff', fontSize: 22 }}>‹</Text></Pressable>
+                    {saudara.length > 1 ? <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{saudara.findIndex(x => x.id === status.id) + 1}/{saudara.length}</Text> : null}
+                    <Pressable onPress={() => pindah.current(1)} hitSlop={10} accessibilityLabel={berikut ? 'Status berikutnya' : 'Tutup'}><Text style={{ color: '#fff', fontSize: 22 }}>›</Text></Pressable>
+                  </View>
+                ) : null}
                 {hapusStatus ? (
                   <Pressable
                     hitSlop={12}
@@ -404,7 +448,7 @@ export function DetailStatus({ status, saudara, pilih, anggota, saya, muat, kiri
                   ><IkonSampah ukuran={22} /></Pressable>
                 ) : null}
               </View>
-            </View>
+            </Animated.View>
           <View style={{ backgroundColor: permukaan().kartu, margin: 12, borderRadius: 16, padding: 16, elevation: 1 }}>
             <Text style={{ fontSize: 13, fontWeight: '700', color: permukaan().teksPudar, marginTop: 16 }}>{status.saya ? 'Komentar' : 'Komentar Anda'}{daftar ? ` (${daftar.length})` : ''}</Text>
             {!status.saya ? <Text style={{ fontSize: 12, color: permukaan().teksPudar, marginTop: 4 }}>Komentar bersifat pribadi: hanya Anda dan {status.nama} yang bisa membacanya.</Text> : null}

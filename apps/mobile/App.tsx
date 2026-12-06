@@ -25,7 +25,7 @@ import { Percakapan } from './src/layar/Percakapan'
 import { Favorit } from './src/layar/Favorit'
 import { BarisGeser, type AksiGeser } from './src/layar/BarisGeser'
 import { BarisPermintaan, BilahIzin } from './src/layar/Izin'
-import { BarisStatus, DetailStatus, KartuStatusSaya } from './src/layar/Status'
+import { BarisStatus, DetailStatus, KartuStatusSaya, urutanStatus } from './src/layar/Status'
 import { Teruskan } from './src/layar/Teruskan'
 import { PengamanLayar } from './src/pengaman'
 import { HiasanLatar, HiasanTema, muatTema, simpanTema, TEMA, temaAktif, type Tema } from './src/tema'
@@ -185,7 +185,7 @@ type Layar =
   | { j: 'pengaturan' }
   | { j: 'bacaan'; id: IdBacaan }
   | { j: 'favorit' }
-  | { j: 'status'; id: string; balik: Layar }
+  | { j: 'status'; id: string; balik: Layar; arah?: 1 | -1 }
   | { j: 'bagikan'; teks: string; berkas: Terpilih[] }
   | { j: 'kanal'; id: string; nama: string }
   | { j: 'pengumuman'; id: string; balik: Layar }
@@ -1277,7 +1277,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         key={st.id}
         status={st} anggota={anggota} saya={sesi.id}
         saudara={statusList.filter(x => x.anggotaId === st.anggotaId).sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada))}
-        pilih={id => setLayar({ ...layar, id })}
+        urutan={urutanStatus(statusList)}
+        arahMasuk={layar.arah}
+        pilih={(id, arah) => setLayar({ ...layar, id, arah })}
         muat={() => daftarKomentarStatus(sesi.token, st.id)}
         kirim={t => kirimKomentarStatus(sesi.token, st.id, t)}
         hapusKomentar={async id => { await hapusKomentarStatus(sesi.token, st.id, id) }}
