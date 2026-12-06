@@ -249,7 +249,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           )}
           <View style={{ flex: 1 }}>
             <Text style={s.judul} numberOfLines={1}>{judul}</Text>
-            {gelap ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><IkonSenyap warna={W.aksen} ukuran={13} tebal={2.4} /><Text style={[s.subjudul, { color: W.aksen, flexShrink: 1 }]} numberOfLines={1}>Mode senyap{subjudul ? ` · ${subjudul}` : ''}</Text></View>
+            {gelap ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><IkonSenyap warna="#fff" ukuran={13} tebal={2.4} /><Text style={[s.subjudul, { color: '#fff', fontWeight: '800', letterSpacing: 0.4, flexShrink: 1 }]} numberOfLines={1}>MODE SENYAP{subjudul ? ` · ${subjudul}` : ''}</Text></View>
               : K ? <Text style={s.subjudul} numberOfLines={1}>🏛 KANAL RESMI{subjudul ? ` · ${subjudul}` : ''}</Text>
               : subjudul ? <Text style={s.subjudul} numberOfLines={1}>{subjudul}</Text> : null}
           </View>
@@ -259,6 +259,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
       {papan || gelap ? null : bilahAtas}
       <View style={{ flex: 1, backgroundColor: gelap ? W.ruang : K ? K.latar : P.ruang }}>
         {gelap || K ? null : <HiasanLatar tema={temaAktif()} />}
+        {gelap ? <TandaAirLatar teks={tandaAir} /> : null}
         {gelap ? (
           <View style={[s.sistem, { backgroundColor: '#11261F' }]}>
             <Text style={[s.sistemTeks, { color: W.aksen }]}>
@@ -569,4 +570,20 @@ function PembacaSenyap({ p, l, ambil, tutup }: { p?: Pesan; l: Lampiran; ambil: 
   useEffect(() => { if (habis) tutup() }, [habis])
   if (habis) return null
   return <PenampilSenyap l={l} ambil={ambil} sisa={lamaBaca(sisa ?? 0)} tutup={tutup} />
+}
+
+/**
+ * Tanda air di latar mode senyap: nama pembaca + "MODE SENYAP" berulang miring di seluruh layar, agar foto layar
+ * dari HP lain dapat ditelusuri dan mode senyap tidak tertukar dengan tema gelap biasa.
+ */
+function TandaAirLatar({ teks }: { teks?: string }) {
+  const baris = `${teks ? `${teks} · ` : ''}MODE SENYAP`
+  const isi = `${baris}     ${baris}     ${baris}`
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: -120, right: -120, top: -60, bottom: -60, justifyContent: 'space-between', transform: [{ rotate: '-24deg' }], overflow: 'hidden' }}>
+      {Array.from({ length: 16 }, (_, i) => (
+        <Text key={i} numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', letterSpacing: 1.2, color: i % 2 ? 'rgba(213,0,0,0.10)' : 'rgba(255,255,255,0.06)', marginLeft: i % 2 ? 60 : 0 }}>{isi}</Text>
+      ))}
+    </View>
+  )
 }

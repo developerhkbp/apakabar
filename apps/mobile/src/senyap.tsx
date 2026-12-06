@@ -110,7 +110,8 @@ export function acak(benih: string, n: number) {
 export const WARNA_SENYAP = {
   latar: '#07090B',
   ruang: '#0D1014',
-  header: '#000000',
+  /** Merah menyala: mode senyap langsung terbedakan dari tema gelap biasa. */
+  header: '#D50000',
   masuk: '#1A1F25',
   keluar: '#14302A',
   teks: '#E6EBF0',
