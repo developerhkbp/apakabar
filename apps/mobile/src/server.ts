@@ -7,7 +7,7 @@ import type { Lampiran } from './konten'
 // dan mulai dengan EXPO_PUBLIC_API_URL=http://localhost:3101 (bundel memakai nilai ini saat build).
 export const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'https://apakabar.hkbp.or.id'
 
-export type Anggota = { id: string; nama: string; fotoV?: number; fotoUrl?: string | null; adminUtama?: boolean }
+export type Anggota = { id: string; nama: string; username?: string | null; fotoV?: number; fotoUrl?: string | null; adminUtama?: boolean }
 /** `ref` = id pesan buatan pengirim (sama untuk semua penerima grup); dipakai untuk menghapus pesan. */
 export type Pesan = { id: string; dari: string; teks: string; waktu: number; saya: boolean
   /** mengirim = sudah tampil di layar, masih dienkripsi/menunggu jaringan; dikirim = sudah dilepas ke server, menunggu konfirmasi. */
@@ -47,7 +47,7 @@ export type DetailGrup = {
   peranSaya: PeranGrup | null
   fotoV?: number
   /** `bergabung` = waktu masuk grup (ms), dipakai untuk mengirim ulang penanda mode senyap ke anggota baru. */
-  anggota: { id: string; nama: string; peran: PeranGrup; fotoV?: number; bergabung?: number }[]
+  anggota: { id: string; nama: string; username?: string | null; peran: PeranGrup; fotoV?: number; bergabung?: number }[]
 }
 export type AnggotaAdmin = { id: string; nama: string; nomorHp: string; status: StatusAnggota; peran: PeranAnggota; dibuatPada: string }
 
@@ -683,10 +683,15 @@ export class Obrolan {
 }
 
 export type ProfilAnggota = {
-  id: string; nama: string; nomorHp: string | null; peran: PeranAnggota; dibuatPada: string; fotoV: number
+  id: string; nama: string; username?: string | null; nomorHp: string | null; peran: PeranAnggota; dibuatPada: string; fotoV: number
   grupBersama: { id: string; nama: string; fotoV: number; jumlah: number; peranDiGrup: PeranGrup }[]
 }
 export const profilAnggota = (token: string, id: string) => api<ProfilAnggota>('GET', `/anggota/${id}/profil`, undefined, token)
+/** Mengganti username sendiri (untuk sebutan @username di grup). */
+export const ubahUsername = (token: string, username: string) => api<{ username: string }>('PUT', '/akun/username', { username }, token)
+/** Alias jabatan yang dipesan (@ephorus, @opung, @sekjen, @krp); `anggotaId` null bila pemegangnya belum bergabung. */
+export type AliasSebutan = { alias: string; label: string; anggotaId: string | null }
+export const daftarAliasSebutan = (token: string) => api<AliasSebutan[]>('GET', '/akun/sebutan', undefined, token)
 /** Status harian "Apa kabar Anda hari ini?" — berlaku 24 jam, tampil untuk orang satu grup (kecuali grup Pelayan); status admin utama terlihat semua orang. Tidak E2EE. */
 export type HurufStatus = 'biasa' | 'serif' | 'tebal' | 'miring' | 'mono'
 export type TautanStatus = { url: string; judul: string; deskripsi?: string; situs?: string; gambar?: string }

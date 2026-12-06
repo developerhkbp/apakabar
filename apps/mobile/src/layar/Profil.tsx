@@ -158,6 +158,7 @@ export function Profil({ jenis, id, nama, subjudul, lencana, v, bolehUbah, simpa
             ) : null}
           </View>
           <Text style={{ fontSize: 24, fontWeight: '700', color: permukaan().teks, textAlign: 'center', marginTop: 14, paddingHorizontal: 24, letterSpacing: -0.2 }}>{nama}</Text>
+          {jenis === 'anggota' && data?.username ? <Text style={{ color: permukaan().aksenTua, fontWeight: '600', marginTop: 2 }}>@{data.username}</Text> : null}
           {subjudul ? <Text style={{ color: '#667781', marginTop: 2 }}>{subjudul}</Text> : null}
           {online ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>

@@ -30,6 +30,7 @@ model Anggota {
   id               String        @id @default(cuid())
   nomorHp          String        @unique // E.164 tanpa plus, mis. 62812xxxx
   nama             String
+  username         String?       @unique // untuk sebutan @username di grup; bawaan dari nama (spasi → titik), bisa diubah
   sumberPelayanId  String? // id Pelayan di superapp (referensi saja)
   sumberCalonId    String?       @unique // id CalonPelayan di superapp (untuk calon pelayan yang belum jadi pelayan)
   sumberPegawaiId  String?       @unique // id Pegawai di superapp (pegawai yang bukan pelayan)
@@ -53,6 +54,17 @@ model Anggota {
   komentarStatus   StatusKomentar[]
   jejakBerkas      JejakBerkas[]
   permintaanKode   PermintaanKode[]
+}
+
+// Alias sebutan yang dipesan untuk jabatan gerejawi (@ephorus, @opung, @sekjen, @krp). Tidak bisa dipakai sebagai
+// username; tertuju ke pemegang jabatan saat ini (`jabatan` = jabatan aktif dari superapp) atau ke pelayan tertentu
+// (`pelayanId` = id pelayan superapp) bila jabatannya tidak tercatat di superapp.
+model AliasSebutan {
+  alias      String   @id
+  label      String
+  jabatan    String?
+  pelayanId  String?
+  diubahPada DateTime @default(now()) @updatedAt
 }
 
 // Status harian ("Apa kabar Anda hari ini?"). Satu status aktif per anggota, berlaku 24 jam, tampil untuk teman

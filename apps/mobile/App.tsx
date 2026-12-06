@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, AppState, BackHandler, FlatList, Pressable, S
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, mulaiKanal, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, mintaKodeAdmin, muatRiwayat, muatSesi, Obrolan,
-  profilAnggota, simpanRiwayat, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
+  daftarAliasSebutan, profilAnggota, simpanRiwayat, type AliasSebutan, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
   GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type InfoKanalGrup, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
   belumDukung, tandaiBerkasSenyap,
 } from './src/server'
@@ -442,12 +442,29 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   // Nama anggota grup yang belum/tidak aktif (mis. sudah dikeluarkan) diambil dari detail grup saat grup dibuka.
   const [namaGrup, setNamaGrup] = useState<Record<string, string>>({})
   const grupTerbuka = layar.j === 'grup' ? layar.grup.id : null
+  // Anggota grup yang sedang dibuka (untuk saran @sebutan) dan alias jabatan yang dipesan (@ephorus, @sekjen, …)
+  const [anggotaGrupTerbuka, setAnggotaGrupTerbuka] = useState<{ grupId: string; anggota: DetailGrup['anggota'] } | null>(null)
+  const [aliasSebutan, setAliasSebutan] = useState<AliasSebutan[]>([])
   useEffect(() => {
     if (!grupTerbuka) return
     detailGrup(sesi.token, grupTerbuka)
-      .then(d => setNamaGrup(x => ({ ...x, ...Object.fromEntries(d.anggota.map(a => [a.id, a.nama])) })))
+      .then(d => {
+        setNamaGrup(x => ({ ...x, ...Object.fromEntries(d.anggota.map(a => [a.id, a.nama])) }))
+        setAnggotaGrupTerbuka({ grupId: grupTerbuka, anggota: d.anggota })
+      })
       .catch(() => {})
+    daftarAliasSebutan(sesi.token).then(setAliasSebutan).catch(() => {})
   }, [grupTerbuka, sesi.token])
+  const sebutanGrup = useMemo(() => {
+    if (!grupTerbuka || anggotaGrupTerbuka?.grupId !== grupTerbuka) return undefined
+    const aliasDari = (id: string) => aliasSebutan.filter(a => a.anggotaId === id).map(a => ({ alias: a.alias, label: a.label }))
+    const lain = anggotaGrupTerbuka.anggota
+      .filter(a => a.id !== sesi.id && a.username)
+      .map(a => ({ id: a.id, nama: a.nama, username: a.username!, alias: aliasDari(a.id) }))
+    const sayaDiGrup = anggotaGrupTerbuka.anggota.find(a => a.id === sesi.id)
+    const saya = [...(sayaDiGrup?.username ? [sayaDiGrup.username] : []), ...aliasDari(sesi.id).map(a => a.alias)]
+    return { lain, saya }
+  }, [grupTerbuka, anggotaGrupTerbuka, aliasSebutan, sesi.id])
 
   // Riwayat dimuat dari brankas terenkripsi dan disimpan kembali setiap ada perubahan.
   // Pesan yang masih "mengirim…" saat aplikasi ditutup dianggap tertunda jaringan, lalu dikirim ulang otomatis.
@@ -970,6 +987,9 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         judul={g.nama}
         kanal={kn ? { nama: kn.nama, sayaPemohon: kn.sayaPemohon } : undefined}
         saya={sesi.id}
+        sebutan={kn ? undefined : sebutanGrup?.lain}
+        sebutanSaya={kn ? undefined : sebutanGrup?.saya}
+        aliasDikenal={kn ? undefined : aliasSebutan.map(a => a.alias)}
         senyap={{ aktif: modeSenyap(pesan[k] ?? []), ubah: !kn && (g.peranSaya === 'ADMIN_GRUP' || adalahAdmin) ? () => ubahSenyap(k, modeSenyap(pesan[k] ?? [])) : undefined }}
         bukaSenyap={p => bukaSenyap(k, p)}
         tandaAir={tandaAir}

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Avatar, pilihFoto } from '../avatar'
 import { EMAS_TUA, warna } from '../gaya'
 import { IkonGrup, IkonKamera } from '../ikon'
 import { useTarikSegarkan } from '../segarkan'
-import type { ProfilAnggota, Sesi } from '../server'
+import { ubahUsername, type ProfilAnggota, type Sesi } from '../server'
 import { Chevron } from '../ui'
 import { formatNomor, tanggal } from './Profil'
 
@@ -41,6 +41,7 @@ export function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, juml
   const [galat, setGalat] = useState('')
   const [sibukFoto, setSibukFoto] = useState(false)
   const [semuaGrup, setSemuaGrup] = useState(false)
+  const [aturUsername, setAturUsername] = useState(false)
 
   const muatData = useCallback(() => muat().then(d => { setData(d); setGalat('') }).catch(e => setGalat((e as Error).message)), [muat])
   useEffect(() => { muatData() }, [sesi.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,10 +90,23 @@ export function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, juml
   )
 
   const grup = data?.grupBersama ?? []
+  const lembarUsername = (
+    <LembarUsername
+      tampil={aturUsername && !!data}
+      awal={data?.username ?? ''}
+      tutup={() => setAturUsername(false)}
+      simpan={async u => {
+        const r = await ubahUsername(sesi.token, u)
+        setData(d => (d ? { ...d, username: r.username } : d))
+        setAturUsername(false)
+      }}
+    />
+  )
   const grupTampil = semuaGrup ? grup : grup.slice(0, 4)
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 48 }} refreshControl={tarik} keyboardShouldPersistTaps="handled">
+      {lembarUsername}
       {/* Kartu identitas: foto (ketuk untuk ganti), nama, peran, nomor, dan ringkasan */}
       <View style={{ margin: 12, marginBottom: 0, borderRadius: 26, backgroundColor: P.header, padding: 20, overflow: 'hidden' }}>
         <View pointerEvents="none" style={{ position: 'absolute', right: -50, top: -60, width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,0.07)' }} />
@@ -113,6 +127,11 @@ export function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, juml
           </Pressable>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2}>{sesi.nama}</Text>
+            {data?.username ? (
+              <Pressable onPress={() => setAturUsername(true)} hitSlop={6} accessibilityLabel={`Username @${data.username}, ketuk untuk mengubah`}>
+                <Text style={{ color: '#fff', fontSize: 14.5, fontWeight: '700', opacity: 0.92 }}>@{data.username}</Text>
+              </Pressable>
+            ) : null}
             {data?.nomorHp ? <Text style={{ color: P.subjudul, fontSize: 14 }}>{formatNomor(data.nomorHp)}</Text> : null}
             {admin ? (
               <View style={{ alignSelf: 'flex-start', backgroundColor: '#F5C518', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, marginTop: 2 }}>
@@ -162,6 +181,7 @@ export function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, juml
       {/* Menu akun */}
       {judulBagian('AKUN')}
       {daftarBaris([
+        { label: 'Username', urai: data?.username ? `@${data.username} · untuk disebut di grup` : 'Nama untuk disebut di grup (@nama)', ikon: '@', warnaIkon: '#0E7C86', tekan: () => setAturUsername(true) },
         { label: 'Pesan berbintang', urai: jumlahFavorit ? `${jumlahFavorit} pesan` : 'Pesan yang Anda tandai', ikon: '★', warnaIkon: '#E0A100', tekan: bukaFavorit },
         { label: 'Pengaturan', urai: 'Tema, kunci biometrik, bacaan, tentang', ikon: '⚙', warnaIkon: '#5B6B7A', tekan: bukaPengaturan },
       ])}
@@ -209,5 +229,53 @@ export function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, juml
       {daftarBaris([{ label: 'Keluar', urai: 'Kunci dan riwayat pesan di HP ini dihapus', ikon: '⏻', warnaIkon: '#E53935', tekan: keluar, bahaya: true }])}
       <View style={{ marginHorizontal: 12, marginTop: -8 }}>{hapusAkun}</View>
     </ScrollView>
+  )
+}
+
+const POLA_USERNAME = /^[a-z0-9](?:[a-z0-9._]{1,28})[a-z0-9]$/
+
+/** Lembar bawah untuk mengganti username (dipakai untuk sebutan @username di percakapan grup). */
+function LembarUsername({ tampil, awal, tutup, simpan }: { tampil: boolean; awal: string; tutup: () => void; simpan: (u: string) => Promise<void> }) {
+  const P = warna()
+  const [nilai, setNilai] = useState(awal)
+  const [sibuk, setSibuk] = useState(false)
+  const [galat, setGalat] = useState('')
+  useEffect(() => { if (tampil) { setNilai(awal); setGalat('') } }, [tampil, awal])
+  const u = nilai.trim().replace(/^@/, '').toLowerCase()
+  const sah = POLA_USERNAME.test(u) && !u.includes('..')
+  const kirim = async () => {
+    if (!sah || sibuk) return
+    if (u === awal) { tutup(); return }
+    setSibuk(true); setGalat('')
+    try { await simpan(u) } catch (e) { setGalat((e as Error).message || 'Gagal menyimpan. Coba lagi.') } finally { setSibuk(false) }
+  }
+  return (
+    <Modal visible={tampil} transparent animationType="slide" onRequestClose={tutup}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={tutup} />
+        <View style={{ backgroundColor: P.kartu, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 12 }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: P.garis }} />
+          <Text style={{ fontSize: 18, fontWeight: '800', color: P.teks }}>Username</Text>
+          <Text style={{ fontSize: 13.5, color: P.teksPudar, lineHeight: 19 }}>Di percakapan grup, orang dapat menyebut Anda dengan mengetik @username.</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: galat ? '#E53935' : sah ? P.aksen : P.garis, borderRadius: 14, paddingHorizontal: 14, backgroundColor: P.kolom }}>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: P.teksPudar }}>@</Text>
+            <TextInput
+              value={nilai}
+              onChangeText={t => { setNilai(t.replace(/\s/g, '.').toLowerCase()); setGalat('') }}
+              autoFocus autoCapitalize="none" autoCorrect={false} maxLength={30}
+              onSubmitEditing={kirim} returnKeyType="done"
+              style={{ flex: 1, fontSize: 17, color: P.teks, paddingVertical: 12, paddingLeft: 2 }}
+            />
+          </View>
+          <Text style={{ fontSize: 12.5, color: galat ? '#E53935' : P.teksPudar, lineHeight: 18 }}>
+            {galat || '3–30 karakter: huruf kecil, angka, titik, atau garis bawah. Diawali dan diakhiri huruf/angka.'}
+          </Text>
+          <Pressable onPress={kirim} disabled={!sah || sibuk}
+            style={({ pressed }) => ({ backgroundColor: P.aksen, opacity: !sah || sibuk ? 0.45 : pressed ? 0.85 : 1, borderRadius: 16, paddingVertical: 14, alignItems: 'center' })}>
+            {sibuk ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15.5 }}>Simpan</Text>}
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
   )
 }

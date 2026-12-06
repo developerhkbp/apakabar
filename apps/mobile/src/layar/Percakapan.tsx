@@ -11,7 +11,7 @@ import { HiasanLatar, temaAktif } from '../tema'
 import { buka, ringkas, type Lampiran } from '../konten'
 import { GeserPesan } from '../geser'
 import { BilahRekam } from '../suara'
-import { TeksBertautan } from '../tautan'
+import { TeksBertautan, type SorotSebutan } from '../tautan'
 import { IsiLampiran, Penampil, PenampilSenyap, pilihDokumen, pilihFotoVideo, ukuranTeks, type Terpilih } from '../lampiran'
 import { keadaanKirim, TandaKirim } from '../tanda'
 import { IkonCentang, IkonKamera, IkonSenyap, IkonKirim, IkonKlip, IkonMik, IkonPapanKetik, IkonSenyum } from '../ikon'
@@ -52,7 +52,7 @@ function TombolAlat({ label, onPress, disabled, dasar, cincin, children }: { lab
 }
 
 /** Percakapan 1:1 maupun grup. Untuk grup, `namaPengirim` menampilkan nama di atas gelembung masuk. */
-export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batalBalas, namaBalas, fotoPengirim, avatar, judul, subjudul, grup, jumlahPenerima, daftar, kirim, kirimLampiran, ambil, kembali, bukaInfo, namaPengirim, tekanLama, kirimUlang, geser, bilahIzin, bilahAtas, saya, sunting, batalSunting, simpanSunting, tarik }: {
+export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batalBalas, namaBalas, fotoPengirim, avatar, judul, subjudul, grup, jumlahPenerima, daftar, kirim, kirimLampiran, ambil, kembali, bukaInfo, namaPengirim, tekanLama, kirimUlang, geser, bilahIzin, bilahAtas, saya, sunting, batalSunting, simpanSunting, tarik, sebutan, sebutanSaya, aliasDikenal }: {
   /** Percakapan kanal resmi: tampilan dibedakan (hijau kanal) agar jelas sedang berbicara dengan kanal. */
   kanal?: { nama: string; sayaPemohon: boolean }
   /** Mode senyap: tampilan hitam & fokus. `ubah` ada bila saya boleh menyalakan/mematikannya. */
@@ -74,6 +74,12 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   bilahAtas?: ReactNode
   /** Id saya, untuk menandai reaksi milik sendiri. */
   saya?: string
+  /** Anggota grup yang bisa disebut dengan @ (selain saya), beserta alias jabatannya (@ephorus, @sekjen, …). */
+  sebutan?: { id: string; nama: string; username: string; alias: { alias: string; label: string }[] }[]
+  /** Username dan alias jabatan saya: sebutan kepada saya disorot. */
+  sebutanSaya?: string[]
+  /** Semua alias jabatan yang dipesan: tetap disorot walau pemegangnya belum bergabung atau tidak di grup ini. */
+  aliasDikenal?: string[]
   judul: string
   subjudul?: string
   grup?: boolean
@@ -143,6 +149,38 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
     setTimeout(() => setSorot(x => (x === id ? null : x)), 1600)
   }
   const [teks, setTeks] = useState('')
+  const [kursor, setKursor] = useState(0)
+  // ── Sebutan @: saran muncul saat mengetik @ di grup ──
+  const sorotSebut = useMemo<SorotSebutan | undefined>(() => {
+    if (!sebutan) return undefined
+    const kenal = new Set<string>()
+    for (const x of sebutan) { kenal.add(x.username); x.alias.forEach(a => kenal.add(a.alias)) }
+    const sy = new Set(sebutanSaya ?? [])
+    sy.forEach(u => kenal.add(u))
+    aliasDikenal?.forEach(u => kenal.add(u))
+    return { kenal, saya: sy }
+  }, [sebutan, sebutanSaya, aliasDikenal])
+  const kataSebut = useMemo(() => {
+    if (!sebutan?.length) return null
+    const m = /(?:^|\s)@([A-Za-z0-9._]*)$/.exec(teks.slice(0, Math.min(kursor, teks.length)))
+    return m ? m[1].toLowerCase() : null
+  }, [sebutan, teks, kursor])
+  const saranSebut = useMemo(() => {
+    if (kataSebut === null || !sebutan) return []
+    const q = kataSebut
+    const hasil: { kunci: string; kata: string; nama: string; urai: string; id: string }[] = []
+    for (const x of sebutan) {
+      for (const a of x.alias) if (a.alias.startsWith(q)) hasil.push({ kunci: `${x.id}:${a.alias}`, kata: a.alias, nama: x.nama, urai: `@${a.alias} · ${a.label}`, id: x.id })
+      if (x.username.includes(q) || x.nama.toLowerCase().includes(q)) hasil.push({ kunci: `${x.id}:u`, kata: x.username, nama: x.nama, urai: `@${x.username}`, id: x.id })
+    }
+    return hasil.sort((a, b) => Number(!a.kata.startsWith(q)) - Number(!b.kata.startsWith(q)) || a.nama.localeCompare(b.nama)).slice(0, 6)
+  }, [kataSebut, sebutan])
+  const pakaiSebutan = (kata: string) => {
+    const k = Math.min(kursor, teks.length)
+    const depan = teks.slice(0, k).replace(/@([A-Za-z0-9._]*)$/, `@${kata} `)
+    setTeks(depan + teks.slice(k).replace(/^\S*/, ''))
+    setKursor(depan.length)
+  }
   /** Mode aksara Batak: huruf Latin yang diketik dikirim sebagai aksara. */
   const [aksara, setAksara] = useState(false)
   /** Pesan beraksara yang sedang ditampilkan dalam bacaan Latin (dibuka lewat usap → Latin). */
@@ -326,7 +364,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
                     {k.lampiran?.length ? <IsiLampiran daftar={k.lampiran} buka={setDibuka} ambil={ambil} tekanLama={tekanLama ? () => tekanLama(item) : undefined} /> : null}
                     {k.teks ? (() => {
                       const tampil = latin.has(item.id) ? keLatin(k.teks) : k.teks
-                      return <Text style={[s.isi, gelap ? { color: W.teks } : null, k.lampiran?.length ? { marginTop: 4 } : null, gayaAksara(tampil)]}><TeksBertautan teks={tampil} /></Text>
+                      return <Text style={[s.isi, gelap ? { color: W.teks } : null, k.lampiran?.length ? { marginTop: 4 } : null, gayaAksara(tampil)]}><TeksBertautan teks={tampil} sorot={sorotSebut} /></Text>
                     })() : null}
                     {latin.has(item.id) ? <Text style={{ fontSize: 11, color: '#667781', marginTop: 2 }}>Bacaan Latin · usap untuk kembali ke aksara</Text> : null}
                   </>
@@ -444,12 +482,29 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
         </View>
       ) : null}
       {aksara && !sunting ? <PratinjauAksara teks={teks} /> : null}
+      {saranSebut.length ? (
+        <View style={{ backgroundColor: gelap ? W.bilah : permukaan().kartu, borderTopWidth: 1, borderTopColor: gelap ? 'rgba(255,255,255,0.08)' : permukaan().garis, maxHeight: 260 }}>
+          <ScrollView keyboardShouldPersistTaps="always">
+            {saranSebut.map(x => (
+              <Pressable key={x.kunci} onPress={() => pakaiSebutan(x.kata)}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: pressed ? (gelap ? 'rgba(255,255,255,0.06)' : permukaan().kartuTekan) : 'transparent' })}>
+                {fotoPengirim ? fotoPengirim(x.id) : null}
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '600', color: gelap ? W.teks : permukaan().teks }} numberOfLines={1}>{x.nama}</Text>
+                  <Text style={{ fontSize: 12.5, color: gelap ? W.redup : permukaan().teksPudar }} numberOfLines={1}>{x.urai}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
       <View style={{ backgroundColor: gelap ? W.bilah : K ? K.bilah : P.bilahKetik, borderTopWidth: K ? 1 : 0, borderTopColor: K?.garis, paddingTop: 8, paddingBottom: papan ? 4 : Math.max(insets.bottom, 6), gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8 }}>
           <View style={{ flex: 1, backgroundColor: gelap ? W.kolom : permukaan().kartu, borderRadius: 24, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', elevation: 1 }}>
             <TextInput
               style={{ fontSize: 16.5, color: gelap ? W.teks : permukaan().teks, paddingVertical: 12, minHeight: 48, maxHeight: 170, textAlignVertical: 'center' }}
               value={teks} onChangeText={setTeks} onFocus={() => setEmoji(false)}
+              onSelectionChange={e => setKursor(e.nativeEvent.selection.end)}
               placeholder={aksara ? 'Ketik huruf Latin…' : senyap?.aktif ? 'Pesan senyap' : kanal ? (kanal.sayaPemohon ? `Pesan ke kanal ${kanal.nama}` : `Balas atas nama ${kanal.nama}`) : 'Ketik pesan'} placeholderTextColor="#8696A0" multiline
             />
           </View>

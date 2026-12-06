@@ -21,7 +21,7 @@ export class PrekeyController {
     const daftar = await this.prisma.anggota.findMany({
       where: { status: 'AKTIF', perangkat: { isNot: null }, id: { not: saya.id } },
       orderBy: { nama: 'asc' },
-      select: { id: true, nama: true, fotoV: true, fotoSuperapp: true, peran: true },
+      select: { id: true, nama: true, username: true, fotoV: true, fotoSuperapp: true, peran: true },
     })
     return daftar.map(({ fotoSuperapp, peran, ...a }) => ({ ...a, fotoUrl: fotoSuperapp, adminUtama: peran === 'ADMIN_UTAMA' }))
   }
@@ -32,7 +32,7 @@ export class PrekeyController {
     const a = await this.prisma.anggota.findFirst({
       where: { id, status: 'AKTIF' },
       select: {
-        id: true, nama: true, nomorHp: true, peran: true, dibuatPada: true, fotoV: true,
+        id: true, nama: true, username: true, nomorHp: true, peran: true, dibuatPada: true, fotoV: true,
         keanggotaanGrup: { select: { peran: true, grup: { select: { id: true, nama: true, fotoV: true, _count: { select: { anggota: true } } } } } },
       },
     })
@@ -44,7 +44,7 @@ export class PrekeyController {
       grupBersama = grupBersama.filter((g) => ids.has(g.grup.id))
     }
     return {
-      id: a.id, nama: a.nama,
+      id: a.id, nama: a.nama, username: a.username,
       // Nomor HP hanya untuk admin aplikasi (dan pemilik akun sendiri); anggota biasa tidak melihat nomor orang lain.
       nomorHp: saya.peran !== 'USER' || id === saya.id ? a.nomorHp : null,
       peran: a.peran, dibuatPada: a.dibuatPada, fotoV: a.fotoV,
