@@ -4,7 +4,7 @@ import { adaAksara, keBatak, keLatin } from '../aksara'
 import { gayaAksara, PratinjauAksara, TombolAksara } from '../aksara-ui'
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ActivityIndicator, Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, TextInput, View, type RefreshControlProps } from 'react-native'
+import { ActivityIndicator, Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type RefreshControlProps } from 'react-native'
 import type { Pesan } from '../server'
 import { awalNama, jam, labelHari, sehari, s, warna } from '../gaya'
 import { HiasanLatar, temaAktif } from '../tema'
@@ -117,10 +117,10 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   // Tampilan gelap: mode menyala, atau ada pesan senyap yang belum musnah (pembaca ikut masuk mode senyap).
   const gelap = !!senyap?.aktif || daftar.some(p => p.senyap && !p.musnah)
   const W = WARNA_SENYAP
-  // warna khas kanal resmi (mode senyap tidak berlaku di kanal)
-  const K = kanal && !gelap ? { header: '#0F5F55', latar: '#E3F0EC', bilah: '#D5E9E3', garis: '#9CCBBE', teks: '#0F5F55' } : null
   const [dokSenyap, setDokSenyap] = useState<{ id: string; l: Lampiran } | null>(null)
   const P = warna()
+  // Kanal resmi mengikuti warna tema aplikasi; pembedanya lencana RESMI di header (mode senyap tidak berlaku di kanal)
+  const K = kanal && !gelap ? { header: (StyleSheet.flatten(s.header)?.backgroundColor as string | undefined) ?? P.header, latar: P.ruang, bilah: P.bilahKetik, garis: P.garisAktif, teks: P.aksenTua } : null
   const dasarAlat = senyap?.aktif ? '#1F7A5C' : K ? K.header : P.aksen
   const terakhirKirim = useRef(0)
   const daftarRef = useRef<FlatList<Baris>>(null)
@@ -295,7 +295,14 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           <View style={{ flex: 1 }}>
             <Text style={s.judul} numberOfLines={1}>{judul}</Text>
             {gelap ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><IkonSenyap warna="#fff" ukuran={13} tebal={2.4} /><Text style={[s.subjudul, { color: '#fff', fontWeight: '800', letterSpacing: 0.4, flexShrink: 1 }]} numberOfLines={1}>MODE SENYAP{subjudul ? ` · ${subjudul}` : ''}</Text></View>
-              : K ? <Text style={s.subjudul} numberOfLines={1}>🏛 KANAL RESMI{subjudul ? ` · ${subjudul}` : ''}</Text>
+              : K ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                  <View style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
+                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>RESMI</Text>
+                  </View>
+                  {subjudul ? <Text style={[s.subjudul, { marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>{subjudul}</Text> : null}
+                </View>
+              )
               : subjudul ? <Text style={s.subjudul} numberOfLines={1}>{subjudul}</Text> : null}
           </View>
         </Pressable>
@@ -303,7 +310,7 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
       {/* Deretan kabar disembunyikan saat papan ketik terbuka, dan selama mode senyap (fokus pada percakapan). */}
       {papan || gelap ? null : bilahAtas}
       <View style={{ flex: 1, backgroundColor: gelap ? W.ruang : K ? K.latar : P.ruang }}>
-        {gelap || K ? null : <HiasanLatar tema={temaAktif()} />}
+        {gelap ? null : <HiasanLatar tema={temaAktif()} />}
         {gelap ? <TandaAirLatar teks={tandaAir} /> : null}
         {gelap ? (
           <View style={[s.sistem, { backgroundColor: '#11261F' }]}>
@@ -312,11 +319,11 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
             </Text>
           </View>
         ) : K && kanal ? (
-          <View style={[s.sistem, { backgroundColor: '#FFFFFFEE', borderWidth: 1, borderColor: K.garis }]}>
-            <Text style={[s.sistemTeks, { color: K.teks }]}>
+          <View style={s.sistem}>
+            <Text style={s.sistemTeks}>
               {kanal.sayaPemohon
-                ? `🏛 Anda sedang berbicara dengan kanal resmi ${kanal.nama}. Balasan dikirim atas nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`
-                : `🏛 Anda membalas atas nama kanal ${kanal.nama}. Pemohon hanya melihat nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`}
+                ? `Anda sedang berbicara dengan kanal resmi ${kanal.nama}. Balasan dikirim atas nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`
+                : `Anda membalas atas nama kanal ${kanal.nama}. Pemohon hanya melihat nama kanal. Pembicaraan di kanal tidak dapat diteruskan maupun diubah.`}
             </Text>
           </View>
         ) : (
