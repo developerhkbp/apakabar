@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Animated, FlatList, PanResponder, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Alert, Animated, Easing, FlatList, PanResponder, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from '../avatar'
 import { HIJAU, HIJAU_TUA, s, waktuDaftar, warna as permukaan } from '../gaya'
@@ -17,6 +17,8 @@ const SUASANA = ['😊', '🙏', '💪', '😴', '😔', '🤒']
 const MAKS_STATUS = 280
 /** Sama dengan batas di gateway (MAKS_STATUS_AKTIF): status yang masih tayang per orang. */
 export const MAKS_STATUS_AKTIF = 10
+/** Lama satu status tampil sebelum otomatis pindah ke status berikutnya. */
+export const DURASI_STATUS_MS = 15_000
 const PESAN_PENUH = `Sudah ${MAKS_STATUS_AKTIF} status aktif. Hapus salah satu dulu untuk menulis lagi.`
 
 /** Sisa waktu tayang status, mis. "berakhir 5 jam lagi". */
@@ -349,16 +351,27 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
     Keyboard.dismiss()
     Animated.timing(geser, { toValue: -arah * lebar, duration: 160, useNativeDriver: true }).start(() => pilih(tujuan.id, arah))
   }
+  // Berjalan sendiri: 15 detik per status lalu pindah. Berhenti selama layar ditahan/digeser, papan ketik terbuka,
+  // komentar sedang diketik, atau layar digulir ke komentar.
+  const [ditahan, setDitahan] = useState(false)
+  const [tergulir, setTergulir] = useState(false)
   const pengendali = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderGrant: () => setDitahan(true),
     onPanResponderMove: (_, g) => geser.setValue(g.dx),
     onPanResponderRelease: (_, g) => {
       if (g.dx < -lebar * 0.22 || g.vx < -0.6) pindah.current(1)
       else if (g.dx > lebar * 0.22 || g.vx > 0.6) pindah.current(-1)
-      else Animated.spring(geser, { toValue: 0, useNativeDriver: true }).start()
+      else { Animated.spring(geser, { toValue: 0, useNativeDriver: true }).start(); setDitahan(false) }
     },
-    onPanResponderTerminate: () => Animated.spring(geser, { toValue: 0, useNativeDriver: true }).start(),
+    onPanResponderTerminate: () => { Animated.spring(geser, { toValue: 0, useNativeDriver: true }).start(); setDitahan(false) },
   })).current
+  const jalan = useRef(new Animated.Value(0)).current
+  const nilaiJalan = useRef(0)
+  useEffect(() => {
+    const id = jalan.addListener(({ value }) => { nilaiJalan.current = value })
+    return () => jalan.removeListener(id)
+  }, [jalan])
   const [daftar, setDaftar] = useState<KomentarStatus[] | null>(null)
   const [galat, setGalat] = useState('')
   const [isi, setIsi] = useState('')
@@ -369,6 +382,15 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
     const b = Keyboard.addListener('keyboardDidHide', () => setPapan(false))
     return () => { a.remove(); b.remove() }
   }, [])
+  const berhenti = ditahan || papan || tergulir || !!isi.trim()
+  useEffect(() => {
+    if (berhenti) return
+    const sisa = Math.max(0, 1 - nilaiJalan.current) * DURASI_STATUS_MS
+    const a = Animated.timing(jalan, { toValue: 1, duration: sisa, easing: Easing.linear, useNativeDriver: false })
+    a.start(({ finished }) => { if (finished) pindah.current(1) })
+    return () => a.stop()
+  }, [berhenti]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lebarJalan = jalan.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] })
 
   const ambil = useCallback(
     () => muat().then(d => { setDaftar(d); setGalat('') }).catch(e => setGalat((e as Error).message || 'Gagal memuat komentar')),
@@ -409,18 +431,31 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
       <FlatList
         data={daftar ?? []}
         refreshControl={tarik}
+        scrollEventThrottle={100}
+        onScroll={e => { const y = e.nativeEvent.contentOffset.y > 40; if (y !== tergulir) setTergulir(y) }}
         keyExtractor={k => k.id}
         contentContainerStyle={{ paddingBottom: 12 }}
         ListHeaderComponent={
           <View>
             <Animated.View {...pengendali.panHandlers} style={{ height: Math.max(380, tinggiLayar - 150), backgroundColor: status.gaya?.latar ?? LATAR_BAWAAN, transform: [{ translateX: geser }] }}>
-              <PanelStatus teks={status.teks} suasana={status.suasana} gaya={status.gaya} />
-              {/* penanda posisi di antara status orang ini */}
-              {saudara.length > 1 ? (
-                <View style={{ position: 'absolute', left: 10, right: 10, top: insets.top + 2, flexDirection: 'row', gap: 4 }}>
-                  {saudara.map(x => (
-                    <View key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: x.id === status.id ? '#fff' : 'rgba(255,255,255,0.35)' }} />
-                  ))}
+              {/* tahan untuk berhenti; lepas untuk lanjut */}
+              <Pressable style={{ flex: 1 }} onPressIn={() => setDitahan(true)} onPressOut={() => setDitahan(false)} accessibilityHint="Tahan untuk menghentikan sementara">
+                <PanelStatus teks={status.teks} suasana={status.suasana} gaya={status.gaya} />
+              </Pressable>
+              {/* garis waktu: satu ruas per status orang ini; ruas yang sedang tampil terisi selama 15 detik */}
+              <View pointerEvents="none" style={{ position: 'absolute', left: 10, right: 10, top: insets.top + 2, flexDirection: 'row', gap: 4 }}>
+                {saudara.map((x, i) => {
+                  const kini = saudara.findIndex(y => y.id === status.id)
+                  return (
+                    <View key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i < kini ? '#fff' : 'rgba(255,255,255,0.35)', overflow: 'hidden' }}>
+                      {i === kini ? <Animated.View style={{ height: 3, width: lebarJalan, backgroundColor: '#fff' }} /> : null}
+                    </View>
+                  )
+                })}
+              </View>
+              {berhenti && ditahan ? (
+                <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', bottom: 24, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
+                  <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>Berhenti sejenak</Text>
                 </View>
               ) : null}
               {/* tampilan penuh: kontrol menumpang di atas warna status, tanpa header aplikasi */}
