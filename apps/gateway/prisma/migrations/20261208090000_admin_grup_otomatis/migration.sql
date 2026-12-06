@@ -1,0 +1,2 @@
+ALTER TABLE "Anggota" ADD COLUMN "grupAdmin" TEXT[] DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE "AnggotaGrup" ADD COLUMN "adminOtomatis" BOOLEAN NOT NULL DEFAULT false;

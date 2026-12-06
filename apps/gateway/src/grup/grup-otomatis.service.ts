@@ -58,6 +58,30 @@ export class GrupOtomatisService implements OnModuleInit {
     return total
   }
 
+  /**
+   * Admin karena jabatan (Anggota.grupAdmin, mis. Praeses & Sekretaris Distrik di grup distriknya): dijadikan ADMIN_GRUP,
+   * dan dicabut lagi saat jabatannya berakhir. Admin yang ditunjuk manual oleh pengguna tidak disentuh.
+   */
+  private async selaraskanAdmin(peta: Map<string, { id: string }>) {
+    const pejabat = await this.prisma.anggota.findMany({ where: { status: 'AKTIF', NOT: { grupAdmin: { isEmpty: true } } }, select: { id: true, grupAdmin: true } })
+    let naik = 0
+    let turun = 0
+    for (const [kunci, g] of peta) {
+      const ingin = new Set(pejabat.filter((a) => a.grupAdmin.includes(kunci)).map((a) => a.id))
+      const baris = await this.prisma.anggotaGrup.findMany({ where: { grupId: g.id }, select: { anggotaId: true, peran: true, adminOtomatis: true } })
+      // admin manual yang kebetulan pejabat dibiarkan manual (tidak dicabut saat jabatannya berakhir)
+      const jadikan = baris.filter((b) => ingin.has(b.anggotaId) && b.peran !== 'ADMIN_GRUP').map((b) => b.anggotaId)
+      const cabut = baris.filter((b) => b.adminOtomatis && !ingin.has(b.anggotaId)).map((b) => b.anggotaId)
+      if (!jadikan.length && !cabut.length) continue
+      if (jadikan.length) await this.prisma.anggotaGrup.updateMany({ where: { grupId: g.id, anggotaId: { in: jadikan } }, data: { peran: 'ADMIN_GRUP', adminOtomatis: true } })
+      if (cabut.length) await this.prisma.anggotaGrup.updateMany({ where: { grupId: g.id, anggotaId: { in: cabut } }, data: { peran: 'ANGGOTA', adminOtomatis: false } })
+      naik += jadikan.length
+      turun += cabut.length
+      this.relay.beritahu(baris.map((b) => b.anggotaId), { t: 'grupBerubah', grupId: g.id })
+    }
+    if (naik || turun) this.log.log(`Admin grup karena jabatan: ${naik} dijadikan admin, ${turun} dicabut`)
+  }
+
   /** Satu putaran pada satu waktu; permintaan yang datang saat berjalan memicu satu putaran lagi setelahnya. */
   rekonsiliasi(namaBaru: Map<string, string> = new Map(), hapusUnitKosong = false): Promise<HasilRekonsiliasi> {
     if (hapusUnitKosong) this.hapusUnitKosong = true
@@ -140,6 +164,7 @@ export class GrupOtomatisService implements OnModuleInit {
       const sisa = await this.prisma.anggotaGrup.findMany({ where: { grupId: g.id }, select: { anggotaId: true } })
       this.relay.beritahu([...sisa.map((x) => x.anggotaId), ...keluar], { t: 'grupBerubah', grupId: g.id })
     }
+    await this.selaraskanAdmin(peta)
     await this.masukkanAdminUtama()
     if (hasil.grupBaru || hasil.masuk || hasil.keluar) this.log.log(`Grup otomatis: ${hasil.grupBaru} baru, ${hasil.masuk} masuk, ${hasil.keluar} keluar`)
     return hasil

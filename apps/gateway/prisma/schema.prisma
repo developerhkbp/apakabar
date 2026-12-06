@@ -38,6 +38,7 @@ model Anggota {
   pimpinanBiro     String[]      @default([]) // kode biro yang dipimpin (Kepala Biro / Ketua / Bendahara Umum)
   jabatan          String[]      @default([]) // jabatan aktif dari superapp (mis. Pendeta Resort, Praeses), untuk sasaran pengumuman
   grupOtomatis     String[]      @default([]) // kunci grup otomatis yang berhak diikuti (dihitung sinkronisasi dari jabatan/tohonan/distrik/LPP)
+  grupAdmin        String[]      @default([]) // kunci grup otomatis tempat ia otomatis menjadi admin (Praeses & Sekretaris Distrik di grup distriknya)
   fotoSuperapp     String? // alamat foto pelayan di superapp (hanya alamatnya; dipakai bila anggota belum punya foto sendiri)
   status           StatusAnggota @default(DIUNDANG)
   peran            PeranAnggota  @default(USER)
@@ -206,6 +207,7 @@ model AnggotaGrup {
   anggotaId     String
   anggota       Anggota    @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
   peran         PeranGrup  @default(ANGGOTA)
+  adminOtomatis Boolean    @default(false) // admin karena jabatan (sinkronisasi); dicabut otomatis saat jabatan berakhir
   bergabungPada DateTime   @default(now())
 
   @@id([grupId, anggotaId])

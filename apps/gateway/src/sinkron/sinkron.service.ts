@@ -5,7 +5,7 @@ import { GrupOtomatisService } from '../grup/grup-otomatis.service'
 import { KanalService } from '../kanal/kanal.service'
 import { normalisasiNomor } from '../common/nomor'
 
-type SumberPelayan = { id: string; nama: string; hp: string[]; tohonan: string; fotoUrl: string | null; distrik: { id: string; nama: string }[]; kantorPusat: boolean; biro?: string[]; pimpinanBiro?: string[]; jabatan?: string[] }
+type SumberPelayan = { id: string; nama: string; hp: string[]; tohonan: string; fotoUrl: string | null; distrik: { id: string; nama: string }[]; adminDistrik?: string[]; kantorPusat: boolean; biro?: string[]; pimpinanBiro?: string[]; jabatan?: string[] }
 type SumberCalon = { id: string; nama: string; hp: string[]; fotoUrl: string | null; pelayanId: string | null; tahapLpp: string | null; biro?: string[] }
 type SumberPegawai = { id: string; nama: string; hp: string[]; fotoUrl: string | null; unit: { kunci: string; nama: string } | null; biro?: string[]; pimpinanBiro?: string[] }
 type Muatan = { pelayan: SumberPelayan[]; calon: SumberCalon[]; pegawai?: SumberPegawai[] }
@@ -136,7 +136,7 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
     h.pegawai = data.pegawai?.length ?? 0
 
     const semua = await this.prisma.anggota.findMany({
-      select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true },
+      select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true, grupAdmin: true },
     })
     type Baris = (typeof semua)[number]
     const dariPelayan = new Map<string, Baris>()
@@ -192,7 +192,7 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
             nomorHp: nomor, nama: s.nama || nomor, status: 'DIUNDANG', jenisSumber: jenis, grupOtomatis: kunciGrup, fotoSuperapp: s.fotoUrl,
             ...(jenis === 'PELAYAN' ? { sumberPelayanId: s.id } : { sumberCalonId: s.id }),
           },
-          select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true },
+          select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true, grupAdmin: true },
         })
         dariNomor.set(nomor, baru)
         diproses.add(baru.id)
@@ -220,10 +220,20 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
+    /** Grup otomatis tempat seseorang menjadi admin karena jabatannya (Praeses & Sekretaris Distrik). */
+    const adminPutaran = new Map<string, Set<string>>()
     for (const p of data.pelayan) {
       const kunciGrup = ['PELAYAN', `TOHONAN:${p.tohonan}`, ...p.distrik.map((d) => `DISTRIK:${d.id}`), ...(p.kantorPusat ? ['KANTOR_PUSAT'] : [])]
       for (const d of p.distrik) namaGrup.set(`DISTRIK:${d.id}`, `Distrik ${d.nama}`)
       await olah(p, 'PELAYAN', kunciGrup)
+      if (p.adminDistrik?.length) {
+        const id = dariPelayan.get(p.id)?.id ?? [...diproses].find((x) => kunciPutaran.get(x) === kunciGrup)
+        if (id) {
+          const s = adminPutaran.get(id) ?? new Set<string>()
+          for (const d of p.adminDistrik) if (kunciGrup.includes(`DISTRIK:${d}`)) s.add(`DISTRIK:${d}`)
+          adminPutaran.set(id, s)
+        }
+      }
     }
     for (const c of data.calon ?? []) {
       if (c.pelayanId) continue // sudah menjadi pelayan; ikut daftar pelayan
@@ -261,7 +271,7 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
         if (!nomor) { h.tanpaNomor++; continue }
         const baru = await this.prisma.anggota.create({
           data: { nomorHp: nomor, nama: p.nama || nomor, status: 'DIUNDANG', jenisSumber: 'PEGAWAI', sumberPegawaiId: p.id, grupOtomatis: kunciGrup, fotoSuperapp: p.fotoUrl },
-          select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true },
+          select: { id: true, nomorHp: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true, jenisSumber: true, grupOtomatis: true, fotoSuperapp: true, biro: true, pimpinanBiro: true, jabatan: true, grupAdmin: true },
         })
         dariNomor.set(nomor, baru)
         diproses.add(baru.id)
@@ -314,6 +324,15 @@ export class SinkronService implements OnModuleInit, OnModuleDestroy {
     }
     const kosongkan = semua.filter((a) => !biroPutaran.has(a.id) && (a.biro.length || a.pimpinanBiro.length || a.jabatan.length)).map((a) => a.id)
     if (kosongkan.length) await this.prisma.anggota.updateMany({ where: { id: { in: kosongkan } }, data: { biro: [], pimpinanBiro: [], jabatan: [] } })
+
+    // Admin grup karena jabatan: disimpan bila berubah; yang jabatannya berakhir dikosongkan (admin dicabut saat rekonsiliasi).
+    for (const a of semua) {
+      const baru = [...(adminPutaran.get(a.id) ?? [])].sort()
+      if (!SAMA(a.grupAdmin, baru)) await this.prisma.anggota.update({ where: { id: a.id }, data: { grupAdmin: baru } })
+    }
+    for (const [id, s] of adminPutaran) {
+      if (!lama.has(id) && s.size) await this.prisma.anggota.update({ where: { id }, data: { grupAdmin: [...s].sort() } })
+    }
 
     // grup unit yang tak lagi dipakai dihapus hanya bila data pegawai benar-benar terkirim (pengaman data kosong)
     const g = await this.otomatis.rekonsiliasi(namaGrup, (data.pegawai?.length ?? 0) > 0)
