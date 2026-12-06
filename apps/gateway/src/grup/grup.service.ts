@@ -81,10 +81,10 @@ export class GrupService {
     const g = await this.prisma.grup.findUnique({
       where: { id: grupId },
       select: {
-        id: true, nama: true, idDistribusi: true, fotoV: true, pemohonId: true, dibuatOleh: true, kanal: { select: { nama: true, kode: true, pimpinanTambahan: true } },
+        id: true, nama: true, idDistribusi: true, fotoV: true, pemohonId: true, kanal: { select: { nama: true, kode: true, pimpinanTambahan: true } },
         // hanya anggota yang sudah memasang aplikasi (punya perangkat): aplikasi membagikan kunci grup ke setiap anggota
         // di daftar ini, dan satu anggota tanpa perangkat membuat seluruh pengiriman gagal
-        anggota: { where: { anggota: { status: 'AKTIF', perangkat: { isNot: null } } }, select: { peran: true, adminOtomatis: true, bergabungPada: true, anggota: { select: { id: true, nama: true, username: true, fotoV: true } } } },
+        anggota: { where: { anggota: { status: 'AKTIF', perangkat: { isNot: null } } }, select: { peran: true, bergabungPada: true, anggota: { select: { id: true, nama: true, username: true, fotoV: true, peran: true } } } },
       },
     })
     if (!g) throw new NotFoundException('Grup tidak ditemukan')
@@ -109,8 +109,8 @@ export class GrupService {
           ? { id: a.anggota.id, nama: samar, username: null, fotoV: 0, peran: a.peran, bergabung: a.bergabungPada.getTime() }
           : {
               id: a.anggota.id, nama: a.anggota.nama, username: a.anggota.username, fotoV: a.anggota.fotoV, peran: a.peran, bergabung: a.bergabungPada.getTime(),
-              // admin utama grup: admin karena jabatan (sinkronisasi) atau pembuat grup
-              utama: a.peran === 'ADMIN_GRUP' && (a.adminOtomatis || a.anggota.id === g.dibuatOleh),
+              // admin utama aplikasi (hanya beberapa orang), ditampilkan terpisah dari admin grup
+              utama: a.anggota.peran === 'ADMIN_UTAMA',
             }))
         .sort((a, b) => a.nama.localeCompare(b.nama)),
     }

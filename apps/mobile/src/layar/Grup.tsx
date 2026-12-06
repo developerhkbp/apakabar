@@ -102,7 +102,7 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
   useEffect(() => { muat() }, [muat])
   const tarik = useTarikSegarkan(muat)
 
-  // Dipisah per bagian: admin utama (karena jabatan / pembuat grup), admin, lalu anggota. Di tiap bagian Anda paling
+  // Dipisah per bagian: admin utama aplikasi, admin grup (mis. Praeses & Sekretaris Distrik), lalu anggota. Di tiap bagian Anda paling
   // atas lalu urut nama; pencarian mencocokkan nama atau @username.
   type BarisInfo = { jenis: 'judul'; kunci: string; teks: string; n: number } | { jenis: 'orang'; kunci: string; a: DetailGrup['anggota'][number]; pertama: boolean; terakhir: boolean }
   const daftarAnggota = useMemo<BarisInfo[]>(() => {
@@ -111,9 +111,9 @@ export function InfoGrup({ sesi, grupId, anggota, kembali, bubar, jumlahMedia, b
     const cocok = g.anggota.filter(a => !q || a.nama.toLowerCase().includes(q) || (a.username ?? '').includes(q))
     const urut = (l: typeof cocok) => [...l].sort((a, b) => Number(b.id === sesi.id) - Number(a.id === sesi.id) || a.nama.localeCompare(b.nama, 'id'))
     const bagian = [
-      { teks: 'ADMIN UTAMA', l: urut(cocok.filter(a => a.peran === 'ADMIN_GRUP' && a.utama)) },
-      { teks: 'ADMIN', l: urut(cocok.filter(a => a.peran === 'ADMIN_GRUP' && !a.utama)) },
-      { teks: 'ANGGOTA', l: urut(cocok.filter(a => a.peran !== 'ADMIN_GRUP')) },
+      { teks: 'ADMIN UTAMA', l: urut(cocok.filter(a => a.utama)) },
+      { teks: 'ADMIN GRUP', l: urut(cocok.filter(a => !a.utama && a.peran === 'ADMIN_GRUP')) },
+      { teks: 'ANGGOTA', l: urut(cocok.filter(a => !a.utama && a.peran !== 'ADMIN_GRUP')) },
     ]
     return bagian.filter(b => b.l.length).flatMap(b => [
       { jenis: 'judul' as const, kunci: `j:${b.teks}`, teks: b.teks, n: b.l.length },
