@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { IkonCentang } from '../ikon'
 import { ABU, GARIS, HIJAU, HIJAU_TUA, MERAH, s, TEKS, waktuDaftar } from '../gaya'
@@ -577,7 +577,7 @@ function KotakCentang({ aktif, bulat }: { aktif: boolean; bulat?: boolean }) {
   )
 }
 
-function BarisPilih({ judul, urai, nilai, aktif, tekan, bulat }: { judul: string; urai?: string; nilai?: string | null; aktif: boolean; tekan: () => void; bulat?: boolean }) {
+function BarisPilih({ judul, urai, nilai, aktif, tekan, bulat, terbuka }: { judul: string; urai?: string; nilai?: string | null; aktif: boolean; tekan: () => void; bulat?: boolean; terbuka?: boolean }) {
   const P = permukaan()
   return (
     <Pressable onPress={tekan} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13, backgroundColor: pressed ? P.kartuTekan : P.kartu })}>
@@ -586,7 +586,7 @@ function BarisPilih({ judul, urai, nilai, aktif, tekan, bulat }: { judul: string
         <Text style={{ fontSize: 15.5, fontWeight: '600', color: P.teks }}>{judul}</Text>
         <Text style={{ fontSize: 12.5, color: nilai ? P.aksenTua : P.teksPudar, marginTop: 1 }} numberOfLines={1}>{nilai || urai}</Text>
       </View>
-      {bulat ? null : <Text style={{ color: P.teksPudar, fontSize: 20 }}>›</Text>}
+      {bulat ? null : <Text style={{ color: terbuka ? P.aksenTua : P.teksPudar, fontSize: 20, transform: [{ rotate: terbuka ? '90deg' : '0deg' }] }}>›</Text>}
     </Pressable>
   )
 }
@@ -667,7 +667,19 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
           {KELOMPOK.map(k => (
             <View key={k.id}>
               {pisah}
-              <BarisPilih judul={k.judul} urai={k.urai} nilai={ringkas(k)} aktif={!semua && terpilihDi(k).length > 0} tekan={() => setLembar(k)} />
+              <BarisPilih judul={k.judul} urai={k.urai} nilai={ringkas(k)} aktif={!semua && terpilihDi(k).length > 0} terbuka={lembar === k} tekan={() => setLembar(lembar === k ? null : k)} />
+              {lembar === k ? (
+                <PilihanSebaris
+                  judul={k.judul}
+                  bagian={[
+                    { judul: '', isi: (pilihan ?? []).filter(p => p.jenis === k.semuaJenis).map(p => ({ ...p, nama: `Semua ${k.judul.toLowerCase()}` })) },
+                    ...k.jenis.filter(j => j !== k.semuaJenis).map(j => ({ judul: k.judulRinci[j] ?? j, isi: (pilihan ?? []).filter(p => p.jenis === j) })),
+                  ]}
+                  terpilih={kunci}
+                  ubah={ubahKunci}
+                  tutup={() => setLembar(null)}
+                />
+              ) : null}
             </View>
           ))}
           {pisah}
@@ -687,7 +699,16 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
           <BarisPilih bulat judul="Seluruh HKBP" urai="Tanpa batas distrik" aktif={!batas.size} tekan={() => setBatas(new Set())} />
           {pisah}
           <BarisPilih judul="Distrik tertentu" urai="Hanya penerima di distrik yang dipilih"
-            nilai={batas.size ? [...batas].map(x => namaKunci.get(x) ?? x).join(', ') : null} aktif={batas.size > 0} tekan={() => setLembar('distrik')} />
+            nilai={batas.size ? [...batas].map(x => namaKunci.get(x) ?? x).join(', ') : null} aktif={batas.size > 0} terbuka={lembar === 'distrik'} tekan={() => setLembar(lembar === 'distrik' ? null : 'distrik')} />
+          {lembar === 'distrik' ? (
+            <PilihanSebaris
+              judul="Distrik"
+              bagian={[{ judul: '', isi: (pilihan ?? []).filter(p => p.jenis === 'DISTRIK') }]}
+              terpilih={batas}
+              ubah={k => setBatas(x => balik(x, k))}
+              tutup={() => setLembar(null)}
+            />
+          ) : null}
         </View>
         {orang.length && batas.size ? (
           <Text style={{ fontSize: 12.5, color: P.teksPudar, paddingHorizontal: 18, marginTop: 8, lineHeight: 18 }}>
@@ -706,64 +727,53 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
         </Pressable>
       </View>
 
-      {lembar ? (
-        <LembarPilihan
-          judul={lembar === 'distrik' ? 'Distrik' : lembar.judul}
-          bagian={lembar === 'distrik'
-            ? [{ judul: '', isi: (pilihan ?? []).filter(p => p.jenis === 'DISTRIK') }]
-            : [
-                { judul: '', isi: (pilihan ?? []).filter(p => p.jenis === lembar.semuaJenis).map(p => ({ ...p, nama: `Semua ${lembar.judul.toLowerCase()}` })) },
-                ...lembar.jenis.filter(j => j !== lembar.semuaJenis).map(j => ({ judul: lembar.judulRinci[j] ?? j, isi: (pilihan ?? []).filter(p => p.jenis === j) })),
-              ]}
-          terpilih={lembar === 'distrik' ? batas : kunci}
-          ubah={k => (lembar === 'distrik' ? setBatas(x => balik(x, k)) : ubahKunci(k))}
-          tutup={() => setLembar(null)}
-        />
-      ) : null}
     </View>
   )
 }
 
-/** Lembar bawah berisi daftar centang (dengan pencarian bila panjang). */
-function LembarPilihan({ judul, bagian, terpilih, ubah, tutup }: {
+/** Daftar centang yang terbuka di bawah barisnya, di halaman yang sama (dengan pencarian bila panjang). */
+function PilihanSebaris({ judul, bagian, terpilih, ubah, tutup }: {
   judul: string; bagian: { judul: string; isi: PilihanSasaran[] }[]; terpilih: Set<string>; ubah: (kunci: string) => void; tutup: () => void
 }) {
   const P = permukaan()
-  const insets = useSafeAreaInsets()
   const [cari, setCari] = useState('')
   const q = cari.trim().toLowerCase()
   const total = bagian.reduce((n, b) => n + b.isi.length, 0)
   const tampil = bagian.map(b => ({ ...b, isi: b.isi.filter(p => !q || p.nama.toLowerCase().includes(q)) })).filter(b => b.isi.length)
   const n = bagian.reduce((x, b) => x + b.isi.filter(p => terpilih.has(p.kunci)).length, 0)
   return (
-    <Modal transparent animationType="slide" visible onRequestClose={tutup} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={tutup} />
-      <View style={{ backgroundColor: P.kartu, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '78%', paddingBottom: 18 + insets.bottom }}>
-        <View style={{ alignItems: 'center', paddingTop: 8 }}><View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: P.garis }} /></View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 10, paddingBottom: 6 }}>
-          <Text style={{ flex: 1, fontSize: 17, fontWeight: '800', color: P.teks }}>{judul}{n ? ` · ${n} dipilih` : ''}</Text>
-          <Pressable onPress={tutup} hitSlop={10}><Text style={{ color: P.aksenTua, fontWeight: '800', fontSize: 15 }}>Selesai</Text></Pressable>
+    <View style={{ backgroundColor: P.kartuTekan, borderTopWidth: 1, borderTopColor: P.pemisah, paddingBottom: 6 }}>
+      {total > 10 ? (
+        <TextInput
+          style={[s.cari, { marginTop: 10, marginBottom: 2 }]}
+          value={cari}
+          onChangeText={setCari}
+          placeholder={`Cari ${judul.toLowerCase()}`}
+          placeholderTextColor="#8696A0"
+        />
+      ) : null}
+      {total === 0 ? <ActivityIndicator style={{ margin: 18 }} color={P.aksen} /> : null}
+      {q && !tampil.length ? <Text style={{ color: P.teksPudar, textAlign: 'center', padding: 14 }}>Tidak ada yang cocok.</Text> : null}
+      {tampil.map((b, i) => (
+        <View key={i}>
+          {b.judul ? <Text style={{ fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, color: P.teksPudar, paddingHorizontal: 50, paddingTop: 12, paddingBottom: 2 }}>{b.judul.toUpperCase()}</Text> : null}
+          {b.isi.map(p => {
+            const on = terpilih.has(p.kunci)
+            return (
+              <Pressable key={p.kunci} onPress={() => ubah(p.kunci)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 50, paddingRight: 16, paddingVertical: 11, backgroundColor: pressed ? P.aksenMuda : 'transparent' })}>
+                <KotakCentang aktif={on} />
+                <Text style={{ flex: 1, fontSize: 14.5, color: P.teks, fontWeight: on ? '700' : '500' }}>{p.nama}</Text>
+                <Text style={{ fontSize: 12.5, color: P.teksPudar }}>{p.jumlah}</Text>
+              </Pressable>
+            )
+          })}
         </View>
-        {total > 10 ? <TextInput style={[s.cari, { marginTop: 4 }]} value={cari} onChangeText={setCari} placeholder={`Cari ${judul.toLowerCase()}`} placeholderTextColor="#8696A0" /> : null}
-        {total === 0 ? <ActivityIndicator style={{ margin: 24 }} color={P.aksen} /> : null}
-        <ScrollView keyboardShouldPersistTaps="handled">
-          {tampil.map((b, i) => (
-            <View key={i}>
-              {b.judul ? <Text style={[s.seksi, { paddingTop: 14 }]}>{b.judul.toUpperCase()}</Text> : null}
-              {b.isi.map(p => {
-                const on = terpilih.has(p.kunci)
-                return (
-                  <Pressable key={p.kunci} onPress={() => ubah(p.kunci)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: pressed ? P.kartuTekan : 'transparent' })}>
-                    <KotakCentang aktif={on} />
-                    <Text style={{ flex: 1, fontSize: 15, color: P.teks, fontWeight: on ? '700' : '500' }}>{p.nama}</Text>
-                    <Text style={{ fontSize: 13, color: P.teksPudar }}>{p.jumlah}</Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-          ))}
-        </ScrollView>
-      </View>
-    </Modal>
+      ))}
+      {total ? (
+        <Pressable onPress={tutup} hitSlop={6} style={{ alignSelf: 'flex-end', paddingHorizontal: 16, paddingVertical: 8 }}>
+          <Text style={{ color: P.aksenTua, fontWeight: '800', fontSize: 14 }}>{n ? `Selesai · ${n} dipilih` : 'Tutup'}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   )
 }
