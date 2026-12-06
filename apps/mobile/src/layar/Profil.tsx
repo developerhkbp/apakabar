@@ -11,13 +11,13 @@ import { warna as permukaan } from '../gaya'
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
 /** 6281234567890 → +62 812-3456-7890 */
-function formatNomor(n: string) {
+export function formatNomor(n: string) {
   const sisa = n.startsWith('62') ? n.slice(2) : n
   const potong = sisa.match(/^(\d{3})(\d{4})(\d+)$/)
   return `+${n.startsWith('62') ? '62 ' : ''}${potong ? `${potong[1]}-${potong[2]}-${potong[3]}` : sisa}`
 }
 
-function tanggal(iso: string) {
+export function tanggal(iso: string) {
   const d = new Date(iso)
   return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`
 }
