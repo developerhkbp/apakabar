@@ -56,7 +56,7 @@ model Anggota {
   permintaanKode   PermintaanKode[]
 }
 
-// Alias sebutan yang dipesan untuk jabatan gerejawi (@ephorus, @opung, @sekjen, @krp). Tidak bisa dipakai sebagai
+// Alias sebutan yang dipesan untuk jabatan gerejawi (@ephorus, @opung, @sekjen, @kadep…, @krp). Tidak bisa dipakai sebagai
 // username; tertuju ke pemegang jabatan saat ini (`jabatan` = jabatan aktif dari superapp) atau ke pelayan tertentu
 // (`pelayanId` = id pelayan superapp) bila jabatannya tidak tercatat di superapp.
 model AliasSebutan {

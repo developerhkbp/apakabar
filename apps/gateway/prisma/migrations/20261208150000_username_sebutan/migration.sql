@@ -17,6 +17,9 @@ INSERT INTO "AliasSebutan" ("alias", "label", "jabatan", "pelayanId") VALUES
   ('ephorus', 'Ephorus', 'Ephorus', NULL),
   ('opung', 'Ephorus', 'Ephorus', NULL),
   ('sekjen', 'Sekretaris Jenderal', 'Sekretaris Jenderal', NULL),
+  ('kadepmarturia', 'Kepala Departemen Marturia', 'Kepala Departemen Marturia', NULL),
+  ('kadepdiakonia', 'Kepala Departemen Diakonia', 'Kepala Departemen Diakonia', NULL),
+  ('kadepkoinonia', 'Kepala Departemen Koinonia', 'Kepala Departemen Koinonia', NULL),
   -- Ketua Rapat Pendeta bukan jabatan di superapp: ditetapkan per pelayan (saat ini Pdt. Hulman Sinaga)
   ('krp', 'Ketua Rapat Pendeta', NULL, 'cmnj61qy3011610tdsg7xomqr')
 ON CONFLICT ("alias") DO NOTHING;

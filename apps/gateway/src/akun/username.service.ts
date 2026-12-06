@@ -12,7 +12,8 @@ const POLA_USERNAME = /^[a-z0-9](?:[a-z0-9._]{1,28})[a-z0-9]$/
  *   Diisi otomatis untuk anggota yang belum punya (saat server menyala lalu tiap 10 menit), jadi anggota baru dari
  *   pendaftaran, admin, maupun sinkronisasi superapp ikut terisi tanpa mengubah tiap tempat pembuatannya.
  * - Alias jabatan (tabel AliasSebutan) dipesan dan tidak bisa dipakai sebagai username: @ephorus/@opung → Ephorus,
- *   @sekjen → Sekretaris Jenderal (mengikuti jabatan dari superapp), @krp → Ketua Rapat Pendeta (ditetapkan per pelayan).
+ *   @sekjen → Sekretaris Jenderal, @kadepmarturia/@kadepdiakonia/@kadepkoinonia → Kepala Departemen (mengikuti jabatan
+ *   dari superapp), @krp → Ketua Rapat Pendeta (ditetapkan per pelayan).
  *   Bila pemegangnya belum bergabung di ApaKabaR, alias tetap dipesan dan otomatis tertuju kepadanya begitu ia masuk.
  */
 @Injectable()
