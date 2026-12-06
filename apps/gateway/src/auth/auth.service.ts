@@ -15,6 +15,8 @@ const TTL_KODE_ADMIN_MS = 15 * 60 * 1000
 const JEDA_OTP_MS = parseInt(process.env.OTP_JEDA_DETIK ?? '60', 10) * 1000
 const MAKS_PERCOBAAN = 5
 const MAKS_OTP_PER_JAM = parseInt(process.env.OTP_MAKS_PER_JAM ?? '5', 10)
+/** Batas kode WhatsApp per nomor per hari kalender WIB (kuota pesan WhatsApp berbayar). */
+const MAKS_OTP_PER_HARI = parseInt(process.env.OTP_MAKS_PER_HARI ?? '3', 10)
 // Batas per alamat IP (semua nomor): mencegah satu sumber memindai nomor atau menghabiskan kuota WhatsApp.
 const MAKS_OTP_PER_IP_JAM = parseInt(process.env.OTP_MAKS_PER_IP_JAM ?? '30', 10)
 
@@ -104,6 +106,15 @@ export class AuthService {
     })
     if (sejam >= MAKS_OTP_PER_JAM) {
       throw new HttpException('Terlalu banyak permintaan kode. Coba lagi nanti', HttpStatus.TOO_MANY_REQUESTS)
+    }
+
+    // Dihitung terpisah dari kode admin (yang juga tercatat di otpPermintaan) dan direset tiap pukul 00.00 WIB.
+    const hariWib = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10)
+    if ((await this.redis.tambahHitung(`otp-wa:${nomorHp}:${hariWib}`, 26 * 3600)) > MAKS_OTP_PER_HARI) {
+      throw new HttpException(
+        `Kode WhatsApp hanya bisa diminta ${MAKS_OTP_PER_HARI} kali sehari. Coba lagi besok, atau minta kode masuk lewat admin.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      )
     }
 
     const kode = String(randomInt(0, 1_000_000)).padStart(6, '0')
