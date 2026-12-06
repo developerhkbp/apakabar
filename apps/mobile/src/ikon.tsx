@@ -150,3 +150,65 @@ export function IkonBoaboa({ warna = '#fff', ukuran = 24, tebal = 2 }: P) {
     </Svg>
   )
 }
+
+/** Orang dengan tanda tambah: menambah anggota. */
+export function IkonTambahOrang({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  const g = dasar(warna, tebal)
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Circle cx={9.5} cy={8} r={3.8} {...g} />
+      <Path d="M2.5 20c0-3.7 3.1-6.2 7-6.2 1.6 0 3 .4 4.2 1.1M18.5 13v7M15 16.5h7" {...g} />
+    </Svg>
+  )
+}
+
+/** Pensil: mengubah nama. */
+export function IkonPensil({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20zM13.8 7l3.2 3.2" {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}
+
+/** Bingkai foto bergunung: media dan dokumen. */
+export function IkonGaleri({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  const g = dasar(warna, tebal)
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Rect x={3.5} y={4.5} width={17} height={15} rx={3} {...g} />
+      <Circle cx={9} cy={9.6} r={1.6} {...g} />
+      <Path d="M4 17l4.6-4.4 3.4 3 3-2.6 5 4.2" {...g} />
+    </Svg>
+  )
+}
+
+/** Pintu dengan panah keluar: meninggalkan grup. */
+export function IkonKeluar({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9.5" {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}
+
+/** Gembok: enkripsi ujung ke ujung. */
+export function IkonGembok({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  const g = dasar(warna, tebal)
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Rect x={5} y={10.5} width={14} height={10} rx={2.5} {...g} />
+      <Path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" {...g} />
+    </Svg>
+  )
+}
+
+/** Kaca pembesar: mencari. */
+export function IkonCari({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Circle cx={10.5} cy={10.5} r={6} {...dasar(warna, tebal)} />
+      <Path d="M15 15l5 5" {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}
