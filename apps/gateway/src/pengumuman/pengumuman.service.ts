@@ -18,6 +18,9 @@ export type Lampiran =
   | { jenis: 'berkas'; id: string; k: string; iv: string; n: string; m: string; u: number; th?: string }
   | { jenis: 'tautan'; url: string; judul?: string }
 
+/** Kode kanal Sekretariat Jenderal: kanal bawaan admin utama. */
+const KODE_SEKJEN = '04.00'
+
 export type IsiPengumuman = { kanalId: string; judul: string; isi: string; lampiran: Lampiran[]; sasaran: Sasaran }
 
 const PILIH = {
@@ -45,7 +48,9 @@ export class PengumumanService {
   private bersihkanSasaran(s: Sasaran): Sasaran {
     const kunci = [...new Set((s.kunci ?? []).filter((x) => typeof x === 'string' && x.length <= 120))].slice(0, 500)
     const orang = [...new Set((s.orang ?? []).filter((x) => typeof x === 'string' && x.length <= 60))].slice(0, 5000)
-    const batas = [...new Set((s.batas ?? []).filter((x) => typeof x === 'string' && x.length <= 120))].slice(0, 200)
+    // batas (distrik) hanya mempersempit kelompok; bila penerimanya orang per orang saja, batas tidak berlaku
+    const adaKelompok = !!s.semua || kunci.length > 0
+    const batas = adaKelompok ? [...new Set((s.batas ?? []).filter((x) => typeof x === 'string' && x.length <= 120))].slice(0, 200) : []
     return { semua: !!s.semua, kunci, orang, batas }
   }
 
@@ -216,9 +221,21 @@ export class PengumumanService {
     const nama = await this.namaOrang(r.map((x) => x.pembuatId))
     const pimpin = new Set(dipimpin)
     return {
-      kanal: kanal.filter((k) => k.sayaPetugas || k.sayaPimpinan || p.peran === 'ADMIN_UTAMA').map((k) => ({ id: k.id, nama: k.nama, sayaPimpinan: k.sayaPimpinan || p.peran === 'ADMIN_UTAMA' })),
+      kanal: this.kanalPenulis(kanal, p).map((k) => ({ id: k.id, nama: k.nama, sayaPimpinan: k.sayaPimpinan || p.peran === 'ADMIN_UTAMA' })),
       pengumuman: r.map((x) => this.bentuk(x, nama, { bolehRilis: pimpin.has(x.kanalId) })),
     }
+  }
+
+  /**
+   * Kanal tempat pengguna dapat menulis boaboa: kanal yang ia layani (petugas/pimpinan). Admin utama menulis atas nama
+   * Sekretariat Jenderal, jadi tidak perlu memilih biro (biro lain hanya bila ia memang bertugas di sana).
+   */
+  private kanalPenulis<T extends { kode: string; sayaPetugas: boolean; sayaPimpinan: boolean }>(kanal: T[], p: Pengguna) {
+    const sendiri = kanal.filter((k) => k.sayaPetugas || k.sayaPimpinan)
+    if (p.peran !== 'ADMIN_UTAMA') return sendiri
+    const sekjen = kanal.find((k) => k.kode === KODE_SEKJEN)
+    if (!sekjen) return sendiri.length ? sendiri : kanal
+    return [sekjen, ...sendiri.filter((k) => k !== sekjen)]
   }
 
   private async ambil(id: string) {

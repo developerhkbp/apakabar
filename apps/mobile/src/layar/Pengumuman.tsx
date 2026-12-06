@@ -354,7 +354,7 @@ export function KelolaPengumuman({ token, kembali, buka, buat, ambil }: {
   const pilihKanal = () => {
     const k = d?.kanal ?? []
     if (k.length === 1) return buat(k[0])
-    Alert.alert('Boaboa dari biro mana?', undefined, [...k.slice(0, 8).map(x => ({ text: x.nama, onPress: () => buat(x) })), { text: 'Batal', style: 'cancel' as const }])
+    Alert.alert('Boaboa dari kanal mana?', undefined, [...k.slice(0, 8).map(x => ({ text: x.nama, onPress: () => buat(x) })), { text: 'Batal', style: 'cancel' as const }])
   }
   const kelompok: { label: string; isi: Pengumuman[] }[] = d ? [
     { label: 'MENUNGGU PERSETUJUAN', isi: d.pengumuman.filter(p => p.status === 'USULAN') },
@@ -601,7 +601,12 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
   const [tambahOrang, setTambahOrang] = useState(false)
   const [jumlah, setJumlah] = useState<number | null>(null)
   useEffect(() => { pilihanSasaran(token).then(setPilihan).catch(e => Alert.alert('Gagal memuat pilihan', (e as Error).message)) }, [token])
-  const sasaran = useMemo<SasaranPengumuman>(() => ({ semua, kunci: semua ? [] : [...kunci], orang: semua ? [] : orang, batas: [...batas] }), [semua, kunci, orang, batas])
+  // "Di mana" hanya berlaku untuk kelompok; penerima perorangan sudah jelas orangnya, jadi tidak ditanya lagi
+  const adaKelompok = semua || kunci.size > 0
+  const sasaran = useMemo<SasaranPengumuman>(
+    () => ({ semua, kunci: semua ? [] : [...kunci], orang: semua ? [] : orang, batas: semua || kunci.size ? [...batas] : [] }),
+    [semua, kunci, orang, batas],
+  )
   useEffect(() => {
     const t = setTimeout(() => hitungPenerima(token, sasaran).then(r => setJumlah(r.jumlah)).catch(() => {}), 350)
     return () => clearTimeout(t)
@@ -633,7 +638,8 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
       ...(orang.length ? [`${orang.length} orang`] : []),
     ].join(', ')
     if (!siapa) return 'Belum ada penerima'
-    return `${siapa.charAt(0).toUpperCase()}${siapa.slice(1)}${batas.size ? ` · di ${batas.size} distrik` : ' · seluruh HKBP'}`
+    const tempat = !adaKelompok ? '' : batas.size ? ` · di ${batas.size} distrik` : ' · seluruh HKBP'
+    return `${siapa.charAt(0).toUpperCase()}${siapa.slice(1)}${tempat}`
   }
   const pisah = <View style={{ height: 1, backgroundColor: P.pemisah, marginLeft: 50 }} />
   const chipHapus = (k: string, label: string, hapus: () => void) => (
@@ -675,6 +681,7 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
           </View>
         ) : null}
 
+        {adaKelompok ? (<>
         <Text style={[s.seksi, { paddingTop: 20 }]}>DI MANA</Text>
         <View style={s.kartu}>
           <BarisPilih bulat judul="Seluruh HKBP" urai="Tanpa batas distrik" aktif={!batas.size} tekan={() => setBatas(new Set())} />
@@ -682,9 +689,12 @@ function PemilihSasaran({ token, anggota, awal, kembali, pakai }: { token: strin
           <BarisPilih judul="Distrik tertentu" urai="Hanya penerima di distrik yang dipilih"
             nilai={batas.size ? [...batas].map(x => namaKunci.get(x) ?? x).join(', ') : null} aktif={batas.size > 0} tekan={() => setLembar('distrik')} />
         </View>
-        <Text style={{ fontSize: 12.5, color: P.teksPudar, paddingHorizontal: 18, marginTop: 8, lineHeight: 18 }}>
-          Orang yang dipilih satu per satu tetap menerima walau di luar distrik yang dipilih.
-        </Text>
+        {orang.length && batas.size ? (
+          <Text style={{ fontSize: 12.5, color: P.teksPudar, paddingHorizontal: 18, marginTop: 8, lineHeight: 18 }}>
+            Orang yang dipilih satu per satu tetap menerima walau di luar distrik yang dipilih.
+          </Text>
+        ) : null}
+        </>) : null}
       </ScrollView>
 
       {/* bilah bawah: kalimat ringkas + Pakai */}
