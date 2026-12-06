@@ -6,7 +6,7 @@ import { KanalService } from '../kanal/kanal.service'
 import { normalisasiNomor } from '../common/nomor'
 
 type SumberPelayan = { id: string; nama: string; hp: string[]; tohonan: string; fotoUrl: string | null; distrik: { id: string; nama: string }[]; kantorPusat: boolean; biro?: string[]; pimpinanBiro?: string[]; jabatan?: string[] }
-type SumberCalon = { id: string; nama: string; hp: string[]; fotoUrl: string | null; pelayanId: string | null; tahapLpp: string | null }
+type SumberCalon = { id: string; nama: string; hp: string[]; fotoUrl: string | null; pelayanId: string | null; tahapLpp: string | null; biro?: string[] }
 type SumberPegawai = { id: string; nama: string; hp: string[]; fotoUrl: string | null; unit: { kunci: string; nama: string } | null; biro?: string[]; pimpinanBiro?: string[] }
 type Muatan = { pelayan: SumberPelayan[]; calon: SumberCalon[]; pegawai?: SumberPegawai[] }
 

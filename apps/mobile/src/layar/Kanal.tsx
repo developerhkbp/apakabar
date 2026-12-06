@@ -32,6 +32,22 @@ export function LambangKanal({ nama, id, v, ukuran = 46, redup }: { nama: string
   )
 }
 
+const JENIS: Record<'PELAYAN' | 'CALON' | 'PEGAWAI', { label: string; latar: string; teks: string }> = {
+  PELAYAN: { label: 'Pelayan', latar: '#E3F0FB', teks: '#0B4F8A' },
+  CALON: { label: 'Calon pelayan', latar: '#FFF3D6', teks: '#8A5A00' },
+  PEGAWAI: { label: 'Pegawai', latar: '#E6F4EA', teks: '#1E6B3A' },
+}
+/** Penanda jenis orang (pelayan / calon pelayan / pegawai) di daftar petugas kanal. */
+function LabelJenis({ jenis }: { jenis: 'PELAYAN' | 'CALON' | 'PEGAWAI' }) {
+  const j = JENIS[jenis]
+  if (!j) return null
+  return (
+    <View style={{ backgroundColor: j.latar, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
+      <Text style={{ fontSize: 11, fontWeight: '800', color: j.teks }}>{j.label}</Text>
+    </View>
+  )
+}
+
 function Lencana({ n }: { n: number }) {
   return n > 0 ? <View style={s.lencana}><Text style={s.lencanaTeks}>{n}</Text></View> : null
 }
@@ -179,9 +195,14 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
     <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: GARIS }}>
       <Avatar jenis="anggota" id={p.id} v={p.fotoV} nama={p.nama} ukuran={40} />
       <View style={{ flex: 1 }}>
-        <Text style={[s.nama, { fontSize: 15 }]} numberOfLines={1}>{p.nama}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={[s.nama, { fontSize: 15, flexShrink: 1 }]} numberOfLines={1}>{p.nama}</Text>
+          {p.jenis ? <LabelJenis jenis={p.jenis} /> : null}
+        </View>
         <Text style={{ fontSize: 12.5, color: p.pimpinan ? HIJAU_TUA : ABU, fontWeight: p.pimpinan ? '700' : '400' }}>
-          {p.pimpinan ? 'Pimpinan biro' : p.dariBiro ? (p.dikecualikan ? 'Pegawai/pelayan biro · dikecualikan' : 'Pegawai/pelayan biro') : 'Ditugaskan pimpinan'}
+          {p.pimpinan
+            ? `${p.jabatanPimpinan ?? 'Pimpinan biro'} · penanggung jawab`
+            : p.dariBiro ? (p.dikecualikan ? 'Bertugas di biro ini · dikeluarkan dari kanal' : 'Bertugas di biro ini') : 'Ditugaskan pimpinan dari luar biro'}
         </Text>
       </View>
       {d?.bolehKelola && !p.pimpinan ? (

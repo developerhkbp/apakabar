@@ -283,7 +283,7 @@ export type Kanal = {
   id: string; kode: string; nama: string; deskripsi: string | null; fotoV?: number; tersedia: boolean; jumlahPetugas: number
   sayaPetugas: boolean; sayaPimpinan: boolean; percakapanSaya: string | null
 }
-export type PetugasKanal = { id: string; nama: string; fotoV?: number; pimpinan: boolean; dariBiro: boolean; bertugas: boolean; dikecualikan: boolean }
+export type PetugasKanal = { id: string; nama: string; fotoV?: number; jenis?: 'PELAYAN' | 'CALON' | 'PEGAWAI' | null; jabatanPimpinan?: string | null; pimpinan: boolean; dariBiro: boolean; bertugas: boolean; dikecualikan: boolean }
 export type DetailKanal = Omit<Kanal, 'percakapanSaya'> & { bolehKelola: boolean; petugas: PetugasKanal[] | null }
 export type PercakapanKanalSaya = {
   grupId: string; idDistribusi: string; kanalId: string; kanalNama: string; kanalFotoV?: number; sayaPemohon: boolean; sayaPimpinan?: boolean; jumlah?: number

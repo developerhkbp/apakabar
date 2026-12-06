@@ -16,6 +16,9 @@ type KanalBaris = {
   dikecualikan: string[]
 }
 
+/** Sama dengan aturan pimpinan biro di superapp (integrasi-apakabar). */
+const JABATAN_PIMPINAN = /^((wakil )?kepala biro|ketua\b|direktur\b|bendahara umum$)/i
+
 const PILIH_KANAL = { id: true, kode: true, nama: true, deskripsi: true, aktif: true, pimpinanTambahan: true, petugasTambahan: true, dikecualikan: true, fotoV: true } as const
 
 /**
@@ -102,7 +105,7 @@ export class KanalService {
         status: 'AKTIF',
         OR: [{ biro: { has: k.kode } }, { pimpinanBiro: { has: k.kode } }, { id: { in: [...k.petugasTambahan, ...k.pimpinanTambahan] } }],
       },
-      select: { id: true, nama: true, fotoV: true, biro: true },
+      select: { id: true, nama: true, fotoV: true, biro: true, jenisSumber: true, jabatan: true },
     })
     const kecuali = new Set(k.dikecualikan)
     return {
@@ -112,6 +115,10 @@ export class KanalService {
           id: o.id,
           nama: o.nama,
           fotoV: o.fotoV,
+          // PELAYAN | CALON | PEGAWAI, agar petugas kanal jelas siapa
+          jenis: o.jenisSumber,
+          // jabatan pimpinan yang tercatat di superapp (mis. Kepala Biro, Wakil Kepala Biro), bila ada
+          jabatanPimpinan: h.pimpinan.has(o.id) ? (o.jabatan.find((j) => JABATAN_PIMPINAN.test(j)) ?? null) : null,
           pimpinan: h.pimpinan.has(o.id),
           dariBiro: o.biro.includes(k.kode),
           bertugas: h.petugas.has(o.id),
