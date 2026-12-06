@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, Switch, Text, View, type RefreshControlProps } from 'react-native'
+import { ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View, type RefreshControlProps } from 'react-native'
 import { Avatar, pilihFoto } from '../avatar'
 import { ABU, GARIS, HIJAU, HIJAU_TUA, s, TEKS, waktuDaftar } from '../gaya'
 import {
@@ -201,21 +201,59 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
   }
 
   const petugas = d?.petugas ?? []
-  const barisPetugas = (p: PetugasKanal) => (
-    <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: GARIS }}>
-      <Avatar jenis="anggota" id={p.id} v={p.fotoV} nama={p.nama} ukuran={40} />
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={[s.nama, { fontSize: 15, flexShrink: 1 }]} numberOfLines={1}>{p.nama}</Text>
-          {p.jenis ? <LabelJenis jenis={p.jenis} /> : null}
+  const P = permukaan()
+  const warnaKartu = (StyleSheet.flatten(s.header)?.backgroundColor as string | undefined) ?? P.header
+  // Penanggung jawab: kepala biro (atau Sekretaris Jenderal) dulu, lalu wakilnya.
+  const pimpinan = petugas.filter(p => p.pimpinan)
+    .sort((a, b) => Number(/^wakil/i.test(a.jabatanPimpinan ?? '')) - Number(/^wakil/i.test(b.jabatanPimpinan ?? '')) || a.nama.localeCompare(b.nama, 'id'))
+  const KELOMPOK: { kunci: 'PELAYAN' | 'CALON' | 'PEGAWAI' | null; judul: string }[] = [
+    { kunci: 'PELAYAN', judul: 'PELAYAN' },
+    { kunci: 'CALON', judul: 'CALON PELAYAN' },
+    { kunci: 'PEGAWAI', judul: 'PEGAWAI' },
+    { kunci: null, judul: 'LAINNYA' },
+  ]
+  const kelompok = KELOMPOK.map(k => ({
+    ...k,
+    daftar: petugas.filter(p => !p.pimpinan && (p.jenis ?? null) === k.kunci)
+      .sort((a, b) => Number(b.bertugas) - Number(a.bertugas) || a.nama.localeCompare(b.nama, 'id')),
+  })).filter(k => k.daftar.length)
+
+  const kartuPimpinan = (p: PetugasKanal, utama: boolean) => {
+    const ukuran = utama ? 68 : 52
+    return (
+      <View key={p.id} style={{ borderRadius: 24, backgroundColor: warnaKartu, padding: utama ? 18 : 14, overflow: 'hidden' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', right: -50, top: -60, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: -40, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ padding: 3, borderRadius: ukuran, backgroundColor: 'rgba(255,255,255,0.92)' }}>
+            <Avatar jenis="anggota" id={p.id} v={p.fotoV} nama={p.nama} ukuran={ukuran} />
+          </View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '800', letterSpacing: 0.9 }} numberOfLines={1}>
+              {(p.jabatanPimpinan ?? 'Pimpinan biro').toUpperCase()}
+            </Text>
+            <Text style={{ color: '#fff', fontSize: utama ? 19 : 16.5, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2}>{p.nama}</Text>
+            <View style={{ flexDirection: 'row', marginTop: 3 }}>
+              <View style={{ backgroundColor: '#F5C518', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}>
+                <Text style={{ color: '#3A2E00', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5 }}>PENANGGUNG JAWAB</Text>
+              </View>
+            </View>
+          </View>
         </View>
-        <Text style={{ fontSize: 12.5, color: p.pimpinan ? HIJAU_TUA : ABU, fontWeight: p.pimpinan ? '700' : '400' }}>
-          {p.pimpinan
-            ? `${p.jabatanPimpinan ?? 'Pimpinan biro'} · penanggung jawab`
-            : p.dariBiro ? (p.dikecualikan ? 'Bertugas di biro ini · dikeluarkan dari kanal' : 'Bertugas di biro ini') : 'Ditugaskan pimpinan dari luar biro'}
+      </View>
+    )
+  }
+
+  const barisPetugas = (p: PetugasKanal, n: number) => (
+    <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: n ? 1 : 0, borderTopColor: P.garis, opacity: p.bertugas ? 1 : 0.55 }}>
+      <Avatar jenis="anggota" id={p.id} v={p.fotoV} nama={p.nama} ukuran={42} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: P.teks }} numberOfLines={1}>{p.nama}</Text>
+        <Text style={{ fontSize: 12.5, color: P.teksPudar, marginTop: 1 }} numberOfLines={1}>
+          {p.dariBiro ? (p.dikecualikan ? 'Dikeluarkan dari tugas kanal' : 'Bertugas di biro ini') : 'Ditugaskan dari luar biro'}
         </Text>
       </View>
-      {d?.bolehKelola && !p.pimpinan ? (
+      {d?.bolehKelola ? (
         <Switch
           value={p.bertugas}
           onValueChange={v => (v ? atur(p, true) : Alert.alert(`Keluarkan ${p.nama} dari tugas kanal?`, 'Ia tidak lagi dapat membaca pesan baru di kanal ini.', [
@@ -225,6 +263,12 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
           trackColor={{ true: HIJAU }}
         />
       ) : null}
+    </View>
+  )
+  const judulBagian = (teks: string, kanan?: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 22, marginBottom: 8, marginHorizontal: 20 }}>
+      <Text style={{ flex: 1, fontSize: 12, fontWeight: '800', letterSpacing: 0.9, color: P.teksPudar }}>{teks}</Text>
+      {kanan ? <Text style={{ fontSize: 12, fontWeight: '600', color: P.teksPudar }}>{kanan}</Text> : null}
     </View>
   )
 
@@ -300,17 +344,35 @@ export function LayarKanal({ token, kanalId, namaAwal, anggota, kembali, bukaPer
         ) : null}
 
         {(d?.sayaPetugas || d?.bolehKelola) && bagian === 'petugas' ? (
-          <View style={{ marginTop: 8, backgroundColor: permukaan().kartu, marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EBEFF3' }}>
-            {d?.bolehKelola ? (
-              <Text style={{ color: ABU, fontSize: 12.5, padding: 14, paddingBottom: 6, lineHeight: 18 }}>
-                Semua pelayan, calon pelayan, dan pegawai biro ini bertugas secara bawaan. Matikan untuk mengecualikan, atau tambahkan orang dari luar biro.
-              </Text>
+          <View>
+            {pimpinan.length ? (
+              <>
+                {judulBagian('PENANGGUNG JAWAB')}
+                <View style={{ marginHorizontal: 12, gap: 10 }}>
+                  {pimpinan.map((p, n) => kartuPimpinan(p, n === 0))}
+                </View>
+              </>
             ) : null}
-            {petugas.map(barisPetugas)}
+            {kelompok.map(k => (
+              <View key={k.judul}>
+                {judulBagian(k.judul, `${k.daftar.filter(p => p.bertugas).length} bertugas`)}
+                <View style={{ backgroundColor: P.kartu, marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: P.garis }}>
+                  {k.daftar.map(barisPetugas)}
+                </View>
+              </View>
+            ))}
             {d?.bolehKelola ? (
-              <Pressable onPress={() => setPilihOrang(true)} style={{ padding: 14, alignItems: 'center' }}>
-                <Text style={{ color: '#1976D2', fontWeight: '700' }}>+ Tugaskan orang lain</Text>
-              </Pressable>
+              <>
+                <Pressable
+                  onPress={() => setPilihOrang(true)}
+                  style={({ pressed }) => ({ marginHorizontal: 12, marginTop: 18, paddingVertical: 14, borderRadius: 16, alignItems: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: P.aksen, backgroundColor: pressed ? P.aksenMuda : 'transparent' })}
+                >
+                  <Text style={{ color: P.aksenTua, fontWeight: '700', fontSize: 15 }}>+ Tugaskan orang lain</Text>
+                </Pressable>
+                <Text style={{ color: P.teksPudar, fontSize: 12.5, marginTop: 10, marginHorizontal: 20, lineHeight: 18, textAlign: 'center' }}>
+                  Semua pelayan, calon pelayan, dan pegawai biro ini bertugas secara bawaan. Matikan untuk mengecualikan, atau tambahkan orang dari luar biro.
+                </Text>
+              </>
             ) : null}
           </View>
         ) : null}
