@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Alert, FlatList, Image, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import {
   adminAturWajibIzin, adminBlokir, adminBukaBlokir, adminDaftar, adminDetail, adminKeluarkan, adminPengaturan, adminRingkasan, adminSetujui, adminSetujuiBanyak,
@@ -9,6 +9,7 @@ import { awalNama, HIJAU, HIJAU_TUA, LATAR, MERAH, s } from '../gaya'
 import { BarisGeser, type AksiGeser } from './BarisGeser'
 import { useTarikSegarkan } from '../segarkan'
 import { TombolKembali } from '../ui'
+import { Avatar } from '../avatar'
 import { warna as permukaan } from '../gaya'
 
 const TAB: { status: StatusAnggota; label: string }[] = [
@@ -271,8 +272,21 @@ const LABEL_STATUS: Record<string, string> = { AKTIF: 'Aktif', MENUNGGU: 'Menung
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const tglPendek = (iso: string | null) => { if (!iso) return null; const d = new Date(iso); return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}` }
 
+const WARNA_STATUS: Record<string, { latar: string; teks: string }> = {
+  AKTIF: { latar: '#2E9E62', teks: '#fff' },
+  MENUNGGU: { latar: '#F5C518', teks: '#3A2E00' },
+  DIUNDANG: { latar: 'rgba(255,255,255,0.22)', teks: '#fff' },
+  DITANGGUHKAN: { latar: '#E53935', teks: '#fff' },
+}
+const LABEL_UNIT: Record<string, string> = {
+  HURIA: 'Huria', RESORT: 'Resort', DISTRIK: 'Distrik', BIRO: 'Kantor Pusat', KANTOR_PUSAT: 'Kantor Pusat', LEMBAGA: 'Lembaga', PUSAT: 'Pusat',
+}
+const WARNA_UNIT: Record<string, string> = { HURIA: '#2E9E62', RESORT: '#1976D2', DISTRIK: '#7B4FD6', BIRO: '#C98A00', KANTOR_PUSAT: '#C98A00', LEMBAGA: '#D2557A' }
+const labelUnit = (u: string) => LABEL_UNIT[u] ?? (u ? u.charAt(0) + u.slice(1).toLowerCase().replace(/_/g, ' ') : 'Unit')
+
 /** Detail satu anggota untuk admin: data ApaKabaR dicocokkan dengan jabatan, tempat bertugas, dan foto dari superapp. */
 function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: AnggotaAdmin; kembali: () => void; bisaUbah: boolean; ubah: () => void }) {
+  const P = permukaan()
   const [d, setD] = useState<DetailAnggotaAdmin | null>(null)
   const [galat, setGalat] = useState('')
   const [fotoRusak, setFotoRusak] = useState(false)
@@ -283,8 +297,35 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
   useEffect(() => { ambil() }, [ambil])
   const tarik = useTarikSegarkan(ambil)
   const sp = d?.superapp
-  const kotak = { backgroundColor: permukaan().kartu, borderRadius: 14, padding: 14, marginTop: 12, borderWidth: 1, borderColor: permukaan().garis } as const
-  const label = { fontSize: 12, color: '#667781' } as const
+  const ws = WARNA_STATUS[a.status] ?? WARNA_STATUS.DIUNDANG
+  const calon = sp?.penugasan.some(p => p.jenis === 'CALON')
+  const sumber = !d ? null : sp ? (calon ? 'Calon pelayan' : 'Pelayan') : d.sumberPelayanId ? 'Pelayan' : null
+
+  const judulBagian = (t: string) => (
+    <Text style={{ fontSize: 12, fontWeight: '800', letterSpacing: 0.8, color: P.teksPudar, marginTop: 22, marginBottom: 8, marginHorizontal: 8 }}>{t}</Text>
+  )
+  const kartu = { backgroundColor: P.kartu, borderRadius: 18, borderWidth: 1, borderColor: P.garis, overflow: 'hidden' } as const
+  const baris = (label: string, nilai: ReactNode, i: number) => (
+    <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: P.garis }}>
+      <Text style={{ fontSize: 14, color: P.teksPudar, width: 92 }}>{label}</Text>
+      <View style={{ flex: 1, alignItems: 'flex-end' }}>
+        {typeof nilai === 'string' ? <Text style={{ fontSize: 15, fontWeight: '600', color: P.teks, textAlign: 'right' }}>{nilai}</Text> : nilai}
+      </View>
+    </View>
+  )
+  const pil = (teks: string, latar: string, warnaTeks: string) => (
+    <View style={{ backgroundColor: latar, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}>
+      <Text style={{ color: warnaTeks, fontSize: 11, fontWeight: '800', letterSpacing: 0.4 }}>{teks}</Text>
+    </View>
+  )
+
+  // Kecocokan nomor HP ApaKabaR dengan superapp
+  const cocok = !sp ? null : sp.nomorCocok === null
+    ? { ikon: '–', warna: P.teksPudar, latar: P.kartuTekan, teks: 'Superapp belum mencatat nomor HP pelayan ini.' }
+    : sp.nomorCocok
+      ? { ikon: '✓', warna: '#1B7F4B', latar: '#E4F5EC', teks: 'Sama dengan nomor di superapp' }
+      : { ikon: '!', warna: '#C62828', latar: '#FDECEC', teks: `Berbeda dengan superapp (${sp.hp.map(tampilNomor).join(', ')}). Pastikan orangnya benar.` }
+
   return (
     <View style={s.root}>
       <StatusBar style="light" />
@@ -292,56 +333,91 @@ function Rinci({ token, a, kembali, bisaUbah, ubah }: { token: string; a: Anggot
         <TombolKembali onPress={kembali} />
         <Text style={[s.judul, { flex: 1 }]}>Detail anggota</Text>
         {bisaUbah ? (
-          <Pressable onPress={ubah} hitSlop={12}><Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>Ubah</Text></Pressable>
+          <Pressable onPress={ubah} hitSlop={12} style={({ pressed }) => ({ backgroundColor: pressed ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.16)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6 })}>
+            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>Ubah</Text>
+          </Pressable>
         ) : null}
       </View>
-      <ScrollView refreshControl={tarik} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} style={{ backgroundColor: LATAR }}>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          {sp?.fotoUrl && !fotoRusak ? (
-            <Image source={{ uri: sp.fotoUrl }} onError={() => setFotoRusak(true)} style={{ width: 128, height: 128, borderRadius: 64, backgroundColor: '#DDD' }} />
-          ) : (
-            <View style={[s.avatar, { width: 128, height: 128, borderRadius: 64 }]}><Text style={[s.avatarTeks, { fontSize: 44 }]}>{awalNama(a.nama)}</Text></View>
-          )}
-          <Text style={{ fontSize: 21, fontWeight: '700', color: permukaan().teks, textAlign: 'center' }}>{sp?.nama ?? a.nama}</Text>
-          {sp && sp.nama !== a.nama ? <Text style={{ color: '#667781' }}>Nama di ApaKabaR: {a.nama}</Text> : null}
-          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <View style={s.lencanaPeran}><Text style={s.lencanaPeranTeks}>{LABEL_STATUS[a.status] ?? a.status}</Text></View>
-            {a.peran !== 'USER' ? <View style={s.lencanaPeran}><Text style={s.lencanaPeranTeks}>{a.peran === 'ADMIN_UTAMA' ? 'Admin utama' : 'Admin'}</Text></View> : null}
-          </View>
-        </View>
-
-        <View style={kotak}>
-          <Text style={label}>Nomor HP (ApaKabaR)</Text>
-          <Text style={{ fontSize: 17, color: permukaan().teks, marginTop: 2 }}>{tampilNomor(a.nomorHp)}</Text>
-          {sp ? (
-            sp.nomorCocok === null ? (
-              <Text style={{ color: '#8696A0', marginTop: 6 }}>Superapp belum mencatat nomor HP pelayan ini.</Text>
-            ) : sp.nomorCocok ? (
-              <Text style={{ color: '#1B7F4B', marginTop: 6, fontWeight: '600' }}>✓ Sama dengan nomor di superapp</Text>
-            ) : (
-              <Text style={{ color: '#C62828', marginTop: 6, fontWeight: '600' }}>⚠ Berbeda dengan superapp ({sp.hp.map(tampilNomor).join(', ')}). Pastikan orangnya benar.</Text>
-            )
-          ) : null}
-          <Text style={[label, { marginTop: 10 }]}>Bergabung</Text>
-          <Text style={{ fontSize: 15, color: permukaan().teks }}>{tglPendek(a.dibuatPada)}</Text>
-        </View>
-
-        <View style={kotak}>
-          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0B4F8A', letterSpacing: 0.6 }}>JABATAN & TEMPAT BERTUGAS (SUPERAPP)</Text>
-          {!d && !galat ? <ActivityIndicator style={{ marginTop: 14 }} /> : null}
-          {galat ? <Text style={{ color: '#C62828', marginTop: 8 }}>{galat}</Text> : null}
-          {d?.superappGalat ? <Text style={{ color: '#8696A0', marginTop: 8 }}>{d.superappGalat}</Text> : null}
-          {sp && !sp.penugasan.length ? <Text style={{ color: '#8696A0', marginTop: 8 }}>Tidak ada penugasan aktif di superapp.</Text> : null}
-          {sp?.penugasan.map((p, i) => (
-            <View key={i} style={{ marginTop: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: permukaan().garis }}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: permukaan().teks }}>{p.jabatan}{p.plt ? ' (Plt.)' : ''}</Text>
-              {p.unit ? <Text style={{ fontSize: 15, color: permukaan().teks, marginTop: 2 }}>{p.unit}</Text> : null}
-              {p.induk ? <Text style={{ color: '#667781', marginTop: 1 }}>{p.induk}</Text> : null}
-              {p.sejak ? <Text style={{ color: '#8696A0', fontSize: 12, marginTop: 3 }}>Sejak {tglPendek(p.sejak)}</Text> : null}
+      <ScrollView refreshControl={tarik} contentContainerStyle={{ padding: 12, paddingBottom: 48 }} style={{ backgroundColor: P.latar }}>
+        {/* Kartu identitas */}
+        <View style={{ borderRadius: 26, backgroundColor: P.header, padding: 20, overflow: 'hidden' }}>
+          <View pointerEvents="none" style={{ position: 'absolute', right: -50, top: -60, width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: -40, bottom: -70, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View style={{ padding: 3, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.9)' }}>
+              {sp?.fotoUrl && !fotoRusak ? (
+                <Image source={{ uri: sp.fotoUrl }} onError={() => setFotoRusak(true)} style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: '#DDD' }} />
+              ) : (
+                <Avatar jenis="anggota" id={a.id} v={d?.anggota.fotoV} nama={a.nama} ukuran={84} />
+              )}
             </View>
-          ))}
-          {sp && sp.status !== 'AKTIF' ? <Text style={{ color: '#C62828', marginTop: 12 }}>Status di superapp: {sp.status}</Text> : null}
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={3}>{sp?.nama ?? a.nama}</Text>
+              <Text style={{ color: P.subjudul, fontSize: 14 }}>{tampilNomor(a.nomorHp)}</Text>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                {pil((LABEL_STATUS[a.status] ?? a.status).toUpperCase(), ws.latar, ws.teks)}
+                {a.peran !== 'USER' ? pil(a.peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN', '#F5C518', '#3A2E00') : null}
+                {sumber ? pil(sumber.toUpperCase(), 'rgba(255,255,255,0.18)', '#fff') : null}
+              </View>
+            </View>
+          </View>
+          {sp && sp.nama !== a.nama ? (
+            <View style={{ marginTop: 16, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}>
+              <Text style={{ color: P.subjudul, fontSize: 12.5 }}>Nama di ApaKabaR: <Text style={{ color: '#fff', fontWeight: '700' }}>{a.nama}</Text></Text>
+            </View>
+          ) : null}
         </View>
+
+        {judulBagian('AKUN APAKABAR')}
+        <View style={kartu}>
+          {baris('Nomor HP', tampilNomor(a.nomorHp), 0)}
+          {baris('Status', LABEL_STATUS[a.status] ?? a.status, 1)}
+          {baris('Peran', a.peran === 'ADMIN_UTAMA' ? 'Admin utama' : a.peran === 'USER' ? 'Pengguna' : 'Admin', 2)}
+          {baris('Bergabung', tglPendek(a.dibuatPada) ?? '–', 3)}
+          {cocok ? (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, margin: 12, marginTop: 4, padding: 12, borderRadius: 14, backgroundColor: P.gelap ? P.kartuTekan : cocok.latar }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: cocok.warna, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '900' }}>{cocok.ikon}</Text>
+              </View>
+              <Text style={{ flex: 1, color: cocok.warna, fontSize: 13.5, fontWeight: '600', lineHeight: 19 }}>{cocok.teks}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {judulBagian('JABATAN & TEMPAT BERTUGAS')}
+        <View style={kartu}>
+          {!d && !galat ? <ActivityIndicator style={{ marginVertical: 22 }} color={P.aksen} /> : null}
+          {galat || d?.superappGalat || (sp && !sp.penugasan.length) ? (
+            <Text style={{ color: galat ? '#C62828' : P.teksPudar, padding: 16, lineHeight: 20 }}>
+              {galat || d?.superappGalat || 'Tidak ada penugasan aktif di superapp.'}
+            </Text>
+          ) : null}
+          {sp?.penugasan.map((p, i) => {
+            const w = WARNA_UNIT[p.unitOrg] ?? P.aksen
+            return (
+              <View key={i} style={{ flexDirection: 'row', gap: 12, paddingVertical: 14, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: P.garis }}>
+                <View style={{ width: 4, borderRadius: 2, backgroundColor: w }} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: w }}>{labelUnit(p.unitOrg).toUpperCase()}</Text>
+                    {p.plt ? pil('PLT.', P.aksenMuda, P.aksenTua) : null}
+                    {p.jenis === 'CALON' ? pil('CALON', P.aksenMuda, P.aksenTua) : null}
+                  </View>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: P.teks }}>{p.jabatan}</Text>
+                  {p.unit ? <Text style={{ fontSize: 14.5, color: P.teks }}>{p.unit}</Text> : null}
+                  {p.induk ? <Text style={{ fontSize: 13, color: P.teksPudar }}>{p.induk}</Text> : null}
+                  {p.sejak ? <Text style={{ fontSize: 12, color: P.teksPudar, marginTop: 2 }}>Sejak {tglPendek(p.sejak)}</Text> : null}
+                </View>
+              </View>
+            )
+          })}
+          {sp && sp.status !== 'AKTIF' ? (
+            <View style={{ margin: 12, marginTop: 0, padding: 12, borderRadius: 14, backgroundColor: P.gelap ? P.kartuTekan : '#FDECEC' }}>
+              <Text style={{ color: '#C62828', fontWeight: '600' }}>Status di superapp: {sp.status}</Text>
+            </View>
+          ) : null}
+        </View>
+        {sp ? <Text style={{ fontSize: 12, color: P.teksPudar, textAlign: 'center', marginTop: 12 }}>Data jabatan diambil langsung dari superapp HKBP.</Text> : null}
       </ScrollView>
     </View>
   )
