@@ -699,6 +699,23 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
 
   // Percakapan yang sedang terbuka: laporkan pesan masuk yang sudah terlihat sebagai "dibaca".
   const kunciTerbuka = layar.j === 'orang' ? layar.anggota.id : layar.j === 'grup' ? kunciGrup(layar.grup.id) : null
+  /**
+   * Jumlah pesan belum dibaca saat percakapan dibuka: percakapan langsung menuju pesan belum dibaca pertama
+   * (atau ke paling bawah bila semua sudah dibaca). Dicatat sebelum hitungannya dinolkan.
+   */
+  const belumAwal = useRef<{ kunci: string; n: number } | null>(null)
+  const bacaHabis = (kunci: string) => {
+    belumAwal.current = { kunci, n: belumBaca[kunci] ?? 0 }
+    setBelumBaca(b => ({ ...b, [kunci]: 0 }))
+  }
+  // dibuka lewat jalur lain (notifikasi, kontak, kanal): catat & nolkan di sini
+  useEffect(() => {
+    if (!kunciTerbuka) return
+    const n = belumBaca[kunciTerbuka] ?? 0
+    if (belumAwal.current?.kunci !== kunciTerbuka) belumAwal.current = { kunci: kunciTerbuka, n }
+    if (n) setBelumBaca(b => ({ ...b, [kunciTerbuka]: 0 }))
+  }, [kunciTerbuka]) // eslint-disable-line react-hooks/exhaustive-deps
+  const belumAwalTerbuka = belumAwal.current && belumAwal.current.kunci === kunciTerbuka ? belumAwal.current.n : 0
   useEffect(() => {
     if (!kunciTerbuka || !tersambung) return
     const baru = (pesan[kunciTerbuka] ?? []).filter(p => !p.saya && p.ref && !p.dilapor && !p.dihapus && !(p.senyap && p.dibukaPada == null))
@@ -931,6 +948,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         senyap={{ aktif: modeSenyap(pesan[lawan.id] ?? []), ubah: () => ubahSenyap(lawan.id, modeSenyap(pesan[lawan.id] ?? [])) }}
         bukaSenyap={p => bukaSenyap(lawan.id, p)}
         tandaAir={tandaAir}
+        belumAwal={belumAwalTerbuka}
         bilahAtas={<BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar })} />}
         bilahIzin={izin[lawan.id] && izin[lawan.id] !== 'IZIN' ? (
           <BilahIzin
@@ -993,6 +1011,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         senyap={{ aktif: modeSenyap(pesan[k] ?? []), ubah: !kn && (g.peranSaya === 'ADMIN_GRUP' || adalahAdmin) ? () => ubahSenyap(k, modeSenyap(pesan[k] ?? [])) : undefined }}
         bukaSenyap={p => bukaSenyap(k, p)}
         tandaAir={tandaAir}
+        belumAwal={belumAwalTerbuka}
         bilahAtas={kn ? undefined : <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar })} />}
         subjudul={kn ? (kn.sayaPemohon ? 'Kanal resmi · pribadi & terenkripsi' : `Kanal ${kn.nama} · ${Math.max(0, g.jumlah - 1)} petugas`) : `${g.jumlah} anggota`}
         grup
@@ -1044,7 +1063,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
             setGrup(baru)
             g = baru.find(x => x.id === grupId)
           }
-          if (g) { setBelumBaca(b => ({ ...b, [kunciGrup(g!.id)]: 0 })); setLayar({ j: 'grup', grup: g, balik: l }) }
+          if (g) { bacaHabis(kunciGrup(g!.id)); setLayar({ j: 'grup', grup: g, balik: l }) }
           else Alert.alert('Percakapan belum siap', 'Coba lagi sebentar lagi.')
         }}
         belumBaca={id => belumBaca[kunciGrup(id)] ?? 0}
@@ -1374,7 +1393,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           terbuka={geserBuka === kunci}
           onBuka={() => setGeserBuka(kunci)}
           onTutup={() => setGeserBuka(k => (k === kunci ? null : k))}
-          onPress={() => { setBelumBaca(b => ({ ...b, [kunci]: 0 })); buka() }}
+          onPress={() => { bacaHabis(kunci); buka() }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 12 }}>
             <View>{avatar}</View>
@@ -1491,7 +1510,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
               g = baru.find(x => x.id === r.grupId)
             }
             if (!g) throw new Error('Percakapan belum siap. Coba lagi sebentar lagi.')
-            setBelumBaca(b => ({ ...b, [kunciGrup(g!.id)]: 0 }))
+            bacaHabis(kunciGrup(g!.id))
             setLayar({ j: 'grup', grup: g, balik: { j: 'daftar' } })
           }}
           terakhir={id => {

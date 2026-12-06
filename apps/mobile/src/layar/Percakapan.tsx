@@ -25,7 +25,7 @@ const EMOJI = (
   '⛪ ✝️ 🕊️ 📖 🕯️ 🌿 🌹 🌷 🌻 ☀️ 🌙 🌈 ☁️ ⚡ ❄️ 🌍 🍎 🍞 🍇 ☕ 🍰 🎂'
 ).split(' ')
 
-type Baris = { t: 'hari'; id: string; label: string } | { t: 'pesan'; p: Pesan }
+type Baris = { t: 'hari'; id: string; label: string } | { t: 'pesan'; p: Pesan } | { t: 'belum'; id: string; n: number }
 
 /** ✓ terkirim ke server, ✓✓ sudah sampai ke semua penerima, ✓✓ biru sudah dibaca semua penerima. */
 function Centang({ p, total }: { p: Pesan; total: number }) {
@@ -52,7 +52,7 @@ function TombolAlat({ label, onPress, disabled, dasar, cincin, children }: { lab
 }
 
 /** Percakapan 1:1 maupun grup. Untuk grup, `namaPengirim` menampilkan nama di atas gelembung masuk. */
-export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batalBalas, namaBalas, fotoPengirim, avatar, judul, subjudul, grup, jumlahPenerima, daftar, kirim, kirimLampiran, ambil, kembali, bukaInfo, namaPengirim, tekanLama, kirimUlang, geser, bilahIzin, bilahAtas, saya, sunting, batalSunting, simpanSunting, tarik, sebutan, sebutanSaya, aliasDikenal }: {
+export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batalBalas, namaBalas, fotoPengirim, avatar, judul, subjudul, grup, jumlahPenerima, daftar, kirim, kirimLampiran, ambil, kembali, bukaInfo, namaPengirim, tekanLama, kirimUlang, geser, bilahIzin, bilahAtas, saya, sunting, batalSunting, simpanSunting, tarik, sebutan, sebutanSaya, aliasDikenal, belumAwal }: {
   /** Percakapan kanal resmi: tampilan dibedakan (hijau kanal) agar jelas sedang berbicara dengan kanal. */
   kanal?: { nama: string; sayaPemohon: boolean }
   /** Mode senyap: tampilan hitam & fokus. `ubah` ada bila saya boleh menyalakan/mematikannya. */
@@ -80,6 +80,8 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   sebutanSaya?: string[]
   /** Semua alias jabatan yang dipesan: tetap disorot walau pemegangnya belum bergabung atau tidak di grup ini. */
   aliasDikenal?: string[]
+  /** Jumlah pesan belum dibaca saat percakapan dibuka: dibuka di pesan belum dibaca pertama, bukan paling bawah. */
+  belumAwal?: number
   judul: string
   subjudul?: string
   grup?: boolean
@@ -130,16 +132,59 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
   }, [])
   const [sorot, setSorot] = useState<string | null>(null)
   // Daftar tampilan: pesan disisipi pemisah hari ("Hari ini", "Kemarin", tanggal)
+  // Pesan belum dibaca pertama saat dibuka (ditetapkan sekali): pembatas "N pesan belum dibaca" tampil di atasnya.
+  const [batasBelum, setBatasBelum] = useState<{ id: string; n: number } | null>(null)
+  const batasDitetapkan = useRef(false)
+  useEffect(() => {
+    if (batasDitetapkan.current || !belumAwal) return
+    let sisa = belumAwal
+    for (let i = daftar.length - 1; i >= 0; i--) {
+      if (daftar[i].saya) continue
+      if (--sisa === 0) { setBatasBelum({ id: daftar[i].id, n: belumAwal }); break }
+      if (i === 0) setBatasBelum({ id: daftar[0].id, n: belumAwal })
+    }
+    batasDitetapkan.current = true
+  }, [belumAwal, daftar])
   const baris = useMemo(() => {
     const r: Baris[] = []
     // pesan senyap yang sudah musnah tetap tampil sebagai jejak huruf acak (hanya isi aslinya yang dihapus)
     const tampil = daftar
     tampil.forEach((p, i) => {
       if (i === 0 || !sehari(tampil[i - 1].waktu, p.waktu)) r.push({ t: 'hari', id: 'h' + p.id, label: labelHari(p.waktu) })
+      if (batasBelum?.id === p.id) r.push({ t: 'belum', id: 'belum', n: batasBelum.n })
       r.push({ t: 'pesan', p })
     })
     return r
-  }, [daftar])
+  }, [daftar, batasBelum])
+  // ── Gulir: saat dibuka menuju pesan belum dibaca pertama atau paling bawah; setelah itu hanya ikut ke bawah
+  // bila sedang di dekat bawah atau pesan saya sendiri yang baru dikirim ──
+  const menetap = useRef(true)
+  const dekatBawah = useRef(true)
+  const akhirTerlihat = useRef<string | null>(null)
+  // daftar baru ditampilkan setelah posisi awalnya pas, supaya lompatan gulir tidak terlihat
+  const [siap, setSiap] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => { menetap.current = false }, 1500)
+    const cadangan = setTimeout(() => setSiap(true), 450)
+    return () => { clearTimeout(t); clearTimeout(cadangan) }
+  }, [])
+  const gulirAwal = () => {
+    const i = baris.findIndex(b => b.t === 'belum')
+    if (i >= 0) daftarRef.current?.scrollToIndex({ index: i, animated: false, viewPosition: 0.05 })
+    else daftarRef.current?.scrollToEnd({ animated: false })
+  }
+  const saatUkuranBerubah = () => {
+    if (sorot) return
+    const akhir = daftar[daftar.length - 1]
+    const baruSaya = !!akhir && akhir.saya && akhir.id !== akhirTerlihat.current
+    akhirTerlihat.current = akhir?.id ?? null
+    if (menetap.current) {
+      gulirAwal()
+      if (!siap) requestAnimationFrame(() => requestAnimationFrame(() => setSiap(true)))
+      return
+    }
+    if (dekatBawah.current || baruSaya) daftarRef.current?.scrollToEnd({ animated: true })
+  }
   const lompat = (ref: string, dari: string) => {
     const i = baris.findIndex(b => b.t === 'pesan' && b.p.ref === ref && b.p.dari === dari)
     if (i < 0) { Alert.alert('Pesan asli tidak ditemukan', 'Mungkin sudah dihapus dari perangkat ini.'); return }
@@ -287,11 +332,32 @@ export function Percakapan({ kanal, senyap, bukaSenyap, tandaAir, balasan, batal
           ref={daftarRef}
           data={baris}
           refreshControl={tarik}
-          keyExtractor={b => (b.t === 'hari' ? b.id : b.p.id)}
+          keyExtractor={b => (b.t === 'pesan' ? b.p.id : b.id)}
           contentContainerStyle={{ padding: 8, gap: 4 }}
-          onContentSizeChange={() => { if (!sorot) daftarRef.current?.scrollToEnd({ animated: true }) }}
-          onScrollToIndexFailed={i => setTimeout(() => daftarRef.current?.scrollToIndex({ index: Math.min(i.index, baris.length - 1), animated: true }), 250)}
+          onContentSizeChange={saatUkuranBerubah}
+          onScroll={e => {
+            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent
+            dekatBawah.current = contentSize.height - (contentOffset.y + layoutMeasurement.height) < 160
+          }}
+          scrollEventThrottle={100}
+          onScrollBeginDrag={() => { menetap.current = false }}
+          initialNumToRender={30}
+          onScrollToIndexFailed={i => {
+            // indeks belum terukur: gulir perkiraan dulu, lalu ulangi setelah baris-barisnya digambar
+            daftarRef.current?.scrollToOffset({ offset: i.averageItemLength * i.index, animated: false })
+            setTimeout(() => daftarRef.current?.scrollToIndex({ index: Math.min(i.index, baris.length - 1), animated: !menetap.current, viewPosition: menetap.current ? 0.05 : 0.4 }), 120)
+          }}
+          style={{ opacity: siap ? 1 : 0 }}
+          windowSize={11}
+          maxToRenderPerBatch={12}
           renderItem={({ item: b }) => {
+            if (b.t === 'belum') {
+              return (
+                <View style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: gelap ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.75)', paddingVertical: 5, marginVertical: 6 }}>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: gelap ? W.aksen : P.aksenTua }}>{b.n} pesan belum dibaca</Text>
+                </View>
+              )
+            }
             if (b.t === 'hari') {
               return (
                 <View style={{ alignSelf: 'center', backgroundColor: gelap ? '#1A1F25' : permukaan().label, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 6 }}>

@@ -366,12 +366,9 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
     },
     onPanResponderTerminate: () => { Animated.spring(geser, { toValue: 0, useNativeDriver: true }).start(); setDitahan(false) },
   })).current
+  // garis waktu dianimasikan di thread native (scaleX) agar tetap mulus walau JS sedang sibuk
   const jalan = useRef(new Animated.Value(0)).current
   const nilaiJalan = useRef(0)
-  useEffect(() => {
-    const id = jalan.addListener(({ value }) => { nilaiJalan.current = value })
-    return () => jalan.removeListener(id)
-  }, [jalan])
   const [daftar, setDaftar] = useState<KomentarStatus[] | null>(null)
   const [galat, setGalat] = useState('')
   const [isi, setIsi] = useState('')
@@ -386,11 +383,10 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
   useEffect(() => {
     if (berhenti) return
     const sisa = Math.max(0, 1 - nilaiJalan.current) * DURASI_STATUS_MS
-    const a = Animated.timing(jalan, { toValue: 1, duration: sisa, easing: Easing.linear, useNativeDriver: false })
+    const a = Animated.timing(jalan, { toValue: 1, duration: sisa, easing: Easing.linear, useNativeDriver: true })
     a.start(({ finished }) => { if (finished) pindah.current(1) })
-    return () => a.stop()
+    return () => { a.stop(); jalan.stopAnimation(v => { nilaiJalan.current = v }) }
   }, [berhenti]) // eslint-disable-line react-hooks/exhaustive-deps
-  const lebarJalan = jalan.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] })
 
   const ambil = useCallback(
     () => muat().then(d => { setDaftar(d); setGalat('') }).catch(e => setGalat((e as Error).message || 'Gagal memuat komentar')),
@@ -448,7 +444,7 @@ export function DetailStatus({ status, saudara, urutan, arahMasuk, pilih, anggot
                   const kini = saudara.findIndex(y => y.id === status.id)
                   return (
                     <View key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i < kini ? '#fff' : 'rgba(255,255,255,0.35)', overflow: 'hidden' }}>
-                      {i === kini ? <Animated.View style={{ height: 3, width: lebarJalan, backgroundColor: '#fff' }} /> : null}
+                      {i === kini ? <Animated.View style={{ height: 3, width: '100%', backgroundColor: '#fff', transformOrigin: 'left', transform: [{ scaleX: jalan }] }} /> : null}
                     </View>
                   )
                 })}
