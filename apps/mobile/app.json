@@ -53,6 +53,7 @@
       "./plugins/with-desugaring",
       "./plugins/with-abi",
       "./plugins/with-keep-signal",
+      "./plugins/with-shrink-resources",
       "./plugins/with-secure-screen",
       "./plugins/with-share-target",
       "./plugins/with-suara-notifikasi",
