@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ActivityIndicator, Alert, AppState, BackHandler, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
-  adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, mintaKodeAdmin, muatRiwayat, muatSesi, Obrolan,
+  adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, mulaiKanal, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, mintaKodeAdmin, muatRiwayat, muatSesi, Obrolan,
   profilAnggota, simpanRiwayat, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
   GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type InfoKanalGrup, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
   belumDukung, tandaiBerkasSenyap,
@@ -1434,6 +1434,19 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         />
       ) : tab === 'kanal' ? (
         <TabKanal token={sesi.token} header={null} belumBacaKanal={belumBacaKanal} buka={k => setLayar({ j: 'kanal', id: k.id, nama: k.nama })}
+          bukaChat={async k => {
+            // satu ketukan: percakapan saya dengan kanal dibuat (bila belum ada) lalu langsung dibuka
+            const r = await mulaiKanal(sesi.token, k.id)
+            let g = grup.find(x => x.id === r.grupId)
+            if (!g) {
+              const baru = await daftarGrupLengkap(sesi.token)
+              setGrup(baru)
+              g = baru.find(x => x.id === r.grupId)
+            }
+            if (!g) throw new Error('Percakapan belum siap. Coba lagi sebentar lagi.')
+            setBelumBaca(b => ({ ...b, [kunciGrup(g!.id)]: 0 }))
+            setLayar({ j: 'grup', grup: g, balik: { j: 'daftar' } })
+          }}
           terakhir={id => {
             const p = (pesan[kunciGrup(id)] ?? []).slice(-1)[0]
             return p ? { waktu: p.waktu, cuplikan: p.dihapus ? 'Pesan ini dihapus' : `${p.saya ? 'Anda: ' : ''}${p.senyap ? 'Pesan senyap' : ringkas(p.teks)}` } : null

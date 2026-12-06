@@ -53,9 +53,12 @@ function Lencana({ n }: { n: number }) {
 }
 
 /** Isi tab "Channel": daftar kanal resmi biro. */
-export function TabKanal({ token, buka, belumBacaKanal, header, terakhir }: {
+export function TabKanal({ token, buka, bukaChat, belumBacaKanal, header, terakhir }: {
   token: string
+  /** petugas & pimpinan: halaman kelola kanal (percakapan masuk, petugas) */
   buka: (k: Kanal) => void
+  /** pengguna biasa: langsung ke percakapannya dengan kanal (dibuat bila belum ada) */
+  bukaChat: (k: Kanal) => Promise<void>
   /** pesan terakhir di percakapan saya dengan kanal (id grup percakapan) */
   terakhir?: (grupId: string) => { waktu: number; cuplikan: string } | null
   /** jumlah pesan belum dibaca per kanal (gabungan semua percakapan kanal itu) */
@@ -65,6 +68,7 @@ export function TabKanal({ token, buka, belumBacaKanal, header, terakhir }: {
   const [daftar, setDaftar] = useState<Kanal[] | null>(null)
   const [galat, setGalat] = useState('')
   const [segar, setSegar] = useState(false)
+  const [membuka, setMembuka] = useState<string | null>(null)
   const muat = useCallback(() => daftarKanal(token).then(d => { setDaftar(d); setGalat('') }).catch(e => setGalat((e as Error).message)), [token])
   useEffect(() => { muat() }, [muat])
   const tugas = (daftar ?? []).filter(k => k.sayaPetugas || k.sayaPimpinan)
@@ -72,20 +76,26 @@ export function TabKanal({ token, buka, belumBacaKanal, header, terakhir }: {
   const baris = (k: Kanal) => {
     const n = belumBacaKanal(k.id)
     const akhir = k.percakapanSaya && terakhir ? terakhir(k.percakapanSaya) : null
+    const pilih = async () => {
+      if (k.sayaPetugas || k.sayaPimpinan) return buka(k)
+      if (!k.tersedia) return Alert.alert(k.nama, 'Kanal ini belum tersedia karena pimpinannya belum terdaftar di ApaKabaR.')
+      if (membuka) return
+      setMembuka(k.id)
+      try { await bukaChat(k) } catch (e) { Alert.alert('Belum dapat menghubungi', (e as Error).message) } finally { setMembuka(null) }
+    }
     return (
       <Pressable
         key={k.id}
-        onPress={() => buka(k)}
+        onPress={pilih}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, marginHorizontal: 12, marginVertical: 4, borderRadius: 20, backgroundColor: pressed ? '#F3F7FB' : permukaan().kartu, borderWidth: 1, borderColor: n ? '#CFE3F8' : '#EBEFF3', opacity: k.tersedia ? 1 : 0.6 })}
       >
-        <LambangKanal nama={k.nama} id={k.id} v={k.fotoV} redup={!k.tersedia} />
         <View style={{ flex: 1 }}>
           <Text style={[s.nama, { fontWeight: n ? '800' : '700' }]} numberOfLines={2}>{k.nama}</Text>
           <Text style={[s.cuplikan, { marginTop: 3 }]} numberOfLines={1}>
             {!k.tersedia ? 'Belum tersedia' : k.sayaPimpinan ? 'Anda pimpinan · ketuk untuk kelola' : k.sayaPetugas ? 'Anda petugas kanal ini' : akhir ? akhir.cuplikan : k.percakapanSaya ? 'Lanjutkan percakapan' : 'Ketuk untuk menghubungi'}
           </Text>
         </View>
-        <Lencana n={n} />
+        {membuka === k.id ? <ActivityIndicator color={HIJAU_TUA} /> : <Lencana n={n} />}
       </Pressable>
     )
   }

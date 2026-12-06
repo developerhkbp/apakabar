@@ -17,7 +17,7 @@ type KanalBaris = {
 }
 
 /** Sama dengan aturan pimpinan biro di superapp (integrasi-apakabar). */
-const JABATAN_PIMPINAN = /^((wakil )?kepala biro|ketua\b|direktur\b|bendahara umum$)/i
+const JABATAN_PIMPINAN = /^((wakil )?kepala biro|ketua\b|direktur\b|bendahara umum$|sekretaris jenderal$)/i
 
 const PILIH_KANAL = { id: true, kode: true, nama: true, deskripsi: true, aktif: true, pimpinanTambahan: true, petugasTambahan: true, dikecualikan: true, fotoV: true } as const
 
