@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, AppState, BackHandler, FlatList, Linking, Pre
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, mulaiKanal, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, mintaKodeAdmin, muatRiwayat, muatSesi, Obrolan,
-  daftarAliasSebutan, profilAnggota, simpanRiwayat, type AliasSebutan, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
+  daftarAliasSebutan, muatDaftarTersimpan, profilAnggota, simpanDaftarTersimpan, simpanRiwayat, type AliasSebutan, sudahOnboarding, tandaiOnboarding, ubahFotoGrup, ubahFotoSaya, verifikasi, versiFotoSaya,
   GalatApi, type PermintaanObrolan, type StatusKontak, type Anggota, type DetailGrup, type ArsipStatus, type GayaStatus, type InfoKanalGrup, type StatusHarian, type Pengumuman, type Pesan, type RingkasGrup, type Riwayat, type Sesi,
   belumDukung, tandaiBerkasSenyap,
 } from './src/server'
@@ -487,8 +487,32 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     return () => clearTimeout(t)
   }, [pesan, dimuat])
 
-  const muatGrup = useCallback(() => daftarGrupLengkap(sesi.token).then(setGrup).catch(() => {}), [sesi.token])
-  const muatAnggota = useCallback(() => daftarAnggota(sesi.token).then(setAnggota).catch(() => {}), [sesi.token])
+  // Daftar anggota & grup dari server; salinannya disimpan di HP agar obrolan tetap tampil saat dibuka tanpa internet.
+  const anggotaSegar = useRef(false)
+  const grupSegar = useRef(false)
+  const muatGrup = useCallback(() => daftarGrupLengkap(sesi.token).then(g => { grupSegar.current = true; setGrup(g) }).catch(() => {}), [sesi.token])
+  const muatAnggota = useCallback(() => daftarAnggota(sesi.token).then(a => { anggotaSegar.current = true; setAnggota(a) }).catch(() => {}), [sesi.token])
+  const [daftarSiap, setDaftarSiap] = useState(false)
+  useEffect(() => {
+    // Salinan hanya dipakai untuk bagian yang belum sempat dimuat dari server
+    muatDaftarTersimpan().then(d => {
+      if (!anggotaSegar.current && d.anggota.length) setAnggota(d.anggota)
+      if (!grupSegar.current && d.grup.length) setGrup(d.grup)
+      setDaftarSiap(true)
+    })
+  }, [])
+  useEffect(() => {
+    if (!daftarSiap) return
+    const t = setTimeout(() => simpanDaftarTersimpan({ anggota, grup }), 1000)
+    return () => clearTimeout(t)
+  }, [anggota, grup, daftarSiap])
+  // Belum tersambung lebih dari 3 detik → keterangan di beranda (tidak berkedip sesaat saat aplikasi baru dibuka)
+  const [luringLama, setLuringLama] = useState(false)
+  useEffect(() => {
+    if (tersambung) { setLuringLama(false); return }
+    const t = setTimeout(() => setLuringLama(true), 3000)
+    return () => clearTimeout(t)
+  }, [tersambung])
 
   useEffect(() => {
     const o = new Obrolan(sesi)
@@ -1644,6 +1668,14 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         onScrollBeginDrag={() => setGeserBuka(null)}
         ListHeaderComponent={q ? undefined : (
           <>
+            {luringLama && berjalanSemua.length ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 14, marginTop: 10, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: permukaan().kartu, borderWidth: 1, borderColor: P.garis }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FBBF24' }} />
+                <Text style={{ flex: 1, fontSize: 13, color: permukaan().teks, lineHeight: 18 }}>
+                  Belum tersambung ke internet. Obrolan yang tersimpan di HP tetap bisa dibaca; pesan baru terkirim otomatis begitu tersambung.
+                </Text>
+              </View>
+            ) : null}
             <BarisPermintaan daftar={kontak.masuk} buka={r => setLayar({ j: 'orang', anggota: { id: r.id, nama: r.nama, fotoV: r.fotoV } })} />
             <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: { j: 'daftar' }, urut: urutanStatus(statusList).map(x => x.id) })} />
             {data.length || berjalanSemua.length ? (
@@ -1671,7 +1703,14 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
             ) : null}
           </>
         )}
-        ListEmptyComponent={q ? <Text style={s.kosong}>Tidak ada yang cocok dengan “{cari.trim()}”.</Text> : berjalanSemua.length ? <Text style={s.kosong}>{pilahan === 'grup' ? 'Belum ada obrolan grup.' : 'Belum ada obrolan pribadi.'}</Text> : (
+        ListEmptyComponent={q ? <Text style={s.kosong}>Tidak ada yang cocok dengan “{cari.trim()}”.</Text> : berjalanSemua.length ? <Text style={s.kosong}>{pilahan === 'grup' ? 'Belum ada obrolan grup.' : 'Belum ada obrolan pribadi.'}</Text> : !tersambung ? (
+          // Belum ada salinan daftar (mis. pertama kali dibuka setelah pembaruan) dan belum tersambung: jangan bilang "belum ada obrolan"
+          <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: permukaan().kartu, borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: P.garis }}>
+            {luringLama ? null : <ActivityIndicator color={P.aksen} />}
+            <Text style={{ fontSize: 16, fontWeight: '800', color: permukaan().teks }}>{luringLama ? 'Belum tersambung ke internet' : 'Menyambungkan…'}</Text>
+            <Text style={{ fontSize: 13.5, color: '#667781', textAlign: 'center', lineHeight: 19 }}>Obrolan Anda aman tersimpan dan akan tampil begitu HP tersambung.</Text>
+          </View>
+        ) : (
           <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: permukaan().kartu, borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: P.garis }}>
             <Text style={{ fontSize: 16, fontWeight: '800', color: permukaan().teks }}>Belum ada obrolan</Text>
             <Text style={{ fontSize: 13.5, color: '#667781', textAlign: 'center', lineHeight: 19 }}>Ketuk tombol Pesan baru di tengah bawah untuk mulai mengobrol.</Text>

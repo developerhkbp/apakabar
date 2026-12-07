@@ -237,6 +237,32 @@ export async function muatRiwayat(): Promise<Riwayat> {
 }
 export const simpanRiwayat = (r: Riwayat) => Signal.simpan('riwayat', JSON.stringify(r))
 
+/**
+ * Salinan daftar anggota & grup di brankas terenkripsi. Daftar obrolan di beranda disusun dari keduanya;
+ * tanpa salinan ini semua obrolan tampak hilang bila aplikasi dibuka saat HP tidak tersambung internet.
+ */
+export type DaftarTersimpan = { anggota: Anggota[]; grup: RingkasGrup[] }
+let teksDaftarTersimpan = ''
+export async function muatDaftarTersimpan(): Promise<DaftarTersimpan> {
+  try {
+    const t = await Signal.baca('daftar')
+    const d = t ? (JSON.parse(t) as Partial<DaftarTersimpan>) : {}
+    const hasil: DaftarTersimpan = { anggota: Array.isArray(d.anggota) ? d.anggota : [], grup: Array.isArray(d.grup) ? d.grup : [] }
+    if (t) teksDaftarTersimpan = t
+    daftarkanFotoUrl(hasil.anggota) // foto profil tetap dikenali dari salinan
+    return hasil
+  } catch {
+    return { anggota: [], grup: [] }
+  }
+}
+/** Menulis salinan terbaru; dilewati bila isinya sama dengan yang terakhir ditulis. */
+export function simpanDaftarTersimpan(d: DaftarTersimpan) {
+  const t = JSON.stringify(d)
+  if (t === teksDaftarTersimpan) return
+  teksDaftarTersimpan = t
+  Signal.simpan('daftar', t).catch(() => { teksDaftarTersimpan = '' })
+}
+
 /** Keluar: hapus seluruh kunci, sesi, dan riwayat dari perangkat ini. */
 export async function sudahOnboarding(): Promise<boolean> {
   try { return Signal.ada() ? (await Signal.baca('onboarding')) === '1' : false } catch { return false }
@@ -244,7 +270,7 @@ export async function sudahOnboarding(): Promise<boolean> {
 export const tandaiOnboarding = () => Signal.simpan('onboarding', '1').catch(() => {})
 
 /** Keluar: data widget layar utama ikut dihapus agar tidak ada nama/kabar tersisa di layar utama. */
-export const keluar = async () => { await hapusDataWidget(); await Signal.hapusSemua() }
+export const keluar = async () => { teksDaftarTersimpan = ''; await hapusDataWidget(); await Signal.hapusSemua() }
 
 /** Hapus akun permanen di server (akun, foto, kunci publik, kabar, grup, antrean pesan). Setelah itu panggil `keluar` untuk membersihkan perangkat. */
 export const hapusAkunSaya = (t: string) => api('DELETE', '/akun/saya', undefined, t)
