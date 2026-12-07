@@ -50,7 +50,7 @@ const HALAMAN: Halaman[] = [
   },
 ]
 
-const URUTAN_TEMA: Tema[] = ['standar', 'hitam', 'adven', 'natal']
+const URUTAN_TEMA: Tema[] = ['natal', 'paskah', 'adven', 'standar', 'batak', 'hitam']
 
 /** Warna layar perkenalan dari tema terpilih (tema terang memakai latar putih bersih). */
 const warnaDari = (t: Tema) => {

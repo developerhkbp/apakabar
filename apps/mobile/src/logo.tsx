@@ -1,11 +1,14 @@
 import { Image } from 'react-native'
 import Svg, { Circle, Path, Polygon } from 'react-native-svg'
 
-/** Ikon aplikasi (assets/icon.png) dengan sudut membulat. */
+/** Masa Natal: 1 Desember – 6 Januari (logo memakai topi Santa). */
+export const masaNatal = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)
+
+/** Ikon aplikasi dengan sudut membulat; bertopi Santa selama masa Natal. */
 export function Logo({ ukuran = 96 }: { ukuran?: number }) {
   return (
     <Image
-      source={require('../assets/icon.png')}
+      source={masaNatal() ? require('../assets/icon-natal.png') : require('../assets/icon.png')}
       style={{ width: ukuran, height: ukuran, borderRadius: ukuran * 0.22 }}
       accessibilityLabel="ApaKabaR"
     />
