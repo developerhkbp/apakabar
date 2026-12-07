@@ -185,7 +185,7 @@ type Layar =
   | { j: 'pengaturan' }
   | { j: 'bacaan'; id: IdBacaan }
   | { j: 'favorit' }
-  | { j: 'status'; id: string; balik: Layar; arah?: 1 | -1 }
+  | { j: 'status'; id: string; balik: Layar; arah?: 1 | -1; urut?: string[] }
   | { j: 'bagikan'; teks: string; berkas: Terpilih[] }
   | { j: 'kanal'; id: string; nama: string }
   | { j: 'pengumuman'; id: string; balik: Layar }
@@ -949,7 +949,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         bukaSenyap={p => bukaSenyap(lawan.id, p)}
         tandaAir={tandaAir}
         belumAwal={belumAwalTerbuka}
-        bilahAtas={<BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar })} />}
+        bilahAtas={<BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar, urut: urutanStatus(statusList).map(x => x.id) })} />}
         bilahIzin={izin[lawan.id] && izin[lawan.id] !== 'IZIN' ? (
           <BilahIzin
             nama={lawan.nama} status={izin[lawan.id]} sibuk={sibukIzin}
@@ -1012,7 +1012,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         bukaSenyap={p => bukaSenyap(k, p)}
         tandaAir={tandaAir}
         belumAwal={belumAwalTerbuka}
-        bilahAtas={kn ? undefined : <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar })} />}
+        bilahAtas={kn ? undefined : <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: layar, urut: urutanStatus(statusList).map(x => x.id) })} />}
         subjudul={kn ? (kn.sayaPemohon ? 'Kanal Kantor Pusat · pribadi & terenkripsi' : `Kanal ${kn.nama} · ${Math.max(0, g.jumlah - 1)} petugas`) : `${g.jumlah} anggota`}
         grup
         daftar={pesan[k] ?? []}
@@ -1316,7 +1316,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         key={st.id}
         status={st} anggota={anggota} saya={sesi.id}
         saudara={statusList.filter(x => x.anggotaId === st.anggotaId).sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada))}
-        urutan={urutanStatus(statusList)}
+        // Urutan dibekukan saat mulai menonton: status yang baru dilihat tidak melompat ke belakang di tengah tontonan
+        urutan={layar.urut ? layar.urut.map(id => statusList.find(x => x.id === id)).filter((x): x is StatusHarian => !!x) : urutanStatus(statusList)}
         arahMasuk={layar.arah}
         pilih={(id, arah) => setLayar({ ...layar, id, arah })}
         muat={() => daftarKomentarStatus(sesi.token, st.id)}
@@ -1536,7 +1537,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
               hapusRiwayat={hapusArsip}
               tambah={tambahStatus}
               hapus={async id => { await hapusStatus(sesi.token, id); setStatusList(x => x.filter(y => y.id !== id)); hapusArsip(id) }}
-              buka={id => setLayar({ j: 'status', id, balik: { j: 'daftar' } })}
+              buka={id => setLayar({ j: 'status', id, balik: { j: 'daftar' }, urut: urutanStatus(statusList).map(x => x.id) })}
             />
           }
           hapusAkun={<TombolHapusAkun token={sesi.token} peran={peran} selesai={onKeluar} />}
@@ -1559,7 +1560,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         ListHeaderComponent={q ? undefined : (
           <>
             <BarisPermintaan daftar={kontak.masuk} buka={r => setLayar({ j: 'orang', anggota: { id: r.id, nama: r.nama, fotoV: r.fotoV } })} />
-            <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: { j: 'daftar' } })} />
+            <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: { j: 'daftar' }, urut: urutanStatus(statusList).map(x => x.id) })} />
             {data.length ? (
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 18, marginTop: 12, marginBottom: 6 }}>
                 <Text style={{ fontSize: 17, fontWeight: '800', color: permukaan().teks }}>Obrolan</Text>
