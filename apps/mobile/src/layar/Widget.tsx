@@ -381,7 +381,7 @@ export function LayarWidget({ tema, kembali }: { tema: Tema; kembali: () => void
             <SaklarCuplikan teks={P.teks} pudar={P.teksPudar} aksen={aksen} />
           </View>
           <Info judul="Pesan senyap tidak pernah tampil" isi="Isinya tidak pernah ditulis ke widget, walau cuplikan pesan dinyalakan." />
-          <Info judul="Kunci biometrik menyala" isi="Widget hanya menampilkan jumlah pesan dan kabar baru, tanpa nama, kabar, atau isi boaboa." />
+          <Info judul="Kunci biometrik menyala" isi="Isi pesan tidak ditampilkan di widget meskipun cuplikan dinyalakan. Nama obrolan, jumlah pesan baru, kabar, dan boaboa tetap tampil." />
           <Info judul="Keluar akun" isi="Data widget dihapus dari HP saat Anda keluar." />
         </View>
         <Text style={s.seksi}>TENTANG WIDGET</Text>

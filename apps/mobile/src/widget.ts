@@ -17,7 +17,7 @@ import { TEMA, type Tema } from './tema'
  *
  * Privasi (pesan terenkripsi ujung ke ujung):
  * - Bawaan: isi pesan TIDAK ditulis; cuplikan menjadi "Pesan baru"/"n pesan baru". Bisa dinyalakan di Pengaturan.
- * - Kunci biometrik menyala: hanya jumlah belum dibaca/kabar baru; nama, kabar, dan isi boaboa tidak ditulis.
+ * - Kunci biometrik menyala: isi pesan tidak pernah ditulis (cuplikan dimatikan); nama obrolan, kabar, dan boaboa tetap tampil.
  * - Pesan senyap tidak pernah ditulis isinya; penanda mode senyap ditulis sebagai kalimat biasa tanpa ikon.
  */
 
@@ -143,13 +143,17 @@ function cuplikanObrolan(terakhir: Pesan | undefined, belum: number, grup: boole
 }
 
 async function susun(b: BahanWidget): Promise<DataWidget> {
-  const [kunci, tampilIsi, dilihat, dibuka, boaboa] = await Promise.all([
+  // Kunci biometrik tidak mengosongkan widget (widget tidak tahu aplikasi sedang terbuka atau tidak, sehingga
+  // tulisan "terkunci" menyesatkan). Yang disembunyikan hanya isi pesan: nama obrolan & jumlah belum dibaca tetap tampil.
+  const kunci = false
+  const [biometrik, cuplikanAktif, dilihat, dibuka, boaboa] = await Promise.all([
     biometrikAktif().catch(() => false),
     cuplikanWidgetAktif(),
     statusSudahDilihat().catch(() => new Set<string>()),
     muatBoaboaDibuka(),
     ambilBoaboa(b.token),
   ])
+  const tampilIsi = cuplikanAktif && !biometrik
   const t = TEMA[b.tema] ?? TEMA.standar
   const namaOrang = new Map(b.anggota.map(a => [a.id, a.nama]))
   const nama = (id: string) => namaOrang.get(id) ?? 'Anggota'
@@ -190,7 +194,7 @@ async function susun(b: BahanWidget): Promise<DataWidget> {
       }
     })
 
-  // Boaboa: bukan pesan E2E, isi boleh tampil (kecuali kunci biometrik menyala: judul saja).
+  // Boaboa: pengumuman resmi, bukan pesan E2E; judul & cuplikan isi boleh tampil.
   const daftarBoaboa: BoaboaW[] = boaboa.slice(0, 4).map(p => {
     const w = Date.parse(p.dirilisPada ?? p.dibuatPada) || 0
     return {
