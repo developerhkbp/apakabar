@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Kepala widget Kabar dan Boaboa: logo, judul berwarna tema, lencana jumlah baru. -->
+<!--
+  Kepala bersama ketiga widget: logo, judul bertinta aksen (+ hiasan musiman sebagai span), jumlah baru
+  (titik aksen + teks pudar, tanpa kapsul), dan tombol tulis (hanya widget Obrolan).
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/aw_kepala"
   android:layout_width="match_parent"
-  android:layout_height="26dp"
+  android:layout_height="28dp"
   android:layout_marginBottom="8dp"
   android:gravity="center_vertical"
   android:orientation="horizontal">
 
   <ImageView
     android:id="@+id/aw_logo"
-    android:layout_width="20dp"
-    android:layout_height="20dp"
+    android:layout_width="18dp"
+    android:layout_height="18dp"
     android:contentDescription="@null"
     android:src="@drawable/apakabar_widget_logo" />
 
@@ -19,39 +22,61 @@
     android:id="@+id/aw_judul"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
-    android:layout_marginStart="7dp"
+    android:layout_marginStart="8dp"
     android:layout_weight="1"
     android:ellipsize="end"
+    android:fontFamily="sans-serif-medium"
     android:maxLines="1"
     android:textColor="#FF0B4F8A"
-    android:textSize="13.5sp"
-    android:textStyle="bold" />
+    android:textSize="14sp" />
 
-  <FrameLayout
-    android:id="@+id/aw_lencana_wadah"
+  <LinearLayout
+    android:id="@+id/aw_jumlah_wadah"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
+    android:layout_marginStart="6dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:visibility="gone">
 
     <ImageView
-      android:id="@+id/aw_lencana_latar"
+      android:id="@+id/aw_jumlah_titik"
+      android:layout_width="6dp"
+      android:layout_height="6dp"
+      android:contentDescription="@null"
+      android:src="@drawable/apakabar_widget_lingkaran" />
+
+    <TextView
+      android:id="@+id/aw_jumlah"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="5dp"
+      android:fontFamily="sans-serif-medium"
+      android:maxLines="1"
+      android:textSize="11.5sp" />
+  </LinearLayout>
+
+  <FrameLayout
+    android:id="@+id/aw_tombol"
+    android:layout_width="28dp"
+    android:layout_height="28dp"
+    android:layout_marginStart="10dp"
+    android:contentDescription="@string/apakabar_widget_pesan_baru"
+    android:visibility="gone">
+
+    <ImageView
+      android:id="@+id/aw_tombol_latar"
       android:layout_width="match_parent"
       android:layout_height="match_parent"
       android:contentDescription="@null"
-      android:scaleType="fitXY"
-      android:src="@drawable/apakabar_widget_pil" />
+      android:src="@drawable/apakabar_widget_lingkaran" />
 
-    <TextView
-      android:id="@+id/aw_lencana"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:maxLines="1"
-      android:paddingStart="8dp"
-      android:paddingTop="2dp"
-      android:paddingEnd="8dp"
-      android:paddingBottom="2dp"
-      android:textColor="#FFFFFFFF"
-      android:textSize="11sp"
-      android:textStyle="bold" />
+    <ImageView
+      android:id="@+id/aw_tombol_ikon"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:contentDescription="@null"
+      android:padding="7dp"
+      android:src="@drawable/apakabar_widget_tambah" />
   </FrameLayout>
 </LinearLayout>

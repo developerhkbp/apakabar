@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tanda tambah tombol "Pesan baru"; diwarnai dari kode (setColorFilter) dengan warna teks di atas aksen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="#FFFFFFFF"
+    android:pathData="M10.8,3.5h2.4v7.3h7.3v2.4h-7.3v7.3h-2.4v-7.3h-7.3v-2.4h7.3z" />
+</vector>

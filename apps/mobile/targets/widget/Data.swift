@@ -8,6 +8,25 @@ let GRUP_APLIKASI = "group.id.or.hkbp.apakabar"
 let KUNCI_DATA = "apakabar.widget.data"
 let SKEMA = "apakabar://"
 
+/// Permukaan widget satu mode (terang/malam), dipilih per tema di src/widget.ts (PALET_WIDGET).
+struct PermukaanW: Codable {
+  var latar: String?
+  /// isian lembut (kartu "Bagikan kabar")
+  var lembut: String?
+  var garis: String?
+  var pudar: String?
+  var teks: String?
+  var aksen: String?
+  /// teks di atas aksen padat
+  var diAksen: String?
+
+  /// Cadangan bila data lama belum membawa palet: tema Standar.
+  static let terangBawaan = PermukaanW(latar: "#F5F8FB", lembut: "#E8EEF5", garis: "#E0E6ED", pudar: "#5E6D7B",
+                                       teks: "#15202B", aksen: "#0B4F8A", diAksen: "#FFFFFF")
+  static let malamBawaan = PermukaanW(latar: "#11161C", lembut: "#1A222C", garis: "#242D38", pudar: "#8C99A6",
+                                      teks: "#E3E9EF", aksen: "#8DB8E6", diAksen: "#11161C")
+}
+
 struct TemaW: Codable {
   var nama: String?
   var header: String?
@@ -16,13 +35,18 @@ struct TemaW: Codable {
   var aksenMuda: String?
   var gelap: Bool?
   var hiasan: String?
+  var terang: PermukaanW?
+  var malam: PermukaanW?
 }
 
 struct ObrolanW: Codable {
   var kunci: String
   var nama: String
   var inisial: String?
+  /// rona tua lingkaran inisial (huruf di mode terang, lingkaran di mode gelap)
   var warna: String?
+  /// rona muda (lingkaran di mode terang, huruf di mode gelap); nil pada data lama
+  var warnaMuda: String?
   var waktu: Double?
   var belum: Int?
   var cuplikan: String?
@@ -85,15 +109,16 @@ let DATA_CONTOH: DataW = {
   return DataW(
     masuk: true,
     diperbarui: kini,
-    tema: TemaW(nama: "standar", header: "#0B4F8A", aksen: "#1976D2", aksenTua: "#0B4F8A", aksenMuda: "#E3F0FD", gelap: false, hiasan: ""),
+    tema: TemaW(nama: "standar", header: "#0B4F8A", aksen: "#1976D2", aksenTua: "#0B4F8A", aksenMuda: "#E3F0FD", gelap: false, hiasan: "",
+                terang: PermukaanW.terangBawaan, malam: PermukaanW.malamBawaan),
     kunci: false,
     belumBaca: 5,
     obrolan: [
-      ObrolanW(kunci: "a", nama: "Inang Rosta", inisial: "R", warna: "#C2185B", waktu: kini - 300_000, belum: 2, cuplikan: "2 pesan baru", grup: false),
-      ObrolanW(kunci: "b", nama: "Parhalado Sektor 3", inisial: "P", warna: "#2E7D32", waktu: kini - 3_600_000, belum: 3, cuplikan: "3 pesan baru", grup: true),
-      ObrolanW(kunci: "c", nama: "Amang Sitorus", inisial: "S", warna: "#6A1B9A", waktu: kini - 7_200_000, belum: 0, cuplikan: "", grup: false),
-      ObrolanW(kunci: "d", nama: "Koor Ama", inisial: "K", warna: "#E65100", waktu: kini - 86_400_000, belum: 0, cuplikan: "", grup: true),
-      ObrolanW(kunci: "e", nama: "Ompung Boru", inisial: "O", warna: "#00838F", waktu: kini - 90_000_000, belum: 0, cuplikan: "", grup: false),
+      ObrolanW(kunci: "a", nama: "Inang Rosta", inisial: "R", warna: "#3D5A7A", warnaMuda: "#E1E8F0", waktu: kini - 300_000, belum: 2, cuplikan: "2 pesan baru", grup: false),
+      ObrolanW(kunci: "b", nama: "Parhalado Sektor 3", inisial: "P", warna: "#4A6650", warnaMuda: "#E2EBE3", waktu: kini - 3_600_000, belum: 3, cuplikan: "3 pesan baru", grup: true),
+      ObrolanW(kunci: "c", nama: "Amang Sitorus", inisial: "S", warna: "#6A4C6E", warnaMuda: "#EBE2EC", waktu: kini - 7_200_000, belum: 0, cuplikan: "", grup: false),
+      ObrolanW(kunci: "d", nama: "Koor Ama", inisial: "K", warna: "#8A5340", warnaMuda: "#F2E4DD", waktu: kini - 86_400_000, belum: 0, cuplikan: "", grup: true),
+      ObrolanW(kunci: "e", nama: "Ompung Boru", inisial: "O", warna: "#36636A", warnaMuda: "#DEEBEC", waktu: kini - 90_000_000, belum: 0, cuplikan: "", grup: false),
     ],
     kabar: [
       KabarW(id: "1", nama: "Inang Rosta", teks: "Horas! Selamat pagi, sehat semua?", suasana: "😊", latar: "#0B4F8A", huruf: nil, waktu: kini - 600_000, kedaluwarsa: 0, baru: true, saya: false),
@@ -140,41 +165,35 @@ extension Color {
   }
 }
 
-/// Palet widget: tema aplikasi + permukaan terang/gelap (tema Hitam atau mode gelap iPhone).
+/// Palet widget: permukaan terang/malam yang dirancang per tema (src/widget.ts), dipilih menurut tema Hitam atau
+/// mode gelap iPhone. Datar, tanpa gradasi; aksen hanya untuk judul, penanda belum dibaca, nama kanal, tombol tulis.
 struct Palet {
   let header: Color
-  let aksen: Color
-  let aksenMuda: Color
   let latar: Color
-  let teks: Color
-  let pudar: Color
+  let lembut: Color
   let garis: Color
+  let pudar: Color
+  let teks: Color
+  let aksen: Color
+  let diAksen: Color
   let gelap: Bool
   let hiasan: String
 
   init(_ tema: TemaW?, skema: ColorScheme) {
-    let biru = Color(red: 0.043, green: 0.31, blue: 0.54)
-    let temaGelap = tema?.gelap ?? false
-    let g = temaGelap || skema == .dark
+    let g = (tema?.gelap ?? false) || skema == .dark
     gelap = g
     hiasan = tema?.hiasan ?? ""
-    let warnaKepala = Color(hex: tema?.header, cadangan: biru)
-    let aksenAsli = Color(hex: tema?.aksen, cadangan: biru)
-    let aksenTua = Color(hex: tema?.aksenTua, cadangan: biru)
-    header = warnaKepala
-    // di permukaan gelap: aksen terang; di permukaan terang: warna kepala tema (lebih tegas)
-    if temaGelap {
-      aksen = aksenTua
-    } else if g {
-      aksen = aksenAsli
-    } else {
-      aksen = warnaKepala
-    }
-    aksenMuda = g ? Color(red: 0.118, green: 0.173, blue: 0.227) : Color(hex: tema?.aksenMuda, cadangan: Color(red: 0.89, green: 0.94, blue: 0.99))
-    latar = g ? Color(red: 0.09, green: 0.106, blue: 0.125) : Color.white
-    teks = g ? Color(red: 0.9, green: 0.918, blue: 0.933) : Color(red: 0.106, green: 0.153, blue: 0.2)
-    pudar = g ? Color(red: 0.545, green: 0.588, blue: 0.631) : Color(red: 0.4, green: 0.467, blue: 0.506)
-    garis = g ? Color(red: 0.165, green: 0.192, blue: 0.224) : Color(red: 0.89, green: 0.91, blue: 0.933)
+    header = Color(hex: tema?.header, cadangan: Color(red: 0.043, green: 0.31, blue: 0.54))
+    let cadangan = g ? PermukaanW.malamBawaan : PermukaanW.terangBawaan
+    let s = (g ? tema?.malam : tema?.terang) ?? cadangan
+    func w(_ a: String?, _ b: String?) -> Color { Color(hex: a, cadangan: Color(hex: b, cadangan: .gray)) }
+    latar = w(s.latar, cadangan.latar)
+    lembut = w(s.lembut, cadangan.lembut)
+    garis = w(s.garis, cadangan.garis)
+    pudar = w(s.pudar, cadangan.pudar)
+    teks = w(s.teks, cadangan.teks)
+    aksen = w(s.aksen, cadangan.aksen)
+    diAksen = w(s.diAksen, cadangan.diAksen)
   }
 }
 

@@ -5,5 +5,6 @@
   <string name="apakabar_widget_boaboa_nama">Boaboa</string>
   <string name="apakabar_widget_boaboa_urai">Pengumuman resmi terbaru dari biro dan kanal HKBP</string>
   <string name="apakabar_widget_obrolan_nama">Obrolan</string>
+  <string name="apakabar_widget_pesan_baru">Pesan baru</string>
   <string name="apakabar_widget_obrolan_urai">Pesan belum dibaca dan obrolan terakhir. Isi pesan tidak ditampilkan kecuali Anda mengizinkannya</string>
 </resources>

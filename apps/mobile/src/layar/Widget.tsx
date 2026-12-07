@@ -6,7 +6,7 @@ import { s, warna as permukaan } from '../gaya'
 import { masaNatal } from '../logo'
 import { TEMA, type Tema } from '../tema'
 import { TombolKembali } from '../ui'
-import { aturCuplikanWidget, useCuplikanWidget } from '../widget'
+import { HIASAN_WIDGET, PALET_WIDGET, RONA_INISIAL, aturCuplikanWidget, useCuplikanWidget } from '../widget'
 
 /**
  * Widget layar utama: pratinjau ketiga jenis (digambar dengan View, mengikuti tema), tombol pasang (Android),
@@ -21,40 +21,51 @@ export const JENIS_WIDGET: { jenis: JenisWidget; nama: string; urai: string }[] 
 
 const logo = () => (masaNatal() ? require('../../assets/icon-natal.png') : require('../../assets/icon.png'))
 
-/** Warna permukaan pratinjau: tema Hitam = gelap, selain itu terang. */
+/**
+ * Palet pratinjau = palet widget asli (PALET_WIDGET di src/widget.ts): tema Hitam = malam, selain itu terang.
+ * Permukaan datar tanpa kilau; aksen hanya untuk judul, penanda baru, nama kanal, dan tombol tulis.
+ */
 function palet(tema: Tema) {
-  const t = TEMA[tema]
-  const gelap = !!t.gelap
-  return {
-    t,
-    gelap,
-    latar: gelap ? '#171B20' : '#FFFFFF',
-    teks: gelap ? '#E6EAEE' : '#1B2733',
-    pudar: gelap ? '#8B96A1' : '#667781',
-    garis: gelap ? '#2A3139' : '#E3E8EE',
-    aksen: gelap ? t.aksenTua : t.header,
-    aksenMuda: gelap ? '#1E2C3A' : t.aksenMuda,
-  }
+  const gelap = !!TEMA[tema].gelap
+  const mode = gelap ? 'malam' : 'terang'
+  return { ...(PALET_WIDGET[tema] ?? PALET_WIDGET.standar)[mode], gelap, hiasan: HIASAN_WIDGET[tema]?.[mode] ?? [] }
 }
 type Palet = ReturnType<typeof palet>
 
-const HIASAN: Partial<Record<Tema, string>> = { natal: '❄ ✦ ❄', paskah: '✦ ✝ ✦', adven: '✦ ✦ ✦ ✦', batak: '◆ ◇ ◆' }
-
-function Pil({ teks, latar, warna }: { teks: string; latar: string; warna: string }) {
+/** Hiasan musiman kecil di samping judul: tanda padat berwarna (sama dengan widget). */
+function Hiasan({ p }: { p: Palet }) {
+  if (!p.hiasan.length) return null
   return (
-    <View style={{ backgroundColor: latar, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1.5 }}>
-      <Text style={{ color: warna, fontSize: 10, fontWeight: '800' }}>{teks}</Text>
+    <Text style={{ fontSize: 8, letterSpacing: 1.5, marginLeft: 5 }}>
+      {p.hiasan.map(([c, w], i) => <Text key={i} style={{ color: w }}>{c}</Text>)}
+    </Text>
+  )
+}
+
+/** Jumlah baru di kepala: titik aksen + "n baru" pudar (tanpa kapsul). */
+function Jumlah({ n, p }: { n: number; p: Palet }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6 }}>
+      <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: p.aksen }} />
+      <Text style={{ color: p.pudar, fontSize: 10, fontWeight: '600' }}>{n} baru</Text>
     </View>
   )
 }
 
-function Kepala({ p, tema, judul, lencana }: { p: Palet; tema: Tema; judul: string; lencana?: string }) {
+function Kepala({ p, judul, jumlah, tombol }: { p: Palet; judul: string; jumlah?: number; tombol?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-      <Image source={logo()} style={{ width: 18, height: 18, borderRadius: 4 }} />
-      <Text style={{ flex: 1, color: p.aksen, fontWeight: '900', fontSize: 13 }} numberOfLines={1}>{judul}</Text>
-      {HIASAN[tema] ? <Text style={{ color: p.aksen, opacity: 0.45, fontSize: 9, letterSpacing: 2 }}>{HIASAN[tema]}</Text> : null}
-      {lencana ? <Pil teks={lencana} latar={p.aksen} warna="#fff" /> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 22, marginBottom: 8 }}>
+      <Image source={logo()} style={{ width: 16, height: 16, borderRadius: 4 }} />
+      <Text style={{ flexShrink: 1, color: p.aksen, fontWeight: '600', fontSize: 12.5, marginLeft: 7 }} numberOfLines={1}>{judul}</Text>
+      <Hiasan p={p} />
+      <View style={{ flex: 1 }} />
+      {jumlah ? <Jumlah n={jumlah} p={p} /> : null}
+      {tombol ? (
+        // tombol tulis: satu lingkaran aksen padat dengan tanda tambah
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: p.aksen, alignItems: 'center', justifyContent: 'center', marginLeft: 8 }}>
+          <Text style={{ color: p.diAksen, fontSize: 15, fontWeight: '700', lineHeight: 17 }}>+</Text>
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -67,24 +78,23 @@ const CONTOH_KABAR = [
 
 function KartuKabar({ k, besar }: { k: (typeof CONTOH_KABAR)[number]; besar?: boolean }) {
   return (
-    <View style={{ flex: 1, borderRadius: besar ? 20 : 13, backgroundColor: k.latar, padding: besar ? 12 : 7, overflow: 'hidden', justifyContent: 'space-between' }}>
-      {/* kilau atas dan bayangan bawah, seperti di widget */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '45%', backgroundColor: 'rgba(255,255,255,0.1)' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '35%', backgroundColor: 'rgba(0,0,0,0.12)' }} />
+    <View style={{ flex: 1, borderRadius: besar ? 20 : 10, backgroundColor: k.latar, padding: besar ? 12 : 7, overflow: 'hidden', justifyContent: 'space-between' }}>
+      {/* warna status apa adanya + selubung datar 10% hitam, sama dengan widget (tanpa kilau/gradasi) */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.1)' }} />
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={{ fontSize: besar ? 18 : 12, flex: 1 }}>{k.suasana}</Text>
         {k.baru ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' }} /> : null}
       </View>
       <Text style={{ color: '#fff', fontWeight: '800', fontSize: besar ? 16 : 10.5, lineHeight: besar ? 20 : 13 }} numberOfLines={besar ? 4 : 3}>{k.teks}</Text>
-      <Text style={{ color: 'rgba(255,255,255,0.92)', fontWeight: '700', fontSize: besar ? 11.5 : 8.5 }} numberOfLines={1}>{k.nama}</Text>
+      <Text style={{ color: 'rgba(255,255,255,0.95)', fontWeight: '600', fontSize: besar ? 11.5 : 8.5 }} numberOfLines={1}>{k.nama}</Text>
     </View>
   )
 }
 
-function PratinjauKabar({ p, tema }: { p: Palet; tema: Tema }) {
+function PratinjauKabar({ p }: { p: Palet }) {
   return (
     <>
-      <Kepala p={p} tema={tema} judul="Kabar Hari Ini" lencana="2 baru" />
+      <Kepala p={p} judul="Kabar Hari Ini" jumlah={CONTOH_KABAR.filter(k => k.baru).length} />
       <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
         {CONTOH_KABAR.map(k => <KartuKabar key={k.nama} k={k} />)}
       </View>
@@ -92,26 +102,25 @@ function PratinjauKabar({ p, tema }: { p: Palet; tema: Tema }) {
   )
 }
 
-function PratinjauBoaboa({ p, tema }: { p: Palet; tema: Tema }) {
+function PratinjauBoaboa({ p }: { p: Palet }) {
   const butir = [
-    { kanal: 'BIRO DIAKONIA', waktu: '09.15', judul: 'Jadwal ibadah Natal sektor', isi: 'Ibadah dimulai pukul 18.00 di gereja.', baru: true },
-    { kanal: 'KANTOR PUSAT', waktu: 'Kemarin', judul: 'Rapat pendeta resort', isi: 'Rapat bulanan di kantor pusat.', baru: false },
+    { kanal: 'Biro Diakonia', waktu: '09.15', judul: 'Jadwal ibadah Natal sektor', isi: 'Ibadah dimulai pukul 18.00 di gereja.', baru: true },
+    { kanal: 'Kantor Pusat', waktu: 'Kemarin', judul: 'Rapat pendeta resort', isi: 'Rapat bulanan di kantor pusat.', baru: false },
   ]
   return (
     <>
-      <Kepala p={p} tema={tema} judul="Boaboa" lencana="1 baru" />
+      <Kepala p={p} judul="Boaboa" jumlah={butir.filter(b => b.baru).length} />
       <View style={{ flex: 1, gap: 7 }}>
         {butir.map((b, i) => (
           <View key={i} style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-            <View style={{ width: 3.5, borderRadius: 2, backgroundColor: b.baru ? p.aksen : p.garis }} />
+            {/* pita tipis: aksen bila baru, garis rambut bila sudah dibaca (tanpa kapsul "BARU") */}
+            <View style={{ width: 3, borderRadius: 1.5, backgroundColor: b.baru ? p.aksen : p.garis }} />
             <View style={{ flex: 1, justifyContent: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Text style={{ color: p.aksen, fontSize: 8.5, fontWeight: '900', letterSpacing: 0.3 }} numberOfLines={1}>{b.kanal}</Text>
-                {b.baru ? <Pil teks="BARU" latar={p.aksen} warna="#fff" /> : null}
-                <View style={{ flex: 1 }} />
+                <Text style={{ flex: 1, color: p.aksen, fontSize: 9.5, fontWeight: '600' }} numberOfLines={1}>{b.kanal}</Text>
                 <Text style={{ color: p.pudar, fontSize: 8.5 }}>{b.waktu}</Text>
               </View>
-              <Text style={{ color: p.teks, fontWeight: '800', fontSize: 11.5 }} numberOfLines={1}>{b.judul}</Text>
+              <Text style={{ color: p.teks, fontWeight: b.baru ? '700' : '500', fontSize: 11.5 }} numberOfLines={1}>{b.judul}</Text>
               <Text style={{ color: p.pudar, fontSize: 10 }} numberOfLines={1}>{b.isi}</Text>
             </View>
           </View>
@@ -121,44 +130,41 @@ function PratinjauBoaboa({ p, tema }: { p: Palet; tema: Tema }) {
   )
 }
 
-function PratinjauObrolan({ p, tema, cuplikan }: { p: Palet; tema: Tema; cuplikan: boolean }) {
+function PratinjauObrolan({ p, cuplikan }: { p: Palet; cuplikan: boolean }) {
   const baris = [
-    { nama: 'Inang Rosta', inisial: 'R', warna: '#C2185B', waktu: '14.05', belum: 2, isi: 'Nanti sore jadi ke partangiangan?' },
-    { nama: 'Parhalado Sektor 3', inisial: 'P', warna: '#2E7D32', waktu: '13.40', belum: 1, isi: 'Amang Tua: Jadwal sudah dibagikan' },
-    { nama: 'Amang Sitorus', inisial: 'S', warna: '#6A1B9A', waktu: 'Kemarin', belum: 0, isi: 'Anda: Mauliate, Amang' },
+    { nama: 'Inang Rosta', inisial: 'R', rona: RONA_INISIAL[0], waktu: '14.05', belum: 2, isi: 'Nanti sore jadi ke partangiangan?' },
+    { nama: 'Parhalado Sektor 3', inisial: 'P', rona: RONA_INISIAL[1], waktu: '13.40', belum: 1, isi: 'Amang Tua: Jadwal sudah dibagikan' },
+    { nama: 'Amang Sitorus', inisial: 'S', rona: RONA_INISIAL[3], waktu: 'Kemarin', belum: 0, isi: 'Anda: Mauliate, Amang' },
   ]
   return (
-    <View style={{ flex: 1, margin: -12 }}>
-      <View style={{ height: 38, backgroundColor: p.t.header, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '45%', backgroundColor: 'rgba(255,255,255,0.08)' }} />
-        <Image source={logo()} style={{ width: 20, height: 20, borderRadius: 5 }} />
-        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 13.5, flex: 1 }}>ApaKabaR</Text>
-        {HIASAN[tema] ? <Text style={{ color: '#fff', opacity: 0.5, fontSize: 9, letterSpacing: 2 }}>{HIASAN[tema]}</Text> : null}
-        <Pil teks="3" latar="#fff" warna={p.t.header} />
-        <View style={{ backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
-          <Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '800' }}>+ Pesan baru</Text>
-        </View>
-      </View>
-      <View style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 4 }}>
+    <>
+      <Kepala p={p} judul="Obrolan" jumlah={baris.reduce((n, b) => n + b.belum, 0)} tombol />
+      <View style={{ flex: 1 }}>
         {baris.map((b, i) => (
           <View key={b.nama} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: p.garis }}>
-            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: b.warna, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>{b.inisial}</Text>
+            {/* lingkaran inisial rona redup: terang = muda + huruf tua, gelap = tua + huruf muda */}
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: p.gelap ? b.rona.tua : b.rona.muda, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: p.gelap ? b.rona.muda : b.rona.tua, fontWeight: '600', fontSize: 10.5 }}>{b.inisial}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: p.teks, fontWeight: b.belum ? '900' : '700', fontSize: 11 }} numberOfLines={1}>{b.nama}</Text>
-              <Text style={{ color: b.belum ? p.teks : p.pudar, fontSize: 9.5, fontWeight: b.belum ? '600' : '400' }} numberOfLines={1}>
+              <Text style={{ color: p.teks, fontWeight: b.belum ? '700' : '500', fontSize: 11 }} numberOfLines={1}>{b.nama}</Text>
+              <Text style={{ color: b.belum ? p.teks : p.pudar, fontSize: 9.5 }} numberOfLines={1}>
                 {cuplikan ? b.isi : b.belum > 1 ? `${b.belum} pesan baru` : b.belum ? 'Pesan baru' : ' '}
               </Text>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 2 }}>
-              <Text style={{ color: b.belum ? p.aksen : p.pudar, fontSize: 8.5, fontWeight: b.belum ? '800' : '400' }}>{b.waktu}</Text>
-              {b.belum ? <Pil teks={String(b.belum)} latar={p.aksen} warna="#fff" /> : null}
+              <Text style={{ color: b.belum ? p.aksen : p.pudar, fontSize: 8.5, fontWeight: b.belum ? '600' : '400' }}>{b.waktu}</Text>
+              {b.belum ? (
+                // angka belum dibaca: latar aksen padat
+                <View style={{ minWidth: 15, height: 15, borderRadius: 7.5, paddingHorizontal: 4, backgroundColor: p.aksen, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: p.diAksen, fontSize: 9, fontWeight: '700' }}>{b.belum}</Text>
+                </View>
+              ) : null}
             </View>
           </View>
         ))}
       </View>
-    </View>
+    </>
   )
 }
 
@@ -168,12 +174,12 @@ export function PratinjauWidget({ jenis, tema, lebar, cuplikan = false }: { jeni
   return (
     <View style={{
       width: lebar, height: Math.round(lebar / 2.1), borderRadius: 24, backgroundColor: p.latar, padding: 12, overflow: 'hidden',
-      shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 5,
+      shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3,
       borderWidth: p.gelap ? 1 : 0, borderColor: p.garis,
     }}>
-      {jenis === 'kabar' ? <PratinjauKabar p={p} tema={tema} />
-        : jenis === 'boaboa' ? <PratinjauBoaboa p={p} tema={tema} />
-          : <PratinjauObrolan p={p} tema={tema} cuplikan={cuplikan} />}
+      {jenis === 'kabar' ? <PratinjauKabar p={p} />
+        : jenis === 'boaboa' ? <PratinjauBoaboa p={p} />
+          : <PratinjauObrolan p={p} cuplikan={cuplikan} />}
     </View>
   )
 }

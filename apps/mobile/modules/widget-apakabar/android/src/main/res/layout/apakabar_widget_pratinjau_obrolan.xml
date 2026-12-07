@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pratinjau di galeri widget (Android 12+): pita kepala dan dua obrolan, tanpa isi pesan. -->
+<!-- Pratinjau di galeri widget (Android 12+): kepala bertinta dan dua obrolan tanpa isi pesan, palet Standar terang. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@android:id/background"
   android:layout_width="match_parent"
@@ -11,26 +11,25 @@
     android:layout_height="match_parent"
     android:contentDescription="@null"
     android:scaleType="fitXY"
-    android:src="@drawable/apakabar_widget_bulat" />
+    android:src="@drawable/apakabar_widget_bulat"
+    android:tint="#FFF5F8FB" />
 
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:padding="12dp">
 
     <LinearLayout
       android:layout_width="match_parent"
-      android:layout_height="46dp"
-      android:background="@drawable/apakabar_widget_atas"
-      android:backgroundTint="#FF0B4F8A"
+      android:layout_height="28dp"
+      android:layout_marginBottom="8dp"
       android:gravity="center_vertical"
-      android:orientation="horizontal"
-      android:paddingStart="12dp"
-      android:paddingEnd="12dp">
+      android:orientation="horizontal">
 
       <ImageView
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
         android:contentDescription="@null"
         android:src="@drawable/apakabar_widget_logo" />
 
@@ -39,40 +38,102 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_weight="1"
-        android:text="ApaKabaR"
-        android:textColor="#FFFFFFFF"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:fontFamily="sans-serif-medium"
+        android:text="Obrolan"
+        android:textColor="#FF0B4F8A"
+        android:textSize="14sp" />
+
+      <ImageView
+        android:layout_width="6dp"
+        android:layout_height="6dp"
+        android:contentDescription="@null"
+        android:src="@drawable/apakabar_widget_lingkaran"
+        android:tint="#FF0B4F8A" />
 
       <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="+ Pesan baru"
-        android:textColor="#FFFFFFFF"
-        android:textSize="11.5sp"
-        android:textStyle="bold" />
+        android:layout_marginStart="5dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="3 baru"
+        android:textColor="#FF5E6D7B"
+        android:textSize="11.5sp" />
+
+      <FrameLayout
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginStart="10dp">
+
+        <ImageView
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:contentDescription="@null"
+          android:src="@drawable/apakabar_widget_lingkaran"
+          android:tint="#FF0B4F8A" />
+
+        <ImageView
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:contentDescription="@null"
+          android:padding="7dp"
+          android:src="@drawable/apakabar_widget_tambah" />
+      </FrameLayout>
     </LinearLayout>
 
-    <TextView
+    <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="0dp"
       android:layout_weight="1"
       android:gravity="center_vertical"
-      android:paddingStart="14dp"
-      android:paddingEnd="14dp"
-      android:text="Inang Rosta\n2 pesan baru"
-      android:textColor="#FF1B2733"
-      android:textSize="13sp" />
+      android:orientation="horizontal">
 
-    <TextView
+      <TextView
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="@drawable/apakabar_widget_lingkaran"
+        android:backgroundTint="#FFE1E8F0"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:text="R"
+        android:textColor="#FF3D5A7A"
+        android:textSize="14sp" />
+
+      <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:text="Inang Rosta\n2 pesan baru"
+        android:textColor="#FF15202B"
+        android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="0dp"
       android:layout_weight="1"
       android:gravity="center_vertical"
-      android:paddingStart="14dp"
-      android:paddingEnd="14dp"
-      android:text="Parhalado Sektor 3\nPesan baru"
-      android:textColor="#FF1B2733"
-      android:textSize="13sp" />
+      android:orientation="horizontal">
+
+      <TextView
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="@drawable/apakabar_widget_lingkaran"
+        android:backgroundTint="#FFE2EBE3"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:text="P"
+        android:textColor="#FF4A6650"
+        android:textSize="14sp" />
+
+      <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:text="Parhalado Sektor 3\nPesan baru"
+        android:textColor="#FF15202B"
+        android:textSize="13sp" />
+    </LinearLayout>
   </LinearLayout>
 </FrameLayout>

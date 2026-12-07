@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Satu boaboa: garis aksen di kiri (berwarna bila baru), kanal dan waktu, judul, cuplikan isi. -->
+<!--
+  Satu boaboa: pita tipis di kiri (aksen bila baru, garis rambut bila sudah dibaca), kanal dan waktu, judul
+  (tebal bila baru, lewat span dari kode), cuplikan isi. Tanpa kapsul "BARU".
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/aw_baris"
   android:layout_width="match_parent"
@@ -11,7 +14,7 @@
 
   <ImageView
     android:id="@+id/aw_garis"
-    android:layout_width="4dp"
+    android:layout_width="3dp"
     android:layout_height="match_parent"
     android:contentDescription="@null"
     android:scaleType="fitXY"
@@ -37,40 +40,9 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
-        android:textAllCaps="true"
-        android:letterSpacing="0.04"
-        android:textSize="10sp"
-        android:textStyle="bold" />
-
-      <FrameLayout
-        android:id="@+id/aw_baru_wadah"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:visibility="gone">
-
-        <ImageView
-          android:id="@+id/aw_baru_latar"
-          android:layout_width="match_parent"
-          android:layout_height="match_parent"
-          android:contentDescription="@null"
-          android:scaleType="fitXY"
-          android:src="@drawable/apakabar_widget_pil" />
-
-        <TextView
-          android:id="@+id/aw_baru"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:paddingStart="6dp"
-          android:paddingTop="1dp"
-          android:paddingEnd="6dp"
-          android:paddingBottom="1dp"
-          android:text="BARU"
-          android:textColor="#FFFFFFFF"
-          android:textSize="9sp"
-          android:textStyle="bold" />
-      </FrameLayout>
+        android:textSize="11sp" />
 
       <TextView
         android:id="@+id/aw_waktu"
@@ -78,7 +50,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
         android:maxLines="1"
-        android:textSize="10sp" />
+        android:textSize="10.5sp" />
     </LinearLayout>
 
     <TextView
@@ -87,9 +59,9 @@
       android:layout_height="wrap_content"
       android:layout_marginTop="1dp"
       android:ellipsize="end"
+      android:fontFamily="sans-serif-medium"
       android:maxLines="2"
-      android:textSize="13.5sp"
-      android:textStyle="bold" />
+      android:textSize="13.5sp" />
 
     <TextView
       android:id="@+id/aw_cuplikan"

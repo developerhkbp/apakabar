@@ -1,74 +1,112 @@
 import SwiftUI
 import WidgetKit
 
+// Gaya: permukaan datar (tanpa gradasi/kilau) dengan netral yang condong ke rona tema; aksen tema dipakai hemat
+// (judul, penanda belum dibaca, nama kanal, tombol tulis); hierarki lewat ukuran dan tebal huruf, bukan kapsul.
+
 // MARK: - Bagian bersama
 
-/// Hiasan musiman tipis (Natal: salju dan bintang, Paskah: matahari, Adven: lilin, Batak: belah ketupat).
+/// Hiasan musiman kecil di samping judul: tanda padat berwarna (warna sama dengan HIASAN_WIDGET di src/widget.ts).
+/// Natal: bintang emas. Adven: empat lilin (ungu, ungu, merah muda Gaudete, ungu). Paskah: matahari fajar.
+/// Batak: tiga bolit (merah, hitam, putih; yang senada latar digambar bergaris tepi).
 struct Hiasan: View {
   let jenis: String
-  let warna: Color
+  let gelap: Bool
 
-  private var simbol: [String] {
+  private struct Tanda {
+    let simbol: String
+    let warna: String
+  }
+
+  private var tanda: [Tanda] {
     switch jenis {
-    case "natal": return ["snowflake", "sparkle", "snowflake"]
-    case "paskah": return ["sparkle", "sun.max.fill", "sparkle"]
-    case "adven": return ["flame.fill", "flame.fill", "flame.fill", "flame.fill"]
-    case "batak": return ["diamond.fill", "diamond", "diamond.fill"]
-    default: return []
+    case "natal":
+      return [Tanda(simbol: "sparkle", warna: gelap ? "#E3C06A" : "#B8862B")]
+    case "adven":
+      let ungu = gelap ? "#B08DD6" : "#8B63B5"
+      let gaudete = gelap ? "#E7A5C9" : "#D58DB7"
+      return [ungu, ungu, gaudete, ungu].map { Tanda(simbol: "capsule.portrait.fill", warna: $0) }
+    case "paskah":
+      return [Tanda(simbol: "sun.max.fill", warna: gelap ? "#EFCF7A" : "#C99A2E")]
+    case "batak":
+      return gelap
+        ? [Tanda(simbol: "diamond.fill", warna: "#E57B72"), Tanda(simbol: "diamond", warna: "#F2EBE9"), Tanda(simbol: "diamond.fill", warna: "#F2EBE9")]
+        : [Tanda(simbol: "diamond.fill", warna: "#A61B1B"), Tanda(simbol: "diamond.fill", warna: "#1A1414"), Tanda(simbol: "diamond", warna: "#1A1414")]
+    default:
+      return []
     }
   }
 
   var body: some View {
-    HStack(spacing: 5) {
-      ForEach(Array(simbol.enumerated()), id: \.offset) { i, nama in
-        Image(systemName: nama)
-          .font(.system(size: i % 2 == 0 ? 8 : 10, weight: .semibold))
-          .foregroundStyle(warna)
+    HStack(spacing: jenis == "adven" ? 2 : 3) {
+      ForEach(Array(tanda.enumerated()), id: \.offset) { _, t in
+        Image(systemName: t.simbol)
+          .font(.system(size: jenis == "adven" ? 7 : 8.5, weight: .semibold))
+          .foregroundStyle(Color(hex: t.warna, cadangan: .gray))
       }
     }
-    .opacity(0.45)
     .accessibilityHidden(true)
   }
 }
 
-struct Lencana: View {
-  let teks: String
-  let latar: Color
-  let warnaTeks: Color
+/// Jumlah baru di kepala: titik aksen kecil + "n baru" (tanpa kapsul).
+struct JumlahBaru: View {
+  let n: Int
+  let p: Palet
 
   var body: some View {
-    Text(teks)
-      .font(.system(size: 11, weight: .bold, design: .rounded))
-      .foregroundStyle(warnaTeks)
-      .padding(.horizontal, 8)
-      .padding(.vertical, 2)
-      .background(Capsule().fill(latar))
+    let angka = n > 99 ? "99+" : String(n)
+    HStack(spacing: 5) {
+      Circle().fill(p.aksen).frame(width: 6, height: 6)
+      Text(angka + " baru")
+        .font(.system(size: 11.5, weight: .medium))
+        .foregroundStyle(p.pudar)
+        .lineLimit(1)
+    }
   }
 }
 
-/// Kepala widget Kabar dan Boaboa: logo, judul tegas berwarna tema, lencana jumlah baru.
+/// Kepala bersama ketiga widget: logo, judul bertinta aksen, hiasan musiman, jumlah baru, tombol tulis (Obrolan).
 struct Kepala: View {
   let judul: String
   let p: Palet
-  let lencana: String?
+  var jumlah: Int = 0
+  var tombol: Bool = false
 
   var body: some View {
-    HStack(spacing: 7) {
+    HStack(spacing: 0) {
       Image("logo_apakabar")
         .resizable()
         .scaledToFit()
-        .frame(width: 20, height: 20)
-        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .frame(width: 18, height: 18)
+        .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
       Text(judul)
-        .font(.system(size: 14, weight: .heavy, design: .rounded))
+        .font(.system(size: 14, weight: .semibold))
         .foregroundStyle(p.aksen)
         .lineLimit(1)
-      Spacer(minLength: 4)
-      Hiasan(jenis: p.hiasan, warna: p.aksen)
-      if let l = lencana {
-        Lencana(teks: l, latar: p.aksen, warnaTeks: .white)
+        .padding(.leading, 8)
+      if !p.hiasan.isEmpty {
+        Hiasan(jenis: p.hiasan, gelap: p.gelap)
+          .padding(.leading, 6)
+      }
+      Spacer(minLength: 6)
+      if jumlah > 0 {
+        JumlahBaru(n: jumlah, p: p)
+      }
+      if tombol {
+        // satu lingkaran aksen padat dengan tanda tambah
+        Link(destination: tautan("baru")) {
+          Image(systemName: "plus")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(p.diAksen)
+            .frame(width: 28, height: 28)
+            .background(Circle().fill(p.aksen))
+        }
+        .padding(.leading, 10)
+        .accessibilityLabel("Pesan baru")
       }
     }
+    .frame(height: 28)
   }
 }
 
@@ -80,7 +118,7 @@ struct PesanTengah: View {
   var body: some View {
     VStack(spacing: 4) {
       Text(judul)
-        .font(.system(size: 14, weight: .bold, design: .rounded))
+        .font(.system(size: 14, weight: .semibold))
         .foregroundStyle(p.teks)
         .multilineTextAlignment(.center)
       if !isi.isEmpty {
@@ -113,15 +151,14 @@ func ukuranTeksKabar(_ n: Int, penuh: Bool) -> CGFloat {
   return penuh ? 13 : 10.5
 }
 
-/// Latar kartu kabar: warna status + kilau atas + bayangan bawah agar nama terbaca.
+/// Latar kartu kabar: warna status apa adanya (konten) + selubung datar 10% hitam agar teks putih tetap terbaca.
 struct LatarKabar: View {
   let warna: Color
 
   var body: some View {
     ZStack {
       warna
-      LinearGradient(colors: [Color.white.opacity(0.2), Color.clear, Color.black.opacity(0.24)],
-                     startPoint: .top, endPoint: .bottom)
+      Color.black.opacity(0.1)
     }
   }
 }
@@ -147,42 +184,43 @@ struct KartuKabar: View {
           .minimumScaleFactor(0.8)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         Text(k.saya == true ? "Anda" : k.nama)
-          .font(.system(size: 10.5, weight: .bold, design: .rounded))
+          .font(.system(size: 10.5, weight: .semibold))
           .foregroundStyle(.white.opacity(0.95))
           .lineLimit(1)
         Text(labelWaktu(k.waktu))
           .font(.system(size: 9.5))
-          .foregroundStyle(.white.opacity(0.72))
+          .foregroundStyle(.white.opacity(0.75))
           .lineLimit(1)
       }
       .padding(9)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(LatarKabar(warna: warna))
-      .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
   }
 }
 
+/// Kartu ajakan "Bagikan kabar": isian lembut netral, tanda tambah beraksen.
 struct KartuTulis: View {
   let p: Palet
 
   var body: some View {
     Link(destination: tautan("kabar")) {
       VStack(alignment: .leading, spacing: 3) {
-        Image(systemName: "plus.circle.fill")
-          .font(.system(size: 16, weight: .bold))
+        Image(systemName: "plus")
+          .font(.system(size: 15, weight: .semibold))
           .foregroundStyle(p.aksen)
         Text("Apa kabar Anda hari ini?")
-          .font(.system(size: 12.5, weight: .bold, design: .rounded))
-          .foregroundStyle(p.aksen)
+          .font(.system(size: 12.5, weight: .semibold))
+          .foregroundStyle(p.teks)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         Text("Bagikan kabar")
-          .font(.system(size: 10.5, weight: .semibold))
+          .font(.system(size: 10.5, weight: .medium))
           .foregroundStyle(p.pudar)
       }
       .padding(9)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(p.aksenMuda))
+      .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(p.lembut))
     }
   }
 }
@@ -201,7 +239,7 @@ struct TampilanKabar: View {
       // belum masuk, terkunci biometrik, atau belum ada kabar
       let n = d?.kabarBelum ?? 0
       VStack(alignment: .leading, spacing: 8) {
-        Kepala(judul: "Kabar Hari Ini", p: p, lencana: nil)
+        Kepala(judul: "Kabar Hari Ini", p: p)
         if d?.masuk != true {
           PesanTengah(judul: "Masuk ke ApaKabaR", isi: "untuk melihat kabar hari ini", p: p)
         } else if d?.kunci == true {
@@ -237,12 +275,12 @@ struct TampilanKabar: View {
           .minimumScaleFactor(0.75)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         Text(k.saya == true ? "Anda" : k.nama)
-          .font(.system(size: 12.5, weight: .bold, design: .rounded))
+          .font(.system(size: 12.5, weight: .semibold))
           .foregroundStyle(.white)
           .lineLimit(1)
         Text(labelWaktu(k.waktu))
           .font(.system(size: 10.5))
-          .foregroundStyle(.white.opacity(0.75))
+          .foregroundStyle(.white.opacity(0.78))
       }
       .padding(14)
       .containerBackground(for: .widget) { LatarKabar(warna: warna) }
@@ -253,7 +291,7 @@ struct TampilanKabar: View {
       let baris2 = Array(daftar.dropFirst(per).prefix(per))
       let belum = daftar.filter { $0.baru == true }.count
       VStack(alignment: .leading, spacing: 8) {
-        Kepala(judul: "Kabar Hari Ini", p: p, lencana: belum > 0 ? "\(belum) baru" : nil)
+        Kepala(judul: "Kabar Hari Ini", p: p, jumlah: belum)
         HStack(spacing: 6) {
           ForEach(baris1, id: \.id) { k in KartuKabar(k: k) }
           if baris1.count < per { KartuTulis(p: p) }
@@ -274,6 +312,8 @@ struct TampilanKabar: View {
 
 // MARK: - Boaboa
 
+/// Satu boaboa: pita tipis di kiri (aksen bila baru, garis rambut bila sudah dibaca), kanal, waktu, judul
+/// (tebal bila baru), cuplikan isi. Tanpa kapsul "BARU".
 struct BarisBoaboa: View {
   let b: BoaboaW
   let p: Palet
@@ -281,31 +321,24 @@ struct BarisBoaboa: View {
   let barisIsi: Int
 
   var body: some View {
+    let baru = b.baru == true
     HStack(alignment: .top, spacing: 10) {
       Capsule()
-        .fill(b.baru == true ? p.aksen : p.garis)
-        .frame(width: 4)
+        .fill(baru ? p.aksen : p.garis)
+        .frame(width: 3)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
-          Text((b.kanal ?? "").uppercased())
-            .font(.system(size: 9.5, weight: .heavy, design: .rounded))
+          Text(b.kanal ?? "")
+            .font(.system(size: 11, weight: .medium))
             .foregroundStyle(p.aksen)
             .lineLimit(1)
-          if b.baru == true {
-            Text("BARU")
-              .font(.system(size: 8.5, weight: .heavy, design: .rounded))
-              .foregroundStyle(.white)
-              .padding(.horizontal, 5)
-              .padding(.vertical, 1)
-              .background(Capsule().fill(p.aksen))
-          }
           Spacer(minLength: 2)
           Text(labelWaktu(b.waktu))
-            .font(.system(size: 10))
+            .font(.system(size: 10.5))
             .foregroundStyle(p.pudar)
         }
         Text(b.judul)
-          .font(.system(size: 13.5, weight: .bold, design: .rounded))
+          .font(.system(size: 13.5, weight: baru ? .bold : .medium))
           .foregroundStyle(p.teks)
           .lineLimit(barisJudul)
         if let isi = b.isi, !isi.isEmpty {
@@ -333,7 +366,7 @@ struct TampilanBoaboa: View {
     let n = family == .systemSmall ? 1 : (family == .systemLarge ? 4 : 2)
 
     VStack(alignment: .leading, spacing: 8) {
-      Kepala(judul: "Boaboa", p: p, lencana: baru > 0 && family != .systemSmall ? "\(baru) baru" : nil)
+      Kepala(judul: "Boaboa", p: p, jumlah: family != .systemSmall ? baru : 0)
       if d?.masuk != true {
         PesanTengah(judul: "Masuk ke ApaKabaR", isi: "untuk melihat boaboa", p: p)
       } else if daftar.isEmpty {
@@ -362,73 +395,33 @@ struct TampilanBoaboa: View {
 
 // MARK: - Obrolan
 
-/// Pita kepala berwarna tema dengan kilau tipis dan hiasan musiman.
-struct PitaObrolan: View {
-  let p: Palet
-  let lencana: String?
-  let tombol: Bool
-
-  var body: some View {
-    HStack(spacing: 8) {
-      Image("logo_apakabar")
-        .resizable()
-        .scaledToFit()
-        .frame(width: 24, height: 24)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-      Text("ApaKabaR")
-        .font(.system(size: 15, weight: .heavy, design: .rounded))
-        .foregroundStyle(.white)
-        .lineLimit(1)
-      Spacer(minLength: 4)
-      Hiasan(jenis: p.hiasan, warna: .white)
-      if let l = lencana {
-        Lencana(teks: l, latar: .white, warnaTeks: p.header)
-      }
-      if tombol {
-        Link(destination: tautan("baru")) {
-          HStack(spacing: 3) {
-            Image(systemName: "square.and.pencil").font(.system(size: 11, weight: .bold))
-            Text("Pesan baru").font(.system(size: 11.5, weight: .bold, design: .rounded))
-          }
-          .foregroundStyle(.white)
-          .padding(.horizontal, 9)
-          .padding(.vertical, 4)
-          .background(Capsule().fill(Color.white.opacity(0.22)))
-        }
-      }
-    }
-    .padding(.horizontal, 14)
-    .frame(height: 46)
-    .frame(maxWidth: .infinity)
-    .background(
-      LinearGradient(colors: [p.header, p.header.opacity(0.82)], startPoint: .leading, endPoint: .trailing)
-    )
-  }
-}
-
 struct BarisObrolan: View {
   let o: ObrolanW
   let p: Palet
 
   var body: some View {
     let belum = o.belum ?? 0
+    // lingkaran inisial rona redup: terang = lingkaran muda + huruf tua, gelap = lingkaran tua + huruf muda
+    let tua = Color(hex: o.warna, cadangan: p.aksen)
+    let lingkaran: Color = o.warnaMuda == nil || p.gelap ? tua : Color(hex: o.warnaMuda, cadangan: p.lembut)
+    let huruf: Color = o.warnaMuda == nil ? .white : (p.gelap ? Color(hex: o.warnaMuda, cadangan: .white) : tua)
     Link(destination: tautanId("obrolan", o.kunci)) {
       HStack(spacing: 10) {
         ZStack {
-          Circle().fill(Color(hex: o.warna, cadangan: p.aksen))
+          Circle().fill(lingkaran)
           Text(o.inisial ?? "?")
-            .font(.system(size: 14, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
+            .font(.system(size: 13.5, weight: .semibold))
+            .foregroundStyle(huruf)
         }
         .frame(width: 32, height: 32)
         VStack(alignment: .leading, spacing: 1) {
           Text(o.nama)
-            .font(.system(size: 13.5, weight: belum > 0 ? .heavy : .semibold, design: .rounded))
+            .font(.system(size: 13.5, weight: belum > 0 ? .bold : .medium))
             .foregroundStyle(p.teks)
             .lineLimit(1)
           if let c = o.cuplikan, !c.isEmpty {
             Text(c)
-              .font(.system(size: 12, weight: belum > 0 ? .semibold : .regular))
+              .font(.system(size: 12))
               .foregroundStyle(belum > 0 ? p.teks : p.pudar)
               .lineLimit(1)
           }
@@ -436,14 +429,15 @@ struct BarisObrolan: View {
         Spacer(minLength: 4)
         VStack(alignment: .trailing, spacing: 3) {
           Text(labelWaktu(o.waktu))
-            .font(.system(size: 10.5, weight: belum > 0 ? .bold : .regular))
+            .font(.system(size: 10.5, weight: belum > 0 ? .semibold : .regular))
             .foregroundStyle(belum > 0 ? p.aksen : p.pudar)
           if belum > 0 {
-            Text(belum > 99 ? "99+" : "\(belum)")
-              .font(.system(size: 10.5, weight: .bold, design: .rounded))
-              .foregroundStyle(.white)
-              .padding(.horizontal, 6)
-              .padding(.vertical, 1)
+            // angka belum dibaca: latar aksen padat
+            Text(belum > 99 ? "99+" : String(belum))
+              .font(.system(size: 10.5, weight: .bold))
+              .foregroundStyle(p.diAksen)
+              .padding(.horizontal, 5)
+              .frame(minWidth: 18, minHeight: 18)
               .background(Capsule().fill(p.aksen))
           }
         }
@@ -465,44 +459,42 @@ struct TampilanObrolan: View {
     let daftar = d?.obrolan ?? []
     let ringkas = family == .systemSmall || d?.kunci == true || daftar.isEmpty
 
-    VStack(spacing: 0) {
-      PitaObrolan(p: p,
-                  lencana: n > 0 && family != .systemSmall ? (n > 99 ? "99+" : "\(n)") : nil,
-                  tombol: family != .systemSmall && d?.masuk == true)
+    VStack(alignment: .leading, spacing: 6) {
+      Kepala(judul: "Obrolan", p: p,
+             jumlah: d?.masuk == true && family != .systemSmall ? n : 0,
+             tombol: family != .systemSmall && d?.masuk == true)
       if d?.masuk != true {
         PesanTengah(judul: "Masuk ke ApaKabaR", isi: "untuk melihat obrolan", p: p)
-          .padding(10)
       } else if ringkas {
         // kecil, terkunci, atau belum ada obrolan: hanya jumlah belum dibaca, tanpa nama
         VStack(spacing: 2) {
           if n > 0 {
-            Text(n > 999 ? "999+" : "\(n)")
-              .font(.system(size: 46, weight: .heavy, design: .rounded))
+            Text(n > 999 ? "999+" : String(n))
+              .font(.system(size: 44, weight: .semibold, design: .rounded))
               .foregroundStyle(p.aksen)
               .minimumScaleFactor(0.6)
               .lineLimit(1)
             Text("pesan belum dibaca")
-              .font(.system(size: 12.5, weight: .bold, design: .rounded))
+              .font(.system(size: 12.5, weight: .medium))
               .foregroundStyle(p.teks)
           } else {
-            Image(systemName: "checkmark.circle.fill")
-              .font(.system(size: 34, weight: .bold))
-              .foregroundStyle(p.aksen.opacity(0.85))
+            Image(systemName: "checkmark")
+              .font(.system(size: 26, weight: .semibold))
+              .foregroundStyle(p.pudar)
             Text("Tidak ada pesan baru")
-              .font(.system(size: 12.5, weight: .bold, design: .rounded))
+              .font(.system(size: 12.5, weight: .medium))
               .foregroundStyle(p.teks)
               .multilineTextAlignment(.center)
           }
           Text(d?.kunci == true ? "Terkunci" : "Diperbarui \(labelWaktu(d?.diperbarui))")
-            .font(.system(size: 10))
+            .font(.system(size: 10.5))
             .foregroundStyle(p.pudar)
             .padding(.top, 2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(8)
       } else {
-        let jumlah = family == .systemLarge ? 5 : 3
-        let tampil = Array(daftar.prefix(jumlah))
+        let banyak = family == .systemLarge ? 5 : 3
+        let tampil = Array(daftar.prefix(banyak))
         VStack(spacing: 0) {
           ForEach(Array(tampil.enumerated()), id: \.offset) { i, o in
             BarisObrolan(o: o, p: p)
@@ -510,22 +502,21 @@ struct TampilanObrolan: View {
               Rectangle().fill(p.garis).frame(height: 1).padding(.leading, 42)
             }
           }
-          if tampil.count < jumlah { Spacer(minLength: 0) }
+          if tampil.count < banyak { Spacer(minLength: 0) }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
         .frame(maxHeight: .infinity)
         if family == .systemLarge {
           RingkasanBawah(d: d, p: p)
         }
       }
     }
+    .padding(14)
     .containerBackground(for: .widget) { p.latar }
     .widgetURL(tautan(""))
   }
 }
 
-/// Baris bawah widget Obrolan besar: kabar belum dilihat dan boaboa terbaru (judul saja).
+/// Baris bawah widget Obrolan besar: kabar belum dilihat dan boaboa terbaru (judul saja), teks tautan biasa.
 struct RingkasanBawah: View {
   let d: DataW?
   let p: Palet
@@ -534,33 +525,29 @@ struct RingkasanBawah: View {
     let kabar = d?.kabarBelum ?? 0
     let boaboa = d?.boaboa?.first
     if kabar > 0 || boaboa != nil {
-      HStack(spacing: 8) {
-        if kabar > 0 {
-          Link(destination: tautan("kabar")) {
-            Label("\(kabar) kabar baru", systemImage: "sparkles")
-              .font(.system(size: 11, weight: .bold, design: .rounded))
-              .foregroundStyle(p.aksen)
-              .lineLimit(1)
-              .padding(.horizontal, 9)
-              .padding(.vertical, 5)
-              .background(Capsule().fill(p.aksenMuda))
+      VStack(alignment: .leading, spacing: 8) {
+        Rectangle().fill(p.garis).frame(height: 1)
+        HStack(spacing: 6) {
+          if kabar > 0 {
+            Link(destination: tautan("kabar")) {
+              Text("\(kabar) kabar belum dilihat")
+                .foregroundStyle(p.aksen)
+            }
           }
-        }
-        if let b = boaboa {
-          Link(destination: tautanId("boaboa", b.id)) {
-            Label(b.judul, systemImage: "megaphone.fill")
-              .font(.system(size: 11, weight: .bold, design: .rounded))
-              .foregroundStyle(p.aksen)
-              .lineLimit(1)
-              .padding(.horizontal, 9)
-              .padding(.vertical, 5)
-              .background(Capsule().fill(p.aksenMuda))
+          if kabar > 0 && boaboa != nil {
+            Text("·").foregroundStyle(p.pudar)
           }
+          if let b = boaboa {
+            Link(destination: tautanId("boaboa", b.id)) {
+              Text("Boaboa: " + b.judul)
+                .foregroundStyle(p.aksen)
+            }
+          }
+          Spacer(minLength: 0)
         }
-        Spacer(minLength: 0)
+        .font(.system(size: 11.5, weight: .medium))
+        .lineLimit(1)
       }
-      .padding(.horizontal, 14)
-      .padding(.bottom, 12)
     }
   }
 }

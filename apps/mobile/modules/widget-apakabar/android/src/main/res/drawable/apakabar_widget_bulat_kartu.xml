@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Kartu di dalam widget (kabar, "Bagikan kabar"): sudut sepusat dengan latar 24dp dikurangi jarak 12dp. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
   <solid android:color="#FFFFFFFF" />
-  <corners android:radius="18dp" />
+  <corners android:radius="12dp" />
 </shape>

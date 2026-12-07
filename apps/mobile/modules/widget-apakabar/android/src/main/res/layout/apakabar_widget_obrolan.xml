@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget Obrolan: pita kepala berwarna tema; kecil = angka belum dibaca; sedang = 3 obrolan; besar = 5 obrolan + ringkasan. -->
+<!--
+  Widget Obrolan: permukaan datar dengan kepala bertinta (tanpa pita berwarna); kecil = angka belum dibaca;
+  sedang = 3 obrolan; besar = 5 obrolan + ringkasan.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@android:id/background"
   android:layout_width="match_parent"
@@ -15,126 +18,13 @@
     android:src="@drawable/apakabar_widget_bulat" />
 
   <LinearLayout
+    android:id="@+id/aw_isi"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:padding="@dimen/apakabar_widget_jarak">
 
-    <FrameLayout
-      android:id="@+id/aw_pita"
-      android:layout_width="match_parent"
-      android:layout_height="46dp">
-
-      <ImageView
-        android:id="@+id/aw_pita_latar"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="fitXY"
-        android:src="@drawable/apakabar_widget_atas" />
-
-      <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="fitXY"
-        android:src="@drawable/apakabar_widget_kilau_atas" />
-
-      <TextView
-        android:id="@+id/aw_hiasan"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="2dp"
-        android:letterSpacing="0.6"
-        android:textColor="#80FFFFFF"
-        android:textSize="10sp" />
-
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="10dp">
-
-        <ImageView
-          android:layout_width="24dp"
-          android:layout_height="24dp"
-          android:contentDescription="@null"
-          android:src="@drawable/apakabar_widget_logo" />
-
-        <TextView
-          android:id="@+id/aw_judul"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="8dp"
-          android:layout_weight="1"
-          android:ellipsize="end"
-          android:maxLines="1"
-          android:text="ApaKabaR"
-          android:textColor="#FFFFFFFF"
-          android:textSize="15sp"
-          android:textStyle="bold" />
-
-        <FrameLayout
-          android:id="@+id/aw_lencana_wadah"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="6dp"
-          android:visibility="gone">
-
-          <ImageView
-            android:id="@+id/aw_lencana_latar"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="fitXY"
-            android:src="@drawable/apakabar_widget_pil" />
-
-          <TextView
-            android:id="@+id/aw_lencana"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:paddingStart="8dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="2dp"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-        </FrameLayout>
-
-        <FrameLayout
-          android:id="@+id/aw_tombol"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="6dp"
-          android:visibility="gone">
-
-          <ImageView
-            android:id="@+id/aw_tombol_latar"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:alpha="0.22"
-            android:contentDescription="@null"
-            android:scaleType="fitXY"
-            android:src="@drawable/apakabar_widget_pil" />
-
-          <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:paddingStart="10dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="4dp"
-            android:text="+ Pesan baru"
-            android:textColor="#FFFFFFFF"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
-        </FrameLayout>
-      </LinearLayout>
-    </FrameLayout>
+    <include layout="@layout/apakabar_widget_kepala" />
 
     <LinearLayout
       android:id="@+id/aw_kecil"
@@ -143,27 +33,26 @@
       android:layout_weight="1"
       android:gravity="center"
       android:orientation="vertical"
-      android:padding="8dp"
       android:visibility="gone">
 
       <TextView
         android:id="@+id/aw_angka"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
         android:includeFontPadding="false"
         android:maxLines="1"
-        android:textSize="44sp"
-        android:textStyle="bold" />
+        android:textSize="42sp" />
 
       <TextView
         android:id="@+id/aw_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:maxLines="2"
-        android:textSize="12.5sp"
-        android:textStyle="bold" />
+        android:textSize="12.5sp" />
 
       <TextView
         android:id="@+id/aw_waktu_kecil"
@@ -171,7 +60,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:maxLines="1"
-        android:textSize="10sp" />
+        android:textSize="10.5sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -180,10 +69,6 @@
       android:layout_height="0dp"
       android:layout_weight="1"
       android:orientation="vertical"
-      android:paddingStart="10dp"
-      android:paddingTop="4dp"
-      android:paddingEnd="10dp"
-      android:paddingBottom="4dp"
       android:visibility="gone" />
 
     <TextView
@@ -193,7 +78,6 @@
       android:layout_weight="1"
       android:gravity="center"
       android:lineSpacingExtra="2dp"
-      android:padding="10dp"
       android:textSize="13sp"
       android:visibility="gone" />
 
@@ -201,13 +85,11 @@
       android:id="@+id/aw_bawah"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
       android:ellipsize="end"
+      android:fontFamily="sans-serif-medium"
       android:maxLines="1"
-      android:paddingStart="14dp"
-      android:paddingEnd="14dp"
-      android:paddingBottom="10dp"
       android:textSize="11.5sp"
-      android:textStyle="bold"
       android:visibility="gone" />
   </LinearLayout>
 </FrameLayout>
