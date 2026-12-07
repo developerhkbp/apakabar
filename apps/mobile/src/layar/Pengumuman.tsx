@@ -7,7 +7,7 @@ import { ABU, GARIS, HIJAU, HIJAU_TUA, MERAH, s, TEKS, waktuDaftar } from '../ga
 import type { Lampiran } from '../konten'
 import { IsiLampiran, Penampil, pilihDokumen, pilihFotoVideo, unggahSemua, ukuranTeks } from '../lampiran'
 import {
-  aksiPengumuman, berandaPengumuman, pratinjauPenerima, buatPengumuman, detailPengumuman, hapusPengumuman, hitungPenerima, kelolaPengumuman, pilihanSasaran, ubahPengumuman,
+  aksiPengumuman, bacaSalinan, berandaPengumuman, tulisSalinan, pratinjauPenerima, buatPengumuman, detailPengumuman, hapusPengumuman, hitungPenerima, kelolaPengumuman, pilihanSasaran, ubahPengumuman,
   type Anggota, type IsiPengumuman, type LampiranPengumuman, type Pengumuman, type PilihanSasaran, type PratinjauPenerima, type SasaranPengumuman, type StatusPengumuman,
 } from '../server'
 import { TombolKembali } from '../ui'
@@ -95,11 +95,18 @@ export function TabPengumuman({ token, header, buka, kelola, ambil }: {
     try {
       const [b, k] = await Promise.all([berandaPengumuman(token), kelolaPengumuman(token).catch(() => null)])
       setDaftar(b)
+      tulisSalinan('boaboa', b)
       setBolehKelola(!!k?.kanal.length)
       setGalat('')
     } catch (e) { setGalat((e as Error).message) }
   }, [token])
-  useEffect(() => { muat() }, [muat])
+  useEffect(() => {
+    // Salinan di HP tampil dulu (juga saat belum tersambung), lalu diganti data server
+    let hidup = true
+    bacaSalinan<Pengumuman[]>('boaboa').then(d => { if (hidup && d) setDaftar(x => x ?? d) })
+    muat()
+    return () => { hidup = false }
+  }, [muat])
   return (
     <ScrollView
       style={{ flex: 1 }}
@@ -117,7 +124,7 @@ export function TabPengumuman({ token, header, buka, kelola, ambil }: {
         </Pressable>
       ) : null}
       {daftar === null && !galat ? <ActivityIndicator style={{ marginTop: 40 }} color={HIJAU_TUA} /> : null}
-      {galat ? <Text style={s.kosong}>{galat}</Text> : null}
+      {galat ? <Text style={s.kosong}>{daftar ? 'Boaboa belum bisa diperbarui. Menampilkan salinan yang tersimpan di HP.' : galat}</Text> : null}
       {daftar && !daftar.length ? (
         <View style={{ marginHorizontal: 14, marginTop: 16, backgroundColor: permukaan().kartu, borderRadius: 22, padding: 22, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#EBEFF3' }}>
           <Text style={{ fontSize: 16, fontWeight: '800', color: permukaan().teks }}>Belum ada boaboa</Text>
@@ -158,7 +165,14 @@ export function LayarPengumuman({ token, id, kembali, sunting, ambil }: { token:
   const [sibuk, setSibuk] = useState(false)
   const [lihat, setLihat] = useState<Lampiran | null>(null)
   const [tinjau, setTinjau] = useState(false)
-  useEffect(() => { detailPengumuman(token, id).then(setP).catch(e => setGalat((e as Error).message)) }, [token, id])
+  useEffect(() => {
+    detailPengumuman(token, id).then(setP).catch(async e => {
+      // Belum tersambung: pakai isi boaboa dari salinan daftar di HP bila ada
+      const x = (await bacaSalinan<Pengumuman[]>('boaboa'))?.find(y => y.id === id)
+      if (x) setP(x)
+      else setGalat((e as Error).message)
+    })
+  }, [token, id])
 
   const jalankan = async (aksi: 'ajukan' | 'tarik' | 'rilis' | 'tolak', catatan?: string) => {
     setSibuk(true)

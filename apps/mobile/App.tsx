@@ -1611,13 +1611,19 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       ) : tab === 'kanal' ? (
         <TabKanal token={sesi.token} header={null} belumBacaKanal={belumBacaKanal} buka={k => setLayar({ j: 'kanal', id: k.id, nama: k.nama })}
           bukaChat={async k => {
-            // satu ketukan: percakapan saya dengan kanal dibuat (bila belum ada) lalu langsung dibuka
-            const r = await mulaiKanal(sesi.token, k.id)
-            let g = grup.find(x => x.id === r.grupId)
-            if (!g) {
-              const baru = await daftarGrupLengkap(sesi.token)
-              setGrup(baru)
-              g = baru.find(x => x.id === r.grupId)
+            // satu ketukan: percakapan saya dengan kanal dibuat (bila belum ada) lalu langsung dibuka.
+            // Percakapan yang sudah ada dibuka langsung dari daftar grup (juga saat belum tersambung);
+            // mulaiKanal tetap dipanggil di latar belakang.
+            let g = k.percakapanSaya ? grup.find(x => x.id === k.percakapanSaya) : undefined
+            if (g) mulaiKanal(sesi.token, k.id).catch(() => {})
+            else {
+              const r = await mulaiKanal(sesi.token, k.id)
+              g = grup.find(x => x.id === r.grupId)
+              if (!g) {
+                const baru = await daftarGrupLengkap(sesi.token)
+                setGrup(baru)
+                g = baru.find(x => x.id === r.grupId)
+              }
             }
             if (!g) throw new Error('Percakapan belum siap. Coba lagi sebentar lagi.')
             bacaHabis(kunciGrup(g!.id))

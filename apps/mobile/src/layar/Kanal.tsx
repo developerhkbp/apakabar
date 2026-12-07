@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView,
 import { Avatar, pilihFoto } from '../avatar'
 import { ABU, GARIS, HIJAU, HIJAU_TUA, s, TEKS, waktuDaftar } from '../gaya'
 import {
-  aturPetugasKanal, BASE, daftarKanal, tokenSekarang, ubahFotoKanal, detailKanal, mulaiKanal, percakapanKanal,
+  aturPetugasKanal, BASE, bacaSalinan, daftarKanal, tokenSekarang, tulisSalinan, ubahFotoKanal, detailKanal, mulaiKanal, percakapanKanal,
   type Anggota, type DetailKanal, type Kanal, type PercakapanMasuk, type PetugasKanal,
 } from '../server'
 import { TombolKembali } from '../ui'
@@ -69,8 +69,14 @@ export function TabKanal({ token, buka, bukaChat, belumBacaKanal, header, terakh
   const [galat, setGalat] = useState('')
   const [segar, setSegar] = useState(false)
   const [membuka, setMembuka] = useState<string | null>(null)
-  const muat = useCallback(() => daftarKanal(token).then(d => { setDaftar(d); setGalat('') }).catch(e => setGalat((e as Error).message)), [token])
-  useEffect(() => { muat() }, [muat])
+  const muat = useCallback(() => daftarKanal(token).then(d => { setDaftar(d); setGalat(''); tulisSalinan('kanal', d) }).catch(e => setGalat((e as Error).message)), [token])
+  useEffect(() => {
+    // Salinan di HP tampil dulu (juga saat belum tersambung), lalu diganti data server
+    let hidup = true
+    bacaSalinan<Kanal[]>('kanal').then(d => { if (hidup && d) setDaftar(x => x ?? d) })
+    muat()
+    return () => { hidup = false }
+  }, [muat])
   const tugas = (daftar ?? []).filter(k => k.sayaPetugas || k.sayaPimpinan)
   const lain = (daftar ?? []).filter(k => !(k.sayaPetugas || k.sayaPimpinan))
   const baris = (k: Kanal) => {
@@ -107,7 +113,7 @@ export function TabKanal({ token, buka, bukaChat, belumBacaKanal, header, terakh
     >
       {header}
       {daftar === null && !galat ? <ActivityIndicator style={{ marginTop: 40 }} color={HIJAU_TUA} /> : null}
-      {galat ? <Text style={s.kosong}>{galat}</Text> : null}
+      {galat ? <Text style={s.kosong}>{daftar ? 'Daftar kanal belum bisa diperbarui. Menampilkan salinan yang tersimpan di HP.' : galat}</Text> : null}
       {tugas.length ? <Text style={gayaSeksi}>KANAL TEMPAT ANDA BERTUGAS</Text> : null}
       {tugas.map(baris)}
       {lain.length ? <Text style={gayaSeksi}>{tugas.length ? 'KANAL LAIN' : 'KANAL KANTOR PUSAT'}</Text> : null}

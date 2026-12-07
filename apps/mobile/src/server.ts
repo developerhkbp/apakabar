@@ -263,6 +263,28 @@ export function simpanDaftarTersimpan(d: DaftarTersimpan) {
   Signal.simpan('daftar', t).catch(() => { teksDaftarTersimpan = '' })
 }
 
+/**
+ * Salinan umum data tab (mis. daftar kanal, boaboa) di brankas terenkripsi: ditampilkan dulu saat tab dibuka,
+ * lalu diganti data server; tetap terlihat bila HP belum tersambung. `kunci`: huruf/angka/-/_ saja.
+ */
+const teksSalinan: Record<string, string> = {}
+export async function bacaSalinan<T>(kunci: string): Promise<T | null> {
+  try {
+    const t = await Signal.baca(`salinan-${kunci}`)
+    if (!t) return null
+    teksSalinan[kunci] = t
+    return JSON.parse(t) as T
+  } catch {
+    return null
+  }
+}
+export function tulisSalinan(kunci: string, data: unknown) {
+  const t = JSON.stringify(data)
+  if (teksSalinan[kunci] === t) return
+  teksSalinan[kunci] = t
+  Signal.simpan(`salinan-${kunci}`, t).catch(() => { delete teksSalinan[kunci] })
+}
+
 /** Keluar: hapus seluruh kunci, sesi, dan riwayat dari perangkat ini. */
 export async function sudahOnboarding(): Promise<boolean> {
   try { return Signal.ada() ? (await Signal.baca('onboarding')) === '1' : false } catch { return false }
@@ -270,7 +292,12 @@ export async function sudahOnboarding(): Promise<boolean> {
 export const tandaiOnboarding = () => Signal.simpan('onboarding', '1').catch(() => {})
 
 /** Keluar: data widget layar utama ikut dihapus agar tidak ada nama/kabar tersisa di layar utama. */
-export const keluar = async () => { teksDaftarTersimpan = ''; await hapusDataWidget(); await Signal.hapusSemua() }
+export const keluar = async () => {
+  teksDaftarTersimpan = ''
+  for (const k of Object.keys(teksSalinan)) delete teksSalinan[k]
+  await hapusDataWidget()
+  await Signal.hapusSemua()
+}
 
 /** Hapus akun permanen di server (akun, foto, kunci publik, kabar, grup, antrean pesan). Setelah itu panggil `keluar` untuk membersihkan perangkat. */
 export const hapusAkunSaya = (t: string) => api('DELETE', '/akun/saya', undefined, t)
