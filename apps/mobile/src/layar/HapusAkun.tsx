@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { hapusAkunSaya, type PeranAnggota } from '../server'
 import { warna as permukaan } from '../gaya'
 
@@ -51,7 +51,8 @@ export function TombolHapusAkun({ token, peran, selesai }: { token: string; pera
       </Pressable>
 
       <Modal visible={buka} transparent animationType="fade" onRequestClose={tutup}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: 24 }}>
+        {/* 'padding' juga di Android: aplikasi edge-to-edge, jendela Modal tidak mengecil sendiri saat keyboard muncul */}
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: 24 }}>
           <View style={{ backgroundColor: permukaan().kartu, borderRadius: 22, padding: 22 }}>
             <Text style={{ fontSize: 19, fontWeight: '700', color: permukaan().teks }}>Hapus akun?</Text>
             <Text style={{ fontSize: 14.5, color: '#3B4A54', lineHeight: 21, marginTop: 10 }}>

@@ -139,7 +139,8 @@ export function PenyusunStatus({ tampil, tutup, simpan }: { tampil: boolean; tut
 
   return (
     <Modal visible={tampil} animationType="slide" onRequestClose={tutup} statusBarTranslucent>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: latar }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* 'padding' juga di Android: aplikasi edge-to-edge, jendela Modal tidak mengecil sendiri saat keyboard muncul */}
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: latar }} behavior="padding">
         {/* bilah atas: tutup, aksara, huruf, warna, tautan */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: insets.top + 10, paddingHorizontal: 14 }}>
           {tombol('Tutup', tutup, <IkonTutup ukuran={21} />)}

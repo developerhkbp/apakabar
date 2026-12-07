@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Avatar, pilihFoto } from '../avatar'
 import { EMAS_TUA, warna } from '../gaya'
 import { IkonGrup, IkonKamera } from '../ikon'
@@ -251,7 +251,8 @@ function LembarUsername({ tampil, awal, tutup, simpan }: { tampil: boolean; awal
   }
   return (
     <Modal visible={tampil} transparent animationType="slide" onRequestClose={tutup}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
+      {/* 'padding' juga di Android: aplikasi edge-to-edge (Expo 58), jendela Modal tidak lagi mengecil sendiri saat keyboard muncul */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={tutup} />
         <View style={{ backgroundColor: P.kartu, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 12 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: P.garis }} />
