@@ -2,6 +2,7 @@
   "expo": {
     "name": "ApaKabaR",
     "slug": "apakabar",
+    "scheme": "apakabar",
     "version": "1.4.8",
     "orientation": "portrait",
     "icon": "./assets/icon-natal.png",
@@ -9,6 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "id.or.hkbp.apakabar",
+      "appleTeamId": "NCXWWJ8638",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "ApaKabaR membuka galeri agar Anda dapat memilih foto atau video untuk dikirim dan untuk foto profil.",
         "NSPhotoLibraryAddUsageDescription": "ApaKabaR menyimpan foto atau video yang Anda terima ke app Foto saat Anda memilih Simpan.",
@@ -18,7 +20,10 @@
       },
       "entitlements": {
         "aps-environment": "production",
-        "com.apple.developer.devicecheck.appattest-environment": "production"
+        "com.apple.developer.devicecheck.appattest-environment": "production",
+        "com.apple.security.application-groups": [
+          "group.id.or.hkbp.apakabar"
+        ]
       }
     },
     "android": {
@@ -59,6 +64,7 @@
       "./plugins/with-suara-notifikasi",
       "./plugins/with-fitur-opsional",
       "./plugins/with-libsignal-ios",
+      "@bacons/apple-targets",
       [
         "expo-audio",
         {

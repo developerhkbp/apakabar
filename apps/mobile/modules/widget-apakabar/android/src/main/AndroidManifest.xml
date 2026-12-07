@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget layar utama ApaKabaR. Digabung otomatis ke manifest aplikasi (manifest merger), tanpa config plugin. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver
+      android:name="expo.modules.widgetapakabar.KabarWidget"
+      android:exported="true"
+      android:label="@string/apakabar_widget_kabar_nama">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/apakabar_widget_kabar_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.widgetapakabar.BoaboaWidget"
+      android:exported="true"
+      android:label="@string/apakabar_widget_boaboa_nama">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/apakabar_widget_boaboa_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.widgetapakabar.ObrolanWidget"
+      android:exported="true"
+      android:label="@string/apakabar_widget_obrolan_nama">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/apakabar_widget_obrolan_info" />
+    </receiver>
+  </application>
+</manifest>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Kabar Hari Ini: kecil = satu kartu penuh warna yang berganti; sedang = 3 kartu; besar = kisi 2 x 3. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:clipToOutline="true">
+
+  <ImageView
+    android:id="@+id/aw_latar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@null"
+    android:scaleType="fitXY"
+    android:src="@drawable/apakabar_widget_bulat" />
+
+  <TextView
+    android:id="@+id/aw_hiasan"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top|center_horizontal"
+    android:layout_marginTop="3dp"
+    android:letterSpacing="0.6"
+    android:textSize="10sp" />
+
+  <LinearLayout
+    android:id="@+id/aw_isi"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="@dimen/apakabar_widget_jarak">
+
+    <include layout="@layout/apakabar_widget_kepala" />
+
+    <ViewFlipper
+      android:id="@+id/aw_flipper"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:autoStart="true"
+      android:flipInterval="7000"
+      android:inAnimation="@android:anim/fade_in"
+      android:outAnimation="@android:anim/fade_out"
+      android:visibility="gone" />
+
+    <LinearLayout
+      android:id="@+id/aw_baris1"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_marginStart="-3dp"
+      android:layout_marginEnd="-3dp"
+      android:layout_weight="1"
+      android:orientation="horizontal"
+      android:visibility="gone" />
+
+    <LinearLayout
+      android:id="@+id/aw_baris2"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_marginStart="-3dp"
+      android:layout_marginTop="6dp"
+      android:layout_marginEnd="-3dp"
+      android:layout_weight="1"
+      android:orientation="horizontal"
+      android:visibility="gone" />
+
+    <TextView
+      android:id="@+id/aw_kosong"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:lineSpacingExtra="2dp"
+      android:textSize="13sp"
+      android:visibility="gone" />
+  </LinearLayout>
+</FrameLayout>

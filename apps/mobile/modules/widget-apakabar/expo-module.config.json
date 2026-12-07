@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["WidgetApaKabaRModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.widgetapakabar.WidgetApaKabaRModule"]
+  }
+}

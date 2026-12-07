@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Satu baris obrolan: lingkaran inisial berwarna, nama, cuplikan (sesuai privasi), waktu, lencana belum dibaca. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/aw_baris"
+  android:layout_width="match_parent"
+  android:layout_height="0dp"
+  android:layout_weight="1"
+  android:gravity="center_vertical"
+  android:orientation="horizontal"
+  android:paddingStart="2dp"
+  android:paddingEnd="2dp">
+
+  <FrameLayout
+    android:layout_width="36dp"
+    android:layout_height="36dp">
+
+    <ImageView
+      android:id="@+id/aw_av_latar"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:contentDescription="@null"
+      android:src="@drawable/apakabar_widget_lingkaran" />
+
+    <TextView
+      android:id="@+id/aw_av_teks"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:gravity="center"
+      android:maxLines="1"
+      android:textColor="#FFFFFFFF"
+      android:textSize="15sp"
+      android:textStyle="bold" />
+  </FrameLayout>
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="10dp"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/aw_nama"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textSize="13.5sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/aw_cuplikan"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textSize="12sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="6dp"
+    android:gravity="end|center_vertical"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/aw_waktu"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:textSize="10.5sp" />
+
+    <FrameLayout
+      android:id="@+id/aw_lencana_wadah"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="3dp"
+      android:visibility="gone">
+
+      <ImageView
+        android:id="@+id/aw_lencana_latar"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/apakabar_widget_pil" />
+
+      <TextView
+        android:id="@+id/aw_lencana"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="18dp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingStart="5dp"
+        android:paddingTop="1dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="1dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="10.5sp"
+        android:textStyle="bold" />
+    </FrameLayout>
+  </LinearLayout>
+</LinearLayout>

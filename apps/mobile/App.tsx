@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar'
 import Signal from './modules/signal-protocol/src'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, AppState, BackHandler, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, BackHandler, FlatList, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   adaOnline, adminRingkasan, blokirAnggota, bukaBlokirAnggota, bungkusReaksi, bungkusUbah, klaimRiwayat, mintaIzin, ringkasanKontak, statusKontak, terimaIzin, tolakIzin, daftarAnggota, daftarGrupLengkap, mulaiKanal, daftarKomentarStatus, daftarStatus, detailGrup, hapusKomentarStatus, hapusStatus, muatArsipStatus, simpanArsipStatus, keluar, kirimKomentarStatus, simpanStatus, kunciGrup, mintaOtp, mintaKodeAdmin, muatRiwayat, muatSesi, Obrolan,
@@ -15,7 +15,7 @@ import { Admin } from './src/layar/Admin'
 import { BuatGrup, InfoGrup } from './src/layar/Grup'
 import { buka, bungkus, bungkusLampiran, cuplikanBalas, denganBalasan, gantiTeks, jadikanSenyap, ringkas, untukDiteruskan } from './src/konten'
 import { harusMusnah, ISI_SENYAP_NYALA, ISI_SENYAP_PADAM, modeSenyap, musnahkan, penandaNyala } from './src/senyap'
-import { biometrikAktif, verifikasiBiometrik } from './src/biometrik'
+import { biometrikAktif, useBiometrikAktif, verifikasiBiometrik } from './src/biometrik'
 import { hapusSalinanSenyap, saring, unggahSemua, type Terpilih } from './src/lampiran'
 import { TombolKembali } from './src/ui'
 import { IkonGrup } from './src/ikon'
@@ -25,7 +25,8 @@ import { Percakapan } from './src/layar/Percakapan'
 import { Favorit } from './src/layar/Favorit'
 import { BarisGeser, type AksiGeser } from './src/layar/BarisGeser'
 import { BarisPermintaan, BilahIzin } from './src/layar/Izin'
-import { BarisStatus, DetailStatus, KartuStatusSaya, urutanStatus } from './src/layar/Status'
+import { BarisStatus, DetailStatus, KartuStatusSaya, urutanStatus, useVersiDilihat } from './src/layar/Status'
+import { jadwalkanWidget, kosongkanWidget, tandaiBoaboaDibuka } from './src/widget'
 import { Teruskan } from './src/layar/Teruskan'
 import { PengamanLayar } from './src/pengaman'
 import { HiasanLatar, HiasanTema, muatTema, simpanTema, TEMA, temaAktif, type Tema } from './src/tema'
@@ -77,7 +78,7 @@ function AppInti() {
   useEffect(() => {
     Promise.all([muatSesi(), sudahOnboarding()]).then(([x, sudah]) => { setSesi(x); setPerkenalan(!x && !sudah); setMemuat(false) })
   }, [])
-  const keluarDariPerangkat = useCallback(async () => { await keluar(); setSesi(null) }, [])
+  const keluarDariPerangkat = useCallback(async () => { await kosongkanWidget(); await keluar(); setSesi(null) }, [])
   const keamanan = useKeamananPerangkat()
   // Perangkat root/jailbreak atau mode pengembang menyala: aplikasi tidak dibuka sama sekali (data tidak dihapus).
   if (adaMasalah(keamanan.temuan)) return <PerangkatTidakAman temuan={keamanan.temuan} ulang={keamanan.ulang} />
@@ -209,6 +210,9 @@ async function siapkanIsi(teks: string): Promise<string> {
   if (!url) return teks
   return bungkus(teks, await ambilPratinjau(url))
 }
+
+/** Tautan pembuka aplikasi (dari widget) hanya ditangani sekali per proses, walau layar utama dipasang ulang. */
+let tautanAwalDitangani = false
 
 function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const [peran, setPeran] = useState(sesi.peran ?? 'USER')
@@ -941,6 +945,66 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
     setMenuReaksi(!p.dihapus && !belum && !p.senyap && p.ref ? { saatIni: p.reaksi?.[sesi.id], pilih: e => reaksiPesan(kunci, p, e) } : null)
     setMenuPesan(item)
   }
+
+  // ── Widget layar utama ───────────────────────────────────────────────────────
+  // Ringkasan obrolan, kabar, dan boaboa ditulis ke widget (dirapatkan ±1 detik); privasi diatur di src/widget.ts.
+  const versiDilihat = useVersiDilihat()
+  const kunciBiometrik = useBiometrikAktif() // menyala → widget hanya menampilkan jumlah
+  useEffect(() => {
+    jadwalkanWidget({ token: sesi.token, tema, pesan, belumBaca, grup, anggota, status: statusList })
+  }, [sesi.token, tema, pesan, belumBaca, grup, anggota, statusList, versiDilihat, kunciBiometrik])
+  // Boaboa yang dibuka: tanda "Baru" di widget hilang.
+  const idPengumumanTerbuka = layar.j === 'pengumuman' ? layar.id : null
+  useEffect(() => { if (idPengumumanTerbuka) tandaiBoaboaDibuka(idPengumumanTerbuka) }, [idPengumumanTerbuka])
+
+  // Tautan dari widget: apakabar://obrolan/<kunci>, status/<id>, boaboa/<id>, kabar, boaboa, baru.
+  // Bila obrolan/status tujuan belum dimuat (aplikasi baru dibuka), tautan ditahan sampai datanya ada (maks. 20 detik).
+  const [tautan, setTautan] = useState<string | null>(null)
+  useEffect(() => {
+    if (!tautanAwalDitangani) {
+      tautanAwalDitangani = true
+      Linking.getInitialURL().then(u => { if (u) setTautan(u) }).catch(() => {})
+    }
+    const l = Linking.addEventListener('url', e => setTautan(e.url))
+    return () => l.remove()
+  }, [])
+  useEffect(() => {
+    if (!tautan) return
+    const t = setTimeout(() => setTautan(null), 20_000)
+    return () => clearTimeout(t)
+  }, [tautan])
+  useEffect(() => {
+    if (!tautan) return
+    const m = /^apakabar:\/\/([^/?#]*)\/?([^?#]*)/.exec(tautan)
+    const jenis = m?.[1] ?? ''
+    let id = ''
+    try { id = decodeURIComponent(m?.[2] ?? '') } catch { id = '' }
+    const selesai = () => setTautan(null)
+    setMenuPesan(null)
+    if (jenis === 'obrolan' && id) {
+      const g = id.startsWith('g:') ? grup.find(x => kunciGrup(x.id) === id) : undefined
+      const a = id.startsWith('g:') ? undefined : anggota.find(x => x.id === id)
+      if (!g && !a) return // tunggu daftar grup/anggota dimuat
+      bacaHabis(id)
+      setTab('obrolan')
+      setLayar(g ? { j: 'grup', grup: g } : { j: 'orang', anggota: a! })
+      return selesai()
+    }
+    if (jenis === 'status' && id) {
+      if (!statusList.some(x => x.id === id)) return // tunggu daftar kabar dimuat
+      setTab('obrolan')
+      setLayar({ j: 'status', id, balik: { j: 'daftar' }, urut: urutanStatus(statusList).map(x => x.id) })
+      return selesai()
+    }
+    if (jenis === 'boaboa') {
+      setTab('pengumuman')
+      setLayar(id ? { j: 'pengumuman', id, balik: { j: 'daftar' } } : { j: 'daftar' })
+      return selesai()
+    }
+    if (jenis === 'baru') { setLayar({ j: 'kontak' }); return selesai() }
+    if (jenis === 'kabar') { setTab('obrolan'); setLayar({ j: 'daftar' }); return selesai() }
+    selesai()
+  }, [tautan, grup, anggota, statusList]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (layar.j === 'orang') {
     const lawan = layar.anggota

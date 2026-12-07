@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pratinjau di galeri widget (Android 12+): pita kepala dan dua obrolan, tanpa isi pesan. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:clipToOutline="true">
+
+  <ImageView
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@null"
+    android:scaleType="fitXY"
+    android:src="@drawable/apakabar_widget_bulat" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="46dp"
+      android:background="@drawable/apakabar_widget_atas"
+      android:backgroundTint="#FF0B4F8A"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="12dp"
+      android:paddingEnd="12dp">
+
+      <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:contentDescription="@null"
+        android:src="@drawable/apakabar_widget_logo" />
+
+      <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:text="ApaKabaR"
+        android:textColor="#FFFFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="+ Pesan baru"
+        android:textColor="#FFFFFFFF"
+        android:textSize="11.5sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="center_vertical"
+      android:paddingStart="14dp"
+      android:paddingEnd="14dp"
+      android:text="Inang Rosta\n2 pesan baru"
+      android:textColor="#FF1B2733"
+      android:textSize="13sp" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="center_vertical"
+      android:paddingStart="14dp"
+      android:paddingEnd="14dp"
+      android:text="Parhalado Sektor 3\nPesan baru"
+      android:textColor="#FF1B2733"
+      android:textSize="13sp" />
+  </LinearLayout>
+</FrameLayout>

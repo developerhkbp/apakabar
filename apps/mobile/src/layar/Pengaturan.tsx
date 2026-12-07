@@ -4,6 +4,8 @@ import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Swi
 import { aturBiometrik, useBiometrikAktif } from '../biometrik'
 import { HiasanLatar, TEMA, type Tema } from '../tema'
 import { LayarTema } from './Tema'
+import { LayarWidget, PratinjauWidget } from './Widget'
+import { useCuplikanWidget } from '../widget'
 import app from '../../app.json'
 import { BASE, type Sesi } from '../server'
 import { Avatar } from '../avatar'
@@ -53,6 +55,8 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
   }
   const [tentang, setTentang] = useState(false)
   const [halTema, setHalTema] = useState(false)
+  const [halWidget, setHalWidget] = useState(false)
+  const cuplikanWidget = useCuplikanWidget()
   const [mengecek, setMengecek] = useState(false)
   const cekPembaruan = async () => {
     if (mengecek) return
@@ -77,6 +81,7 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
   const peran = sesi.peran === 'ADMIN_UTAMA' ? 'Admin utama' : sesi.peran === 'ADMIN' ? 'Admin' : 'Anggota'
 
   if (halTema) return <LayarTema tema={tema} ubahTema={ubahTema} kembali={() => setHalTema(false)} />
+  if (halWidget) return <LayarWidget tema={tema} kembali={() => setHalWidget(false)} />
 
   if (tentang) {
     return (
@@ -142,6 +147,22 @@ export function Pengaturan({ sesi, fotoV, bukaProfil, kembali, keluar, tarik, te
             </View>
           </View>
           <Text style={{ color: permukaan().teksPudar, fontSize: 22 }}>›</Text>
+        </Pressable>
+        <Seksi t="WIDGET LAYAR UTAMA" />
+        <Pressable onPress={() => setHalWidget(true)} accessibilityRole="button" accessibilityLabel="Widget layar utama"
+          style={({ pressed }) => [s.kartu, { padding: 14, gap: 12, backgroundColor: pressed ? permukaan().kartuTekan : permukaan().kartu }]}>
+          <View pointerEvents="none" style={{ alignItems: 'center' }}>
+            <PratinjauWidget jenis="kabar" tema={tema} lebar={260} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontWeight: '600', color: permukaan().teks }}>Widget</Text>
+              <Text style={{ fontSize: 13, color: permukaan().teksPudar, marginTop: 2 }}>
+                Kabar Hari Ini, Boaboa, Obrolan · cuplikan pesan {cuplikanWidget ? 'tampil' : 'disembunyikan'}
+              </Text>
+            </View>
+            <Text style={{ color: permukaan().teksPudar, fontSize: 22 }}>›</Text>
+          </View>
         </Pressable>
         <Seksi t="KEAMANAN" />
         <View style={s.kartu}>

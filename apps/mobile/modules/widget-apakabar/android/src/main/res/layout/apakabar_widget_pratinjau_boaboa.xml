@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pratinjau di galeri widget (Android 12+): contoh dua boaboa. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:clipToOutline="true">
+
+  <ImageView
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@null"
+    android:scaleType="fitXY"
+    android:src="@drawable/apakabar_widget_bulat" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="26dp"
+      android:layout_marginBottom="8dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:contentDescription="@null"
+        android:src="@drawable/apakabar_widget_logo" />
+
+      <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="7dp"
+        android:layout_weight="1"
+        android:text="Boaboa"
+        android:textColor="#FF0B4F8A"
+        android:textSize="13.5sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="BIRO DIAKONIA · 09.15"
+      android:textColor="#FF0B4F8A"
+      android:textSize="10sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:text="Jadwal ibadah Natal sektor"
+      android:textColor="#FF1B2733"
+      android:textSize="13.5sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginBottom="8dp"
+      android:maxLines="1"
+      android:text="Ibadah dimulai pukul 18.00 di gereja."
+      android:textColor="#FF667781"
+      android:textSize="12sp" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="KANTOR PUSAT · KEMARIN"
+      android:textColor="#FF0B4F8A"
+      android:textSize="10sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:text="Rapat pendeta resort"
+      android:textColor="#FF1B2733"
+      android:textSize="13.5sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+</FrameLayout>

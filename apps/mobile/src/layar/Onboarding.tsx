@@ -1,18 +1,19 @@
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
-import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { aturBiometrik, biometrikAktif, biometrikTersedia } from '../biometrik'
-import { IkonCentang, IkonGaleri, IkonGembok, IkonGrup, IkonKamera, IkonPalet, IkonSenyap } from '../ikon'
+import { IkonCentang, IkonGaleri, IkonGembok, IkonGrup, IkonKamera, IkonPalet, IkonSenyap, IkonWidget } from '../ikon'
 import { Logo, Wordmark } from '../logo'
 import { simpanTema, TEMA, temaAktif, type Tema } from '../tema'
+import { PanelWidgetPerkenalan } from './Widget'
 
 /**
  * Perkenalan sebelum masuk, mengikuti gaya superapp HKBP: halaman digeser ke samping, bilah progres bersegmen di atas,
  * judul besar rata kiri, butir bergaris tipis, dan satu tombol penuh di bawah. Warna mengikuti tema yang dipilih.
  */
 
-type Halaman = { kunci: string; judul: string; isi: string; butir?: string[]; ikon?: (w: string) => ReactElement; logo?: boolean; jenis?: 'tema' | 'biometrik' }
+type Halaman = { kunci: string; judul: string; isi: string; butir?: string[]; ikon?: (w: string) => ReactElement; logo?: boolean; jenis?: 'tema' | 'biometrik' | 'widget' }
 
 const HALAMAN: Halaman[] = [
   { kunci: 'sambut', logo: true, judul: 'Selamat datang di ApaKabaR', isi: 'Kirim pesan kepada sesama anggota dengan cepat, ringan, dan aman.' },
@@ -44,6 +45,10 @@ const HALAMAN: Halaman[] = [
     butir: ['Nama, nomor HP, dan waktu', 'Kode pelacak di setiap salinan', 'Dokumen bocor dapat ditelusuri asalnya'],
   },
   { kunci: 'tema', jenis: 'tema', ikon: w => <IkonPalet warna={w} ukuran={26} />, judul: 'Pilih tampilan', isi: 'Bisa diubah kapan saja di Pengaturan.' },
+  {
+    kunci: 'widget', jenis: 'widget', ikon: w => <IkonWidget warna={w} ukuran={26} />, judul: 'Pasang widget',
+    isi: 'Kabar hari ini, boaboa, dan pesan baru langsung di layar utama, berwarna sesuai tema pilihan Anda.',
+  },
   {
     kunci: 'senyap', jenis: 'biometrik', ikon: w => <IkonSenyap warna={w} ukuran={26} />, judul: 'Kunci biometrik & mode senyap',
     isi: 'Pesan senyap tampil sebagai huruf acak, baru terbaca setelah verifikasi sidik jari atau wajah, lalu musnah ketika waktu bacanya habis.',
@@ -159,16 +164,15 @@ function AksiBiometrik({ w }: { w: Warna }) {
 }
 
 /** Isi satu halaman; teks sedikit bergeser dan memudar saat digulir (animasi di thread native). */
-function IsiHalaman({ h, i, gulir, lebar, w, atas, tema, pilihTema }: {
-  h: Halaman; i: number; gulir: Animated.Value; lebar: number; w: Warna; atas: number; tema: Tema; pilihTema: (t: Tema) => void
+function IsiHalaman({ h, i, gulir, lebar, w, atas, tema, pilihTema, lanjut }: {
+  h: Halaman; i: number; gulir: Animated.Value; lebar: number; w: Warna; atas: number; tema: Tema; pilihTema: (t: Tema) => void; lanjut: () => void
 }) {
   const rentang = [(i - 1) * lebar, i * lebar, (i + 1) * lebar]
   const gaya = {
     opacity: gulir.interpolate({ inputRange: rentang, outputRange: [0, 1, 0], extrapolate: 'clamp' }),
     transform: [{ translateX: gulir.interpolate({ inputRange: rentang, outputRange: [lebar * 0.25, 0, -lebar * 0.25], extrapolate: 'clamp' }) }],
   }
-  return (
-    <View style={{ width: lebar, flex: 1, paddingHorizontal: 24, paddingTop: atas + 76, paddingBottom: 130 }}>
+  const isi = (
       <Animated.View style={gaya}>
         {h.logo ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 28 }}>
@@ -193,9 +197,18 @@ function IsiHalaman({ h, i, gulir, lebar, w, atas, tema, pilihTema }: {
         ) : null}
         {h.jenis === 'tema' ? <PilihTema w={w} tema={tema} pilih={pilihTema} /> : null}
         {h.jenis === 'biometrik' ? <AksiBiometrik w={w} /> : null}
+        {h.jenis === 'widget' ? <PanelWidgetPerkenalan tema={tema} w={w} lanjut={lanjut} /> : null}
       </Animated.View>
-    </View>
   )
+  // Halaman widget lebih panjang dari layar HP kecil: dapat digulir ke bawah.
+  if (h.jenis === 'widget') {
+    return (
+      <ScrollView style={{ width: lebar, flex: 1 }} contentContainerStyle={{ paddingHorizontal: 24, paddingTop: atas + 76, paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
+        {isi}
+      </ScrollView>
+    )
+  }
+  return <View style={{ width: lebar, flex: 1, paddingHorizontal: 24, paddingTop: atas + 76, paddingBottom: 130 }}>{isi}</View>
 }
 
 /** Segmen progres: terisi sampai halaman aktif. */
@@ -241,7 +254,7 @@ export function Onboarding({ selesai }: { selesai: () => void }) {
         getItemLayout={(_, n) => ({ length: lebar, offset: lebar * n, index: n })}
         extraData={tema}
         renderItem={({ item, index }) => (
-          <IsiHalaman h={item} i={index} gulir={gulir} lebar={lebar} w={w} atas={insets.top} tema={tema} pilihTema={pilihTema} />
+          <IsiHalaman h={item} i={index} gulir={gulir} lebar={lebar} w={w} atas={insets.top} tema={tema} pilihTema={pilihTema} lanjut={() => keHalaman(index + 1)} />
         )}
       />
 

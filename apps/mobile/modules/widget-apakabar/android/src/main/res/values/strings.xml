@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="apakabar_widget_kabar_nama">Kabar Hari Ini</string>
+  <string name="apakabar_widget_kabar_urai">Status terbaru orang-orang di ApaKabaR, yang belum Anda lihat lebih dulu</string>
+  <string name="apakabar_widget_boaboa_nama">Boaboa</string>
+  <string name="apakabar_widget_boaboa_urai">Pengumuman resmi terbaru dari biro dan kanal HKBP</string>
+  <string name="apakabar_widget_obrolan_nama">Obrolan</string>
+  <string name="apakabar_widget_obrolan_urai">Pesan belum dibaca dan obrolan terakhir. Isi pesan tidak ditampilkan kecuali Anda mengizinkannya</string>
+</resources>

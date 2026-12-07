@@ -212,3 +212,14 @@ export function IkonCari({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
     </Svg>
   )
 }
+
+/** Widget layar utama: satu ubin lebar dan dua ubin kecil. */
+export function IkonWidget({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Rect x={3} y={3} width={18} height={8} rx={2.5} {...dasar(warna, tebal)} />
+      <Rect x={3} y={14} width={7.5} height={7} rx={2.2} {...dasar(warna, tebal)} />
+      <Rect x={13.5} y={14} width={7.5} height={7} rx={2.2} {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}

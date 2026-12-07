@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kepala widget Kabar dan Boaboa: logo, judul berwarna tema, lencana jumlah baru. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/aw_kepala"
+  android:layout_width="match_parent"
+  android:layout_height="26dp"
+  android:layout_marginBottom="8dp"
+  android:gravity="center_vertical"
+  android:orientation="horizontal">
+
+  <ImageView
+    android:id="@+id/aw_logo"
+    android:layout_width="20dp"
+    android:layout_height="20dp"
+    android:contentDescription="@null"
+    android:src="@drawable/apakabar_widget_logo" />
+
+  <TextView
+    android:id="@+id/aw_judul"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="7dp"
+    android:layout_weight="1"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textColor="#FF0B4F8A"
+    android:textSize="13.5sp"
+    android:textStyle="bold" />
+
+  <FrameLayout
+    android:id="@+id/aw_lencana_wadah"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:visibility="gone">
+
+    <ImageView
+      android:id="@+id/aw_lencana_latar"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:contentDescription="@null"
+      android:scaleType="fitXY"
+      android:src="@drawable/apakabar_widget_pil" />
+
+    <TextView
+      android:id="@+id/aw_lencana"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:paddingStart="8dp"
+      android:paddingTop="2dp"
+      android:paddingEnd="8dp"
+      android:paddingBottom="2dp"
+      android:textColor="#FFFFFFFF"
+      android:textSize="11sp"
+      android:textStyle="bold" />
+  </FrameLayout>
+</LinearLayout>

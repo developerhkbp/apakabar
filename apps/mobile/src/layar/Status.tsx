@@ -46,6 +46,19 @@ export function useStatusDilihat() {
   }, [])
   return dilihat
 }
+/** Versi daftar status yang sudah dilihat; berubah setiap ada status yang baru dilihat (untuk widget). */
+export function useVersiDilihat() {
+  const [v, setV] = useState(versiDilihat)
+  useEffect(() => {
+    const f = () => setV(versiDilihat)
+    pendengarDilihat.add(f)
+    muatDilihat()
+    return () => { pendengarDilihat.delete(f) }
+  }, [])
+  return v
+}
+/** Salinan id status yang sudah dilihat (dibaca widget layar utama). */
+export const statusSudahDilihat = async () => { await muatDilihat(); return new Set(dilihat) }
 /** Semua status orang ini sudah dilihat (status milik sendiri dianggap tidak perlu dilihat). */
 const semuaDilihat = (l: StatusHarian[]) => !l[0].saya && l.every(x => dilihat.has(x.id))
 

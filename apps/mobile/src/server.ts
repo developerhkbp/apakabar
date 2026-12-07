@@ -1,6 +1,7 @@
 import { PermissionsAndroid, Platform } from 'react-native'
 import { daftarkanFotoUrl } from './fotoUrl'
 import Signal, { type BundleLawan } from '../modules/signal-protocol/src'
+import { hapusDataWidget } from '../modules/widget-apakabar/src'
 import type { Lampiran } from './konten'
 
 // Produksi: https://apakabar.hkbp.or.id. Untuk pengembangan di emulator, jalankan `adb reverse tcp:3101 tcp:3101`
@@ -242,7 +243,8 @@ export async function sudahOnboarding(): Promise<boolean> {
 }
 export const tandaiOnboarding = () => Signal.simpan('onboarding', '1').catch(() => {})
 
-export const keluar = () => Signal.hapusSemua()
+/** Keluar: data widget layar utama ikut dihapus agar tidak ada nama/kabar tersisa di layar utama. */
+export const keluar = async () => { await hapusDataWidget(); await Signal.hapusSemua() }
 
 /** Hapus akun permanen di server (akun, foto, kunci publik, kabar, grup, antrean pesan). Setelah itu panggil `keluar` untuk membersihkan perangkat. */
 export const hapusAkunSaya = (t: string) => api('DELETE', '/akun/saya', undefined, t)

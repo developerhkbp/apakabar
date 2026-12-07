@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'id.or.hkbp.apakabar'
+version = '0.1.0'
+
+// Widget layar utama ApaKabaR (AppWidget + RemoteViews). Receiver, layout, dan drawable ikut digabung ke aplikasi.
+android {
+  namespace "expo.modules.widgetapakabar"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
