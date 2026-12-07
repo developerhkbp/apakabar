@@ -218,6 +218,8 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   const [pesan, setPesan] = useState<Riwayat>({})
   const [dimuat, setDimuat] = useState(false)
   const [belumBaca, setBelumBaca] = useState<Record<string, number>>({})
+  /** Reaksi terakhir orang lain per obrolan: tampil di pratinjau beranda dan menaikkan obrolan ke atas (seperti WhatsApp). */
+  const [reaksiTerakhir, setReaksiTerakhir] = useState<Record<string, { oleh: string; emoji: string; ref: string; pengirimId: string; waktu: number }>>({})
   const [layar, setLayar] = useState<Layar>({ j: 'daftar' })
   const [tab, setTab] = useState<Tab>('obrolan')
   /** Profil sendiri kini satu halaman: tab Profil. */
@@ -512,12 +514,20 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
         daftarGrupLengkap(sesi.token).then(g => { if (!g.some(x => x.id === l.grup.id)) setLayar({ j: 'daftar' }) }).catch(() => {})
       }
     }
-    o.onReaksi = (kunci, pengirimId, ref, oleh, emoji) =>
+    o.onReaksi = (kunci, pengirimId, ref, oleh, emoji) => {
       setPesan(x => ({ ...x, [kunci]: (x[kunci] ?? []).map(p => {
         if (p.dari !== pengirimId || p.ref !== ref) return p
         const { [oleh]: _lama, ...sisa } = p.reaksi ?? {}
         return { ...p, reaksi: emoji ? { ...sisa, [oleh]: emoji } : sisa }
       }) }))
+      if (oleh === sesi.id) return
+      setReaksiTerakhir(x => {
+        const lama = x[kunci]
+        // reaksi dicabut → pratinjau kembali ke pesan terakhir
+        if (!emoji) return lama && lama.oleh === oleh && lama.ref === ref ? (({ [kunci]: _, ...sisa }) => sisa)(x) : x
+        return { ...x, [kunci]: { oleh, emoji, ref, pengirimId, waktu: Date.now() } }
+      })
+    }
     o.onUbah = (kunci, pengirimId, ref, isiBaru) =>
       kunciKanal.current.has(kunci) ? undefined // pembicaraan di kanal tidak boleh diubah, juga dari klien lain
       : kosongIsi(isiBaru) ? undefined // perubahan yang mengosongkan pesan diabaikan (sama dengan menghapus)
@@ -1336,7 +1346,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
   // tidak ditampilkan semua: dicari lewat kolom cari, atau dipilih dari "Obrolan baru".
   const P = warna()
   const q = cari.trim().toLowerCase()
-  const terakhirWaktu = (kunci: string) => (pesan[kunci] ?? []).slice(-1)[0]?.waktu ?? 0
+  const terakhirWaktu = (kunci: string) => Math.max((pesan[kunci] ?? []).slice(-1)[0]?.waktu ?? 0, reaksiTerakhir[kunci]?.waktu ?? 0)
   type Baris = { t: 'seksi'; label: string } | { t: 'grup'; g: RingkasGrup } | { t: 'orang'; a: Anggota }
   type Berjalan = { w: number; nama: string; b: Baris }
   const berjalanSemua: Berjalan[] = [
@@ -1383,8 +1393,19 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
       if (terakhir.saya) pengirim = 'Anda: '
       else if (grupIni) pengirim = `${(anggota.find(a => a.id === terakhir.dari)?.nama ?? 'Anggota').split(' ')[0]}: `
     }
-    const cuplikan = n > 0 && !terakhir ? (n > 1 ? `${n} pesan baru` : 'Pesan baru')
-      : terakhir ? (terakhir.dihapus ? 'Pesan ini dihapus' : `${pengirim}${terakhir.senyap ? 'Pesan senyap' : ringkas(terakhir.teks)}`) : 'Ketuk untuk mulai mengobrol'
+    // Penanda mode senyap ditampilkan sebagai kalimat biasa, tanpa ikon
+    const isiTerakhir = (t: Pesan) => (t.senyap ? 'Pesan senyap'
+      : t.teks === ISI_SENYAP_NYALA ? 'Menyalakan mode senyap'
+      : t.teks === ISI_SENYAP_PADAM ? 'Mematikan mode senyap'
+      : ringkas(t.teks))
+    // Reaksi yang lebih baru dari pesan terakhir: "Budi memberi reaksi 👍 pada: …"
+    const rx = reaksiTerakhir[kunci]
+    const reaksiBaru = rx && (!terakhir || rx.waktu >= terakhir.waktu) ? rx : null
+    const pesanDireaksi = reaksiBaru ? (pesan[kunci] ?? []).find(p => p.dari === reaksiBaru.pengirimId && p.ref === reaksiBaru.ref) : undefined
+    const cuplikan = reaksiBaru
+      ? `${grupIni ? `${(anggota.find(a => a.id === reaksiBaru.oleh)?.nama ?? 'Anggota').split(' ')[0]} memberi` : 'Memberi'} reaksi ${reaksiBaru.emoji}${pesanDireaksi && !pesanDireaksi.dihapus && !pesanDireaksi.senyap ? ` pada: “${ringkas(pesanDireaksi.teks)}”` : ''}`
+      : n > 0 && !terakhir ? (n > 1 ? `${n} pesan baru` : 'Pesan baru')
+      : terakhir ? (terakhir.dihapus ? 'Pesan ini dihapus' : `${pengirim}${isiTerakhir(terakhir)}`) : 'Ketuk untuk mulai mengobrol'
     // Pesan terakhir saya yang masih diproses: tampilkan putaran/jam kecil di depan cuplikan
     const tahap = terakhir ? keadaanKirim(terakhir) : null
     return (
@@ -1394,7 +1415,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           terbuka={geserBuka === kunci}
           onBuka={() => setGeserBuka(kunci)}
           onTutup={() => setGeserBuka(k => (k === kunci ? null : k))}
-          onPress={() => { bacaHabis(kunci); buka() }}
+          onPress={() => { bacaHabis(kunci); setReaksiTerakhir(x => (x[kunci] ? (({ [kunci]: _, ...sisa }) => sisa)(x) : x)); buka() }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 12 }}>
             <View>{avatar}</View>
@@ -1409,7 +1430,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
                   </View>
                 ) : null}
                 {diblokir ? <Text style={{ fontSize: 11, color: '#F57C00', fontWeight: '700' }}>DIBLOKIR</Text> : null}
-                {terakhir ? <Text style={{ fontSize: 12, color: n > 0 ? P.aksen : '#8696A0', fontWeight: n > 0 ? '700' : '400' }}>{waktuDaftar(terakhir.waktu)}</Text> : null}
+                {terakhir || reaksiBaru ? <Text style={{ fontSize: 12, color: n > 0 ? P.aksen : '#8696A0', fontWeight: n > 0 ? '700' : '400' }}>{waktuDaftar(reaksiBaru ? reaksiBaru.waktu : terakhir!.waktu)}</Text> : null}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
                 {tahap === 'mengirim' ? <PutaranKecil /> : tahap === 'menunggu' ? <JamKecil /> : null}
@@ -1561,7 +1582,7 @@ function Utama({ sesi, onKeluar }: { sesi: Sesi; onKeluar: () => void }) {
           <>
             <BarisPermintaan daftar={kontak.masuk} buka={r => setLayar({ j: 'orang', anggota: { id: r.id, nama: r.nama, fotoV: r.fotoV } })} />
             <BarisStatus saya={{ id: sesi.id, nama: sesi.nama, v: fotoSaya }} tambah={tambahStatus} daftar={statusList} anggota={anggota} buka={id => setLayar({ j: 'status', id, balik: { j: 'daftar' }, urut: urutanStatus(statusList).map(x => x.id) })} />
-            {data.length ? (
+            {data.length || berjalanSemua.length ? (
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 18, marginTop: 12, marginBottom: 6 }}>
                 <Text style={{ fontSize: 17, fontWeight: '800', color: permukaan().teks }}>Obrolan</Text>
                 {totalBelumBaca ? <Text style={{ fontSize: 12.5, color: P.aksen, fontWeight: '700' }}>{totalBelumBaca} belum dibaca</Text> : null}
