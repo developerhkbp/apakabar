@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, Text, TextInput, View, type TextStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { keBatak } from '../aksara'
+import { adaAksara, keBatak, keLatin } from '../aksara'
 import { FONT_BATAK } from '../aksara'
 import { gayaAksara } from '../aksara-ui'
 import { IkonKirim, IkonPalet, IkonTautan, IkonTutup } from '../ikon'
@@ -58,14 +58,24 @@ export function KartuTautan({ t, gelap = true, kecil = false }: { t: TautanStatu
 /** Isi status berwarna: teks di tengah dengan huruf pilihan, suasana, dan kartu tautan. */
 export function PanelStatus({ teks, suasana, gaya, kecil = false }: { teks: string; suasana?: string | null; gaya?: GayaStatus | null; kecil?: boolean }) {
   const tampilTeks = gaya?.tautan && teks.trim() === gaya.tautan.url ? '' : teks
+  // Status beraksara Batak bisa diketuk untuk melihat bacaan Latinnya (dan kembali ke aksara)
+  const [latin, setLatin] = useState(false)
+  const beraksara = !kecil && adaAksara(tampilTeks)
+  const teksTampil = beraksara && latin ? keLatin(tampilTeks) : tampilTeks
   return (
     <View style={{ flex: 1, backgroundColor: gaya?.latar ?? LATAR_BAWAAN, alignItems: 'center', justifyContent: 'center', padding: kecil ? 8 : 26, gap: kecil ? 4 : 18 }}>
       {suasana ? <Text style={{ fontSize: kecil ? 16 : 40 }}>{suasana}</Text> : null}
       {tampilTeks ? (
         <Text
-          style={[{ color: '#fff', textAlign: 'center', fontSize: ukuranTeksStatus(tampilTeks.length, kecil), lineHeight: ukuranTeksStatus(tampilTeks.length, kecil) * 1.3 }, gayaHuruf(gaya?.huruf), gayaAksara(tampilTeks)]}
+          onPress={beraksara ? () => setLatin(v => !v) : undefined}
+          style={[{ color: '#fff', textAlign: 'center', fontSize: ukuranTeksStatus(tampilTeks.length, kecil), lineHeight: ukuranTeksStatus(tampilTeks.length, kecil) * 1.3 }, gayaHuruf(gaya?.huruf), gayaAksara(teksTampil)]}
           numberOfLines={kecil ? 3 : undefined}
-        >{tampilTeks}</Text>
+        >{teksTampil}</Text>
+      ) : null}
+      {beraksara ? (
+        <Pressable onPress={() => setLatin(v => !v)} hitSlop={10} accessibilityRole="button" style={{ backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
+          <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '700' }}>{latin ? 'Lihat aksara' : 'Lihat bacaan Latin'}</Text>
+        </Pressable>
       ) : null}
       {gaya?.tautan ? <KartuTautan t={gaya.tautan} kecil={kecil} /> : null}
     </View>

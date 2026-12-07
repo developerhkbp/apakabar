@@ -13,7 +13,8 @@ export const adaAksara = (t: string) => RENTANG.test(t)
 
 // Induk huruf (ina ni surat) ragam Toba
 const INDUK: Record<string, string> = {
-  h: 'ᯂ', k: 'ᯂ', q: 'ᯂ',
+  // ka ditulis dengan huruf tersendiri (ᯄ) agar tidak tertukar dengan ha (ᯂ) saat dibaca kembali ke Latin
+  h: 'ᯂ', k: 'ᯄ', q: 'ᯄ',
   b: 'ᯅ',
   p: 'ᯇ', f: 'ᯇ', v: 'ᯇ',
   n: 'ᯉ',
@@ -86,7 +87,7 @@ export function keBatak(teks: string): string {
 
 const LATIN_INDUK: Record<string, string> = {
   'ᯀ': '', 'ᯁ': '',
-  'ᯂ': 'h', 'ᯃ': 'h', 'ᯄ': 'h',
+  'ᯂ': 'h', 'ᯃ': 'h', 'ᯄ': 'k',
   'ᯅ': 'b', 'ᯆ': 'b',
   'ᯇ': 'p', 'ᯈ': 'p',
   'ᯉ': 'n', 'ᯊ': 'n',
@@ -129,7 +130,7 @@ export function keLatin(teks: string): string {
       let vokal = 'a'
       if (berikut && berikut in LATIN_TANDA) { vokal = LATIN_TANDA[berikut]; i++ }
       else if (berikut === PANGOLAT || berikut === '᯳') { vokal = ''; i++ }
-      // ha yang dimatikan dibaca k (anak, bapak), kecuali sebelum vokal tak berinduk
+      // ha yang dimatikan dibaca k (tulisan lama sebelum ka punya huruf sendiri: anak, bapak)
       hasil += (ch === 'ᯂ' && vokal === '' ? 'k' : LATIN_INDUK[ch]) + vokal
       continue
     }
