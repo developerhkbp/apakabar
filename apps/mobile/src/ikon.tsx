@@ -223,3 +223,36 @@ export function IkonWidget({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
     </Svg>
   )
 }
+
+/** Bintang garis: pesan berbintang. */
+export function IkonBintang({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" {...dasar(warna, tebal)} />
+    </Svg>
+  )
+}
+
+/** Tanda @: username untuk disebut di grup. */
+export function IkonAt({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  const g = dasar(warna, tebal)
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Circle cx={12} cy={12} r={3.8} {...g} />
+      <Path d="M15.8 8.2v4.6a2.8 2.8 0 0 0 5.6 0V12a9.4 9.4 0 1 0-3.7 7.5" {...g} />
+    </Svg>
+  )
+}
+
+/** Tiga penggeser: pengaturan. */
+export function IkonPengaturan({ warna = '#fff', ukuran = 22, tebal = 2 }: P) {
+  const g = dasar(warna, tebal)
+  return (
+    <Svg width={ukuran} height={ukuran} viewBox="0 0 24 24">
+      <Path d="M4 6.5h9M17.5 6.5H20M4 12h3M11.5 12H20M4 17.5h11M19.5 17.5H20" {...g} />
+      <Circle cx={15.2} cy={6.5} r={2.2} {...g} />
+      <Circle cx={9.2} cy={12} r={2.2} {...g} />
+      <Circle cx={17.2} cy={17.5} r={2.2} {...g} />
+    </Svg>
+  )
+}

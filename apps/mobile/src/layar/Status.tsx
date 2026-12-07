@@ -179,7 +179,7 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text style={{ flex: 1, fontSize: 17, fontWeight: '800', color: P.teks, letterSpacing: -0.2 }}>Status saya</Text>
       <View style={{ backgroundColor: penuh ? '#FDECEC' : P.aksenMuda, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}>
-        <Text style={{ color: penuh ? '#C62828' : P.aksenTua, fontSize: 11.5, fontWeight: '800' }}>{daftar.length}/{MAKS_STATUS_AKTIF} AKTIF</Text>
+        <Text style={{ color: penuh ? '#C62828' : P.aksenTua, fontSize: 12, fontWeight: '600' }}>{daftar.length}/{MAKS_STATUS_AKTIF} aktif</Text>
       </View>
       {semua ? (
         <Pressable onPress={() => setSemua(false)} hitSlop={8} style={{ marginLeft: 4 }}>
@@ -205,7 +205,7 @@ export function KartuStatusSaya({ daftar, riwayat, tambah, hapus, hapusRiwayat, 
                 <View style={{ flexDirection: 'row' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>
                     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: x.aktif ? '#4ADE80' : 'rgba(255,255,255,0.6)' }} />
-                    <Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5 }}>{x.aktif ? 'TAYANG' : 'BERAKHIR'}</Text>
+                    <Text style={{ color: '#fff', fontSize: 11.5, fontWeight: '600' }}>{x.aktif ? 'Tayang' : 'Berakhir'}</Text>
                   </View>
                 </View>
                 <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700', lineHeight: 20, textAlign: 'center' }} numberOfLines={4}>

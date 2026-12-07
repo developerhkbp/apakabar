@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Avatar, pilihFoto } from '../avatar'
-import { EMAS_TUA, warna } from '../gaya'
-import { IkonGrup, IkonKamera } from '../ikon'
+import { MERAH, warna } from '../gaya'
+import { IkonAt, IkonBintang, IkonCari, IkonGrup, IkonKamera, IkonKeluar, IkonPengaturan, IkonTambahOrang } from '../ikon'
 import { useTarikSegarkan } from '../segarkan'
 import { ubahUsername, type ProfilAnggota, type Sesi } from '../server'
 import { Chevron } from '../ui'
 import { formatNomor, tanggal } from './Profil'
 
-type Baris = { label: string; urai?: string; ikon: ReactNode; warnaIkon: string; lencana?: number; tekan: () => void; bahaya?: boolean }
+type Baris = { label: string; urai?: string; ikon: ReactNode; lencana?: number; tekan: () => void; bahaya?: boolean }
 
 /**
  * Tab "Profil": satu halaman untuk melihat dan mengubah profil sendiri — foto, data diri, status, grup,
@@ -67,27 +67,29 @@ export function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, juml
     ])
   }
 
+  // Judul bagian: huruf kalimat, abu, di luar kartu (sama dengan halaman Pengaturan)
   const judulBagian = (t: string) => (
-    <Text style={{ fontSize: 12, fontWeight: '800', letterSpacing: 0.8, color: P.teksPudar, marginTop: 24, marginBottom: 8, marginHorizontal: 20 }}>{t}</Text>
+    <Text style={{ fontSize: 13, fontWeight: '600', color: P.teksPudar, marginTop: 26, marginBottom: 8, marginHorizontal: 20 }}>{t}</Text>
   )
+  // Baris menu: ikon garis satu warna (aksen tema), tanpa petak berwarna
   const daftarBaris = (isi: Baris[]) => (
     <View style={{ marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: P.kartu, borderWidth: 1, borderColor: P.garis }}>
       {isi.map((b, i) => (
         <Pressable key={b.label} onPress={b.tekan} accessibilityRole="button"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13, paddingHorizontal: 14, backgroundColor: pressed ? P.kartuTekan : P.kartu, borderTopWidth: i ? 1 : 0, borderTopColor: P.garis })}>
-          <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: b.warnaIkon, alignItems: 'center', justifyContent: 'center' }}>
-            {typeof b.ikon === 'string' ? <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>{b.ikon}</Text> : b.ikon}
-          </View>
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13, paddingHorizontal: 16, backgroundColor: pressed ? P.kartuTekan : P.kartu, borderTopWidth: i ? 1 : 0, borderTopColor: P.garis })}>
+          <View style={{ width: 24, alignItems: 'center' }}>{b.ikon}</View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 15.5, fontWeight: '600', color: b.bahaya ? '#E53935' : P.teks }}>{b.label}</Text>
+            <Text style={{ fontSize: 15.5, fontWeight: '600', color: b.bahaya ? MERAH : P.teks }}>{b.label}</Text>
             {b.urai ? <Text style={{ fontSize: 12.5, color: P.teksPudar, marginTop: 2 }}>{b.urai}</Text> : null}
           </View>
-          {b.lencana ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: P.aksen, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{b.lencana}</Text></View> : null}
+          {b.lencana ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: P.aksen, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{b.lencana}</Text></View> : null}
           {b.bahaya ? null : <Chevron />}
         </Pressable>
       ))}
     </View>
   )
+  const ikon = (Ikon: typeof IkonGrup, w = P.aksenTua) => <Ikon ukuran={21} warna={w} />
+  const garisTegak = <View style={{ width: 1, alignSelf: 'stretch', marginVertical: 4, backgroundColor: P.garis }} />
 
   const grup = data?.grupBersama ?? []
   const lembarUsername = (
@@ -107,98 +109,93 @@ export function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, juml
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 48 }} refreshControl={tarik} keyboardShouldPersistTaps="handled">
       {lembarUsername}
-      {/* Kartu identitas: foto (ketuk untuk ganti), nama, peran, nomor, dan ringkasan */}
-      <View style={{ margin: 12, marginBottom: 0, borderRadius: 26, backgroundColor: P.header, padding: 20, overflow: 'hidden' }}>
-        <View pointerEvents="none" style={{ position: 'absolute', right: -50, top: -60, width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,0.07)' }} />
-        <View pointerEvents="none" style={{ position: 'absolute', left: -40, bottom: -70, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+      {/* Identitas: foto (ketuk untuk ganti), nama, username, nomor, peran, lalu ringkasan */}
+      <View style={{ margin: 12, marginBottom: 0, borderRadius: 22, backgroundColor: P.kartu, borderWidth: 1, borderColor: P.garis, padding: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <Pressable onPress={ubahFoto} disabled={sibukFoto} accessibilityLabel="Ganti foto profil" hitSlop={6}>
-            <View style={{ padding: 3, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.9)' }}>
-              <Avatar jenis="anggota" id={sesi.id} v={fotoSaya} nama={sesi.nama} ukuran={84} />
-              {sibukFoto ? (
-                <View style={{ position: 'absolute', left: 3, top: 3, width: 84, height: 84, borderRadius: 42, backgroundColor: '#00000066', alignItems: 'center', justifyContent: 'center' }}>
-                  <ActivityIndicator color="#fff" />
-                </View>
-              ) : null}
-            </View>
-            <View style={{ position: 'absolute', right: -2, bottom: -2, width: 32, height: 32, borderRadius: 16, backgroundColor: P.aksen, borderWidth: 3, borderColor: P.header, alignItems: 'center', justifyContent: 'center' }}>
-              <IkonKamera ukuran={15} />
+            <Avatar jenis="anggota" id={sesi.id} v={fotoSaya} nama={sesi.nama} ukuran={76} />
+            {sibukFoto ? (
+              <View style={{ position: 'absolute', left: 0, top: 0, width: 76, height: 76, borderRadius: 38, backgroundColor: '#00000066', alignItems: 'center', justifyContent: 'center' }}>
+                <ActivityIndicator color="#fff" />
+              </View>
+            ) : null}
+            <View style={{ position: 'absolute', right: -4, bottom: -4, width: 30, height: 30, borderRadius: 15, backgroundColor: P.kartu, borderWidth: 1, borderColor: P.garis, alignItems: 'center', justifyContent: 'center' }}>
+              <IkonKamera ukuran={15} warna={P.aksenTua} />
             </View>
           </Pressable>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2}>{sesi.nama}</Text>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={{ color: P.teks, fontSize: 19, fontWeight: '700', letterSpacing: -0.2 }} numberOfLines={2}>{sesi.nama}</Text>
             {data?.username ? (
               <Pressable onPress={() => setAturUsername(true)} hitSlop={6} accessibilityLabel={`Username @${data.username}, ketuk untuk mengubah`}>
-                <Text style={{ color: '#fff', fontSize: 14.5, fontWeight: '700', opacity: 0.92 }}>@{data.username}</Text>
+                <Text style={{ color: P.aksenTua, fontSize: 14.5, fontWeight: '600' }}>@{data.username}</Text>
               </Pressable>
             ) : null}
-            {data?.nomorHp ? <Text style={{ color: P.subjudul, fontSize: 14 }}>{formatNomor(data.nomorHp)}</Text> : null}
+            {data?.nomorHp ? <Text style={{ color: P.teksPudar, fontSize: 14, fontVariant: ['tabular-nums'] }}>{formatNomor(data.nomorHp)}</Text> : null}
             {admin ? (
-              <View style={{ alignSelf: 'flex-start', backgroundColor: '#F5C518', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, marginTop: 2 }}>
-                <Text style={{ color: '#3A2E00', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>{peran === 'ADMIN_UTAMA' ? 'ADMIN UTAMA' : 'ADMIN'}</Text>
+              <View style={{ alignSelf: 'flex-start', backgroundColor: P.aksenMuda, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, marginTop: 3 }}>
+                <Text style={{ color: P.aksenTua, fontSize: 12, fontWeight: '600' }}>{peran === 'ADMIN_UTAMA' ? 'Admin utama' : 'Admin'}</Text>
               </View>
             ) : null}
           </View>
         </View>
-        {/* ringkasan */}
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
+        {/* ringkasan: angka dipisah garis tipis */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: P.garis }}>
           {[
             { n: data ? String(grup.length) : '–', t: 'Grup' },
             { n: String(jumlahStatus), t: 'Status aktif' },
             { n: String(jumlahFavorit), t: 'Berbintang', tekan: bukaFavorit },
-          ].map(x => (
-            <Pressable key={x.t} onPress={x.tekan} disabled={!x.tekan}
-              style={({ pressed }) => ({ flex: 1, borderRadius: 14, paddingVertical: 10, alignItems: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.12)' })}>
-              <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{x.n}</Text>
-              <Text style={{ color: P.subjudul, fontSize: 11.5, marginTop: 1 }}>{x.t}</Text>
-            </Pressable>
+          ].map((x, i) => (
+            <View key={x.t} style={{ flex: 1, flexDirection: 'row' }}>
+              {i ? garisTegak : null}
+              <Pressable onPress={x.tekan} disabled={!x.tekan} accessibilityRole={x.tekan ? 'button' : undefined}
+                style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 2, opacity: pressed ? 0.6 : 1 })}>
+                <Text style={{ color: P.teks, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{x.n}</Text>
+                <Text style={{ color: P.teksPudar, fontSize: 12, marginTop: 1 }}>{x.t}</Text>
+              </Pressable>
+            </View>
           ))}
         </View>
-        {data ? <Text style={{ color: P.subjudul, fontSize: 12, marginTop: 12, textAlign: 'center' }}>Bergabung di ApaKabaR sejak {tanggal(data.dibuatPada)}</Text> : null}
+        {data ? <Text style={{ color: P.teksPudar, fontSize: 12.5, marginTop: 14, textAlign: 'center' }}>Bergabung di ApaKabaR sejak {tanggal(data.dibuatPada)}</Text> : null}
       </View>
-      {galat ? <Text style={{ color: '#E53935', textAlign: 'center', marginTop: 10, marginHorizontal: 20 }}>{galat}</Text> : null}
+      {galat ? <Text style={{ color: MERAH, textAlign: 'center', marginTop: 10, marginHorizontal: 20 }}>{galat}</Text> : null}
 
-      {/* Status */}
-      {judulBagian('STATUS SAYA')}
-      <View style={{ marginHorizontal: 12, marginTop: -22 }}>{statusSaya}</View>
+      {/* Status (kartu sudah berjudul "Status saya") */}
+      <View style={{ marginHorizontal: 12, marginTop: -10 }}>{statusSaya}</View>
 
-      {/* Balanjo */}
+      {/* Balanjo: belum tersedia */}
       <Pressable
         onPress={() => Alert.alert('Balanjo segera hadir', 'Rincian balanjo bulanan dan tunjangan hari raya Anda akan dapat dilihat di sini.')}
-        style={({ pressed }) => ({ marginHorizontal: 12, marginTop: 14, borderRadius: 20, padding: 16, backgroundColor: EMAS_TUA, opacity: pressed ? 0.9 : 1, overflow: 'hidden' })}
+        style={({ pressed }) => ({ marginHorizontal: 12, marginTop: 12, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: pressed ? P.kartuTekan : P.kartu, borderWidth: 1, borderColor: P.garis })}
         accessibilityRole="button" accessibilityLabel="Balanjo, segera hadir"
       >
-        <View pointerEvents="none" style={{ position: 'absolute', right: -30, top: -30, width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.1)' }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: 0.3 }}>Balanjo</Text>
-          <View style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}>
-            <Text style={{ color: '#5A4300', fontSize: 11, fontWeight: '800', letterSpacing: 0.4 }}>SEGERA HADIR</Text>
-          </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ flex: 1, color: P.teks, fontSize: 16, fontWeight: '700' }}>Balanjo</Text>
+          <Text style={{ color: P.teksPudar, fontSize: 12.5, fontWeight: '600' }}>Segera hadir</Text>
         </View>
-        <Text style={{ color: '#FFF1C7', fontSize: 13.5, marginTop: 6, lineHeight: 19 }}>Rincian balanjo bulanan dan tunjangan hari raya (THR) Anda.</Text>
+        <Text style={{ color: P.teksPudar, fontSize: 13.5, marginTop: 4, lineHeight: 19 }}>Rincian balanjo bulanan dan tunjangan hari raya (THR) Anda.</Text>
       </Pressable>
 
       {/* Menu akun */}
-      {judulBagian('AKUN')}
+      {judulBagian('Akun')}
       {daftarBaris([
-        { label: 'Username', urai: data?.username ? `@${data.username} · untuk disebut di grup` : 'Nama untuk disebut di grup (@nama)', ikon: '@', warnaIkon: '#0E7C86', tekan: () => setAturUsername(true) },
-        { label: 'Pesan berbintang', urai: jumlahFavorit ? `${jumlahFavorit} pesan` : 'Pesan yang Anda tandai', ikon: '★', warnaIkon: '#E0A100', tekan: bukaFavorit },
-        { label: 'Pengaturan', urai: 'Tema, kunci biometrik, bacaan, tentang', ikon: '⚙', warnaIkon: '#5B6B7A', tekan: bukaPengaturan },
+        { label: 'Username', urai: data?.username ? `@${data.username} · untuk disebut di grup` : 'Nama untuk disebut di grup (@nama)', ikon: ikon(IkonAt), tekan: () => setAturUsername(true) },
+        { label: 'Pesan berbintang', urai: jumlahFavorit ? `${jumlahFavorit} pesan` : 'Pesan yang Anda tandai', ikon: ikon(IkonBintang), tekan: bukaFavorit },
+        { label: 'Pengaturan', urai: 'Tema, kunci biometrik, bacaan, tentang', ikon: ikon(IkonPengaturan), tekan: bukaPengaturan },
       ])}
 
       {admin ? (
         <>
-          {judulBagian('ADMIN')}
+          {judulBagian('Admin')}
           {daftarBaris([
-            { label: 'Kelola anggota', urai: menunggu ? `${menunggu} permohonan menunggu` : 'Anggota, kode masuk, peran', ikon: <IkonGrup ukuran={19} />, warnaIkon: P.aksen, lencana: menunggu || undefined, tekan: bukaAdmin },
-            { label: 'Grup baru', urai: 'Buat grup dan pilih anggotanya', ikon: '+', warnaIkon: '#2E8B57', tekan: bukaGrupBaru },
-            ...(peran === 'ADMIN_UTAMA' ? [{ label: 'Lacak kebocoran dokumen', urai: 'Siapa mengunduh berkas apa', ikon: '⌕', warnaIkon: '#8E44AD', tekan: bukaLacak }] : []),
+            { label: 'Kelola anggota', urai: menunggu ? `${menunggu} permohonan menunggu` : 'Anggota, kode masuk, peran', ikon: ikon(IkonGrup), lencana: menunggu || undefined, tekan: bukaAdmin },
+            { label: 'Grup baru', urai: 'Buat grup dan pilih anggotanya', ikon: ikon(IkonTambahOrang), tekan: bukaGrupBaru },
+            ...(peran === 'ADMIN_UTAMA' ? [{ label: 'Lacak kebocoran dokumen', urai: 'Siapa mengunduh berkas apa', ikon: ikon(IkonCari), tekan: bukaLacak }] : []),
           ])}
         </>
       ) : null}
 
       {/* Grup */}
-      {judulBagian(`GRUP SAYA${data ? ` · ${grup.length}` : ''}`)}
+      {judulBagian(`Grup saya${data ? ` · ${grup.length}` : ''}`)}
       <View style={{ marginHorizontal: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: P.kartu, borderWidth: 1, borderColor: P.garis }}>
         {!data ? (
           <ActivityIndicator style={{ paddingVertical: 18 }} color={P.aksen} />
@@ -226,7 +223,7 @@ export function TabProfil({ sesi, fotoSaya, peran, menunggu, jumlahFavorit, juml
 
       {/* Keluar & hapus akun */}
       <View style={{ height: 24 }} />
-      {daftarBaris([{ label: 'Keluar', urai: 'Kunci dan riwayat pesan di HP ini dihapus', ikon: '⏻', warnaIkon: '#E53935', tekan: keluar, bahaya: true }])}
+      {daftarBaris([{ label: 'Keluar', urai: 'Kunci dan riwayat pesan di HP ini dihapus', ikon: ikon(IkonKeluar, MERAH), tekan: keluar, bahaya: true }])}
       <View style={{ marginHorizontal: 12, marginTop: -8 }}>{hapusAkun}</View>
     </ScrollView>
   )
