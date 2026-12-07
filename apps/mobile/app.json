@@ -2,7 +2,7 @@
   "expo": {
     "name": "ApaKabaR",
     "slug": "apakabar",
-    "version": "1.4.7",
+    "version": "1.4.8",
     "orientation": "portrait",
     "icon": "./assets/icon-natal.png",
     "userInterfaceStyle": "light",
@@ -30,7 +30,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "id.or.hkbp.apakabar",
-      "versionCode": 26,
+      "versionCode": 27,
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.POST_NOTIFICATIONS"
