@@ -29,6 +29,8 @@ const PILIH = {
 } as const
 
 const BISA_DISUNTING: StatusPengumuman[] = ['DRAFT', 'USULAN', 'DITOLAK']
+/** Awalan pembuat untuk boaboa yang diterbitkan sistem lain lewat integrasi. */
+const SISTEM = 'sistem:'
 
 /**
  * Pengumuman resmi biro.
@@ -170,7 +172,8 @@ export class PengumumanService {
     return {
       id: x.id, kanalId: x.kanalId, kanalNama: x.kanal.nama, kanalFotoV: x.kanal.fotoV, status: x.status, judul: x.judul, isi: x.isi,
       lampiran: x.lampiran as Lampiran[], sasaran: x.sasaran as Sasaran, catatan: x.catatan,
-      pembuat: { id: x.pembuatId, nama: nama.get(x.pembuatId) ?? 'Anggota' },
+      // pembuat "sistem:<nama>" = diterbitkan lewat integrasi (mis. aplikasi Personalia)
+      pembuat: { id: x.pembuatId, nama: nama.get(x.pembuatId) ?? (x.pembuatId.startsWith(SISTEM) ? x.pembuatId.slice(SISTEM.length) : 'Anggota') },
       dirilisPada: x.dirilisPada, dibuatPada: x.dibuatPada, diubahPada: x.diubahPada,
       ...tambahan,
     }
@@ -338,5 +341,59 @@ export class PengumumanService {
     if (!bolehPembuat && !peran.pimpinan) throw new ForbiddenException('Anda tidak dapat menghapus boaboa ini')
     await this.prisma.pengumuman.delete({ where: { id } })
     return { ok: true }
+  }
+
+  // ── Integrasi antar-sistem (aplikasi Personalia) ─────────────────────────
+
+  /** Kanal aktif yang bisa dipakai sebagai pengirim boaboa. */
+  kanalIntegrasi() {
+    return this.prisma.kanal.findMany({ where: { aktif: true }, select: { kode: true, nama: true }, orderBy: [{ urutan: 'asc' }, { nama: 'asc' }] })
+  }
+
+  /** Sumber (pelayan/calon/pegawai superapp) yang sudah memakai ApaKabaR, untuk pratinjau penerima di Personalia. */
+  async anggotaAktifIntegrasi() {
+    const a = await this.prisma.anggota.findMany({
+      where: { status: 'AKTIF' },
+      select: { sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true },
+    })
+    const ambil = (k: 'sumberPelayanId' | 'sumberCalonId' | 'sumberPegawaiId') => [...new Set(a.map((x) => x[k]).filter((v): v is string => !!v))]
+    return { pelayan: ambil('sumberPelayanId'), calon: ambil('sumberCalonId'), pegawai: ambil('sumberPegawaiId') }
+  }
+
+  /**
+   * Terbitkan boaboa langsung (status RILIS) kepada orang-orang tertentu yang sudah memakai ApaKabaR.
+   * Mengembalikan penerima superapp yang cocok supaya pengirim tahu siapa yang belum memakai ApaKabaR.
+   */
+  async terbitkanIntegrasi(d: { kanalKode: string; judul: string; isi?: string; tautan?: { url: string; judul?: string }[]; penerima: { jenis: string; id: string }[]; sumber?: string }) {
+    const kanal = await this.prisma.kanal.findUnique({ where: { kode: d.kanalKode }, select: { id: true, aktif: true } })
+    if (!kanal?.aktif) throw new BadRequestException('Kanal pengirim tidak ditemukan')
+    const ids = (j: string) => [...new Set(d.penerima.filter((p) => p.jenis === j).map((p) => p.id))]
+    const [pl, cl, pg] = [ids('PELAYAN'), ids('CALON'), ids('PEGAWAI')]
+    const anggota = await this.prisma.anggota.findMany({
+      where: { status: 'AKTIF', OR: [{ sumberPelayanId: { in: pl } }, { sumberCalonId: { in: cl } }, { sumberPegawaiId: { in: pg } }] },
+      select: { id: true, sumberPelayanId: true, sumberCalonId: true, sumberPegawaiId: true },
+    })
+    if (!anggota.length) throw new BadRequestException('Belum ada penerima yang memakai ApaKabaR')
+    const setPl = new Set(pl), setCl = new Set(cl), setPg = new Set(pg)
+    const cocok: { jenis: string; id: string }[] = []
+    for (const a of anggota) {
+      if (a.sumberPelayanId && setPl.has(a.sumberPelayanId)) cocok.push({ jenis: 'PELAYAN', id: a.sumberPelayanId })
+      if (a.sumberCalonId && setCl.has(a.sumberCalonId)) cocok.push({ jenis: 'CALON', id: a.sumberCalonId })
+      if (a.sumberPegawaiId && setPg.has(a.sumberPegawaiId)) cocok.push({ jenis: 'PEGAWAI', id: a.sumberPegawaiId })
+    }
+    const penerima = [...new Set(anggota.map((a) => a.id))]
+    const pembuat = `${SISTEM}${(d.sumber ?? 'Aplikasi Personalia').slice(0, 80)}`
+    const x = await this.prisma.pengumuman.create({
+      data: {
+        kanalId: kanal.id, pembuatId: pembuat, status: 'RILIS', judul: d.judul.trim(), isi: d.isi ?? '',
+        lampiran: this.bersihkanLampiran((d.tautan ?? []).map((t) => ({ jenis: 'tautan' as const, url: t.url, judul: t.judul }))) as Prisma.InputJsonValue,
+        sasaran: { semua: false, kunci: [], orang: penerima, batas: [] } as Prisma.InputJsonValue,
+        dirilisOleh: pembuat, dirilisPada: new Date(),
+      },
+      select: { id: true },
+    })
+    this.relay.beritahu(penerima, { t: 'pengumumanBaru', id: x.id })
+    void this.push.umumkan(penerima, d.judul.trim(), x.id).catch(() => undefined)
+    return { id: x.id, jumlahPenerima: penerima.length, cocok }
   }
 }
